@@ -43,8 +43,10 @@ const YOUTUBE_SCOUT_CHANNELS = [
   { id: 'UCz7iJPVTBGX6DNO1RKe2Fqw', handle: '@Djilsi', name: 'Djilsi', market: 'FR', cat: 'Talents' },
 ];
 
-const DEFAULT_DISCOVERY_QUERIES_FR = ['pilote animation indie', 'court metrage horreur', 'concept video youtube france'];
+const DEFAULT_DISCOVERY_QUERIES_FR = ['pilote animation indie', 'court metrage horreur', 'serie webtoon france'];
 const DEFAULT_DISCOVERY_QUERIES_EN = ['indie animation pilot', 'analog horror short film', 'micro documentary breakout'];
+
+const NON_EDITORIAL_NOISE_RE = /\b(loi speciale|budget 202|senat|assemblee nationale|deputes|gouvernement|ministre|election|macron|trump|ukraine|gaza|israel|bourse|cac 40|inflation|impots|greve sncf|meteo|ligue 1|champions league|mercato)\b/i;
 
 function safeMetric(name, value, tags) {
   try {
@@ -1068,24 +1070,30 @@ async function handleDiscover(request) {
     } else {
       const frSeed = DEFAULT_DISCOVERY_QUERIES_FR[0];
       const enSeed = DEFAULT_DISCOVERY_QUERIES_EN[0];
-      const liveSpark = (gtRes.sparks || []).find((s) => s.term.length >= 4 && s.term.length <= 36);
+      const liveSpark = (gtRes.sparks || []).find(
+        (s) =>
+          s.term.length >= 4 &&
+          s.term.length <= 36 &&
+          !NON_EDITORIAL_NOISE_RE.test(`${s.term} ${s.headline || ''}`) &&
+          /\b(film|serie|series|anime|anim|game|jeu|netflix|disney|youtube|tiktok|music|chanson|concert|actor|acteur|star|show|trailer|episode|manga|book|livre|horror|comedy|doc)\b/i.test(`${s.term} ${s.headline || ''}`)
+      );
       if (market === 'FR') {
         searchTerms = [
           { q: frSeed, market: 'FR' },
           { q: DEFAULT_DISCOVERY_QUERIES_FR[1], market: 'FR' },
-          ...(liveSpark ? [{ q: liveSpark.term, market: 'FR' }] : []),
+          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_FR[2], market: 'FR' },
         ];
       } else if (market === 'EN') {
         searchTerms = [
           { q: enSeed, market: 'EN' },
           { q: DEFAULT_DISCOVERY_QUERIES_EN[1], market: 'EN' },
-          ...(liveSpark ? [{ q: liveSpark.term, market: 'EN' }] : []),
+          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_EN[2], market: 'EN' },
         ];
       } else {
         searchTerms = [
           { q: frSeed, market: 'FR' },
           { q: enSeed, market: 'EN' },
-          ...(liveSpark ? [{ q: liveSpark.term, market: liveSpark.market }] : []),
+          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_EN[1], market: liveSpark ? liveSpark.market : 'EN' },
         ];
       }
     }
@@ -1096,12 +1104,16 @@ async function handleDiscover(request) {
       collectDailymotion(searchTerms, market, days).catch((e) => ({ source: 'Dailymotion', status: 'error', note: e.message, videos: [] })),
     ]);
 
-    const allVideos = [
+    const rawVideos = [
       ...(orianeRes.videos || []),
       ...(ytRes.videos || []),
       ...(dmRes.videos || []),
       ...(bskyRes.videos || []),
     ];
+
+    const allVideos = query
+      ? rawVideos
+      : rawVideos.filter((v) => !NON_EDITORIAL_NOISE_RE.test(`${v.title || ''} ${v.caption || ''}`));
 
     const clusters = clusterAndScoreTrends(allVideos, gtRes.sparks || [], wikiRes.spikes || []);
 

@@ -2613,6 +2613,7 @@
                 <div style="display:flex;flex-direction:column;gap:6px">
                   <a class="wall-action-btn primary" href="https://app.oriane.xyz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;justify-content:center">Ouvrir app.oriane.xyz ↗</a>
                   <button type="button" class="wall-action-btn" id="btn-oriane-sample">Tester sur un export Oriane (TikTok+IG+YT)</button>
+                  <button type="button" class="wall-action-btn" id="btn-oriane-clear" style="font-size:8px;opacity:0.78">Réinitialiser imports Oriane</button>
                 </div>
               </div>
 
@@ -3467,27 +3468,111 @@
     videos: [],
   }));
 
-  // Interleave 17 featured signals evenly among 27 drawn dossiers -> exact 44 spines!
-  const SHELF_ITEMS = [];
-  let pIdx = 0;
-  FEATURED_SIGNALS.forEach((feat, idx) => {
-    SHELF_ITEMS.push(feat);
-    const take = idx % 2 === 0 ? 2 : 1; // 9*2 + 8*1 = 26 -> +1 on last = 27 -> 17+27 = 44
-    const count = idx === FEATURED_SIGNALS.length - 1 ? PLAIN_SIGNALS.length - pIdx : take;
-    for (let k = 0; k < count && pIdx < PLAIN_SIGNALS.length; k++) {
-      SHELF_ITEMS.push(PLAIN_SIGNALS[pIdx++]);
+  // Dynamic 44-spine shelf container rebuilt automatically whenever live/Oriane ranking updates
+  let SHELF_ITEMS = [];
+
+  function rebuildShelfFromRanking() {
+    const nextShelf = [];
+    const maxFeatured = Math.min(FEATURED_SIGNALS.length, 36);
+    const featuredSlice = FEATURED_SIGNALS.slice(0, maxFeatured);
+    const neededPlain = Math.max(0, 44 - featuredSlice.length);
+    const plainSlice = PLAIN_SIGNALS.slice(0, neededPlain);
+
+    let pIdx = 0;
+    featuredSlice.forEach((feat, idx) => {
+      nextShelf.push(feat);
+      const remainingFeat = featuredSlice.length - idx;
+      const remainingPlain = plainSlice.length - pIdx;
+      const take = remainingFeat > 0 ? Math.round(remainingPlain / remainingFeat) : 0;
+      for (let k = 0; k < take && pIdx < plainSlice.length; k++) {
+        nextShelf.push(plainSlice[pIdx++]);
+      }
+    });
+    while (pIdx < plainSlice.length && nextShelf.length < 44) {
+      nextShelf.push(plainSlice[pIdx++]);
     }
-  });
-  SHELF_ITEMS.forEach((item, idx) => {
-    item.shelfIndex = idx;
-    // Deterministic height (101–111px) & tiny lean (-0.85 to +0.85 deg)
-    const hHash = Math.sin((idx + 1) * 12.9898) * 43758.5453;
-    const f1 = hHash - Math.floor(hHash);
-    const lHash = Math.sin((idx + 1) * 78.233) * 19341.123;
-    const f2 = lHash - Math.floor(lHash);
-    item.spineHeight = Math.round(101 + f1 * 10);
-    item.spineLean = Number(((f2 * 1.7) - 0.85).toFixed(2));
-  });
+
+    nextShelf.forEach((item, idx) => {
+      item.shelfIndex = idx;
+      const hHash = Math.sin((idx + 1) * 12.9898) * 43758.5453;
+      const f1 = hHash - Math.floor(hHash);
+      const lHash = Math.sin((idx + 1) * 78.233) * 19341.123;
+      const f2 = lHash - Math.floor(lHash);
+      item.spineHeight = Math.round(101 + f1 * 10);
+      item.spineLean = Number(((f2 * 1.7) - 0.85).toFixed(2));
+    });
+
+    SHELF_ITEMS = nextShelf;
+  }
+
+  /** Unified 5-Predictor Future Breakout Scoring (0-100) applied directly to EVERY ranked signal */
+  function ensureFivePredictors(item) {
+    if (Array.isArray(item.predictors) && item.predictors.length === 5) {
+      const total = Math.min(98, Math.max(28, item.predictors.reduce((acc, p) => acc + (Number(p.s) || 0), 0)));
+      item.score = total;
+      if (!item.isPast) {
+        const creators = item.uniqueCreators || Math.max(2, (item.videos || []).length);
+        item.verdict = total >= 76 && creators >= 2 ? 'act' : total >= 58 ? 'watch' : 'early';
+      }
+      return item;
+    }
+
+    // Derive exact 5-Predictor breakdown from signal metrics (lift, velocity, cross-platform, engagement, window)
+    const liftMatch = (item.pillars || []).map((p) => p.p).join(' ').match(/([\d.]+)\s*x/i);
+    const liftX = Number(item.medianAnomalyX || (liftMatch ? parseFloat(liftMatch[1]) : 9.5)) || 9.5;
+    const velNum = parseInt(String(item.vel || '120').replace(/[^\d]/g, ''), 10) || 120;
+    const platCount = (item.platforms || []).length || 1;
+    const saveMatch = (item.pillars || []).map((p) => p.p).join(' ').match(/([\d.]+)\s*%/);
+    const engPct = saveMatch ? parseFloat(saveMatch[1]) : 12.5;
+    const days = Number(item.days) || 10;
+    const liveBoost = Number(item.liveCorroborationBoost) || 0;
+    const vidCount = (item.videos || []).length || 1;
+
+    const p1Lift = Math.round(Math.min(25, Math.max(6, Math.log2(1 + liftX) * 5.6)));
+    const p2Vel = Math.round(Math.min(25, Math.max(7, 8 + Math.min(12, velNum / 20) + Math.min(5, vidCount))));
+    const p3Cross = Math.min(20, (platCount >= 5 ? 20 : platCount === 4 ? 18 : platCount === 3 ? 15 : platCount === 2 ? 12 : 6) + liveBoost);
+    const p4Depth = Math.round(Math.min(15, Math.max(5, (engPct / 20) * 11 + Math.min(4, vidCount))));
+    const p5Window = item.isPast ? 12 : days >= 3 && days <= 16 ? 15 : days < 3 ? 13 : days <= 21 ? 11 : 5;
+
+    item.predictors = [
+      { k: 'lift', fr: 'Percée petits comptes', en: 'Small-account lift', s: p1Lift, m: 25, p: `${liftX.toFixed(1)}x vues/abonnés` },
+      { k: 'velocity', fr: 'Accélération créateurs', en: 'Creator velocity', s: p2Vel, m: 25, p: `${item.vel} · ${vidCount} vidéos suivies` },
+      { k: 'cross', fr: 'Propagation multi-réseaux', en: 'Cross-network jump', s: p3Cross, m: 20, p: `${platCount} réseaux${liveBoost ? ' · +Live' : ''}` },
+      { k: 'depth', fr: 'Profondeur & remix', en: 'Engagement & remix', s: p4Depth, m: 15, p: `${engPct.toFixed(1)}% save/share` },
+      { k: 'window', fr: 'Fenêtre optimale ≤21j', en: 'Early window ≤21d', s: p5Window, m: 15, p: item.isPast ? `Deal ${item.year}` : `J+${days} (fenêtre ≤21j)` },
+    ];
+
+    const computedScore = Math.min(98, Math.max(40, p1Lift + p2Vel + p3Cross + p4Depth + p5Window));
+    if (!item.isPast) {
+      item.score = computedScore;
+      item.verdict = computedScore >= 82 ? 'act' : computedScore >= 66 ? 'watch' : 'early';
+      item.peakEstimate =
+        item.verdict === 'act'
+          ? 'Pic estimé dans 8–14 jours (fenêtre optimale)'
+          : item.verdict === 'watch'
+          ? 'Pic estimé dans 12–21 jours (en accélération)'
+          : 'Étincelle précoce — surveiller 72h';
+    }
+    return item;
+  }
+
+  function sortAndRankFeaturedSignals() {
+    FEATURED_SIGNALS.forEach(ensureFivePredictors);
+    FEATURED_SIGNALS.sort((a, b) => {
+      if (Boolean(a.isPast) !== Boolean(b.isPast)) return a.isPast ? 1 : -1;
+      if (b.score !== a.score) return b.score - a.score;
+      const platDiff = (b.platforms?.length || 0) - (a.platforms?.length || 0);
+      if (platDiff !== 0) return platDiff;
+      return (b.videos?.length || 0) - (a.videos?.length || 0);
+    });
+    let activeRank = 1;
+    FEATURED_SIGNALS.forEach((s) => {
+      s.rank = s.isPast ? null : activeRank++;
+    });
+    rebuildShelfFromRanking();
+  }
+
+  sortAndRankFeaturedSignals();
 
   /* =========================================================================
      2. I18N & HELPERS
@@ -3507,7 +3592,7 @@
       verdicts: { act: 'AGIR', watch: 'SURVEILLER', early: 'TROP TÔT', archive: 'ARCHIVE' },
       watchVideos: (n) => `Vidéos qui percent (${n})`,
       watchPast: (n) => `Vidéos clés (${n})`,
-      scoreBrief: 'Score 4 piliers & Fiche',
+      scoreBrief: 'Score 5 prédicteurs & Fiche',
       exportPdf: 'Export PDF',
       close: 'Fermer ✕',
       recKicker: 'RECOMMANDATION ÉDITORIALE MEDIAWAN',
@@ -3537,7 +3622,7 @@
       verdicts: { act: 'ACT NOW', watch: 'WATCH', early: 'TOO EARLY', archive: 'ARCHIVE' },
       watchVideos: (n) => `Breakout videos (${n})`,
       watchPast: (n) => `Key era videos (${n})`,
-      scoreBrief: '4-Pillar Score & Brief',
+      scoreBrief: '5-Predictor Score & Brief',
       exportPdf: 'Export PDF',
       close: 'Close ✕',
       recKicker: 'MEDIAWAN EDITORIAL RECOMMENDATION',
@@ -3592,6 +3677,10 @@
         return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="13.6" height="13.6" rx="3.2" fill="#EFF3FD" stroke="#CBD5F5" stroke-width="0.8"/><path d="M3.2 10.8L6.2 7.8L8.4 9.6L12.6 4.8" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 4.8H12.6V7.2" stroke="#16A34A" stroke-width="1.5" stroke-linecap="round"/></svg>`;
       case 'Wikipedia':
         return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="13.6" height="13.6" rx="3.2" fill="#FFF" stroke="#17181c" stroke-width="0.9"/><path d="M3.4 5.2L5.6 11L8 6.2L10.4 11L12.6 5.2" stroke="#17181c" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+      case 'Dailymotion':
+        return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="13.6" height="13.6" rx="3.2" fill="#0066DC"/><path d="M9.8 4.2v4.1a2.6 2.6 0 1 0 1.3 2.3V4.2H9.8zm-1.4 7.3a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6z" fill="#FFF"/></svg>`;
+      case 'Bluesky':
+        return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="13.6" height="13.6" rx="3.2" fill="#1185FE"/><path d="M4.6 4.7c1.4 1 2.9 3.1 3.4 4.3.5-1.2 2-3.3 3.4-4.3 1-.7 2-.5 2 .7 0 .3-.2 2.4-.3 2.8-.4 1.3-1.8 1.6-3.1 1.4 2.2.4 2.8 1.6 1.6 2.8-2.3 2.3-3.3-.6-3.6-1.3-.1-.2-.1-.3-.2-.3s-.1.1-.2.3c-.3.7-1.3 3.6-3.6 1.3-1.2-1.2-.6-2.4 1.6-2.8-1.3.2-2.7-.1-3.1-1.4-.1-.4-.3-2.5-.3-2.8 0-1.2 1-1.4 2-.7z" fill="#FFF"/></svg>`;
       case 'Wattpad/Webtoon':
         return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="13.6" height="13.6" rx="3.2" fill="#F97316"/><path d="M4 5.2L5.8 10.8L8 6.4L10.2 10.8L12 5.2" stroke="#FFF" stroke-width="1.5" stroke-linecap="round"/></svg>`;
       default: // Roblox/Twitch
@@ -3950,13 +4039,13 @@
   }
 
   function renderAlerts() {
-    const acts = FEATURED_SIGNALS.filter((s) => s.verdict === 'act');
+    const acts = FEATURED_SIGNALS.filter((s) => !s.isPast && s.verdict === 'act');
     el.alertsList.innerHTML = acts
       .map(
         (s) => `<button type="button" class="alert-item" data-shelf-idx="${s.shelfIndex}">
           <div style="min-width:0;flex:1">
-            <div class="alert-title">${s.title}</div>
-            <div class="alert-sub">${s.artist} · ${s.vel} · ${s.category}</div>
+            <div class="alert-title">${s.rank ? `#${String(s.rank).padStart(2, '0')} · ` : ''}${s.title}</div>
+            <div class="alert-sub">${s.artist} · ${s.vel} · ${(s.platforms || []).length} réseaux${s.originTag ? ` · ${s.originTag}` : ''}</div>
           </div>
           <span class="alert-score">${s.score}</span>
         </button>`
@@ -3981,10 +4070,11 @@
       .map((item, idx) => {
         const dotColor =
           item.verdict === 'act' ? '#ff6445' : item.verdict === 'watch' ? '#a48aff' : item.verdict === 'early' ? '#c4b897' : '#9c200b';
+        const rankPrefix = item.rank ? `#${String(item.rank).padStart(2, '0')} · ` : '';
         return `<div class="cover-item${idx === state.focusIdx ? ' focused' : ''}" data-list-idx="${idx}" role="button" tabindex="0" aria-label="${item.title} — ${item.artist}">
           <div class="cover-card">
             ${renderArtHtml(item)}
-            <span class="cover-score-tag">${item.score}/100</span>
+            <span class="cover-score-tag">${rankPrefix}${item.score}/100${item.originTag ? ` · ${item.originTag}` : ''}</span>
             <span class="cover-verdict-dot" style="background:${dotColor}"></span>
           </div>
         </div>`;
@@ -4018,10 +4108,11 @@
     const list = getWallList();
     const item = list[state.focusIdx];
     if (!item) return;
-    const plats = item.platforms.slice(0, 4).map((p) => platformIconSvg(p, 11)).join('');
+    const plats = item.platforms.slice(0, 5).map((p) => platformIconSvg(p, 11)).join('');
+    const rankLbl = item.rank ? `#${String(item.rank).padStart(2, '0')} · ` : '';
     const subLine = item.isPast
       ? `${item.dealLabel} · ${item.year}`
-      : `${item.score}/100 · ${item.vel} · ${item.market}`;
+      : `${rankLbl}${item.score}/100 · ${item.vel} · ${item.market}${item.originTag ? ` · ${item.originTag}` : ''}`;
     el.coverCaption.innerHTML = `
       <div class="cap-artist">${item.artist}</div>
       <div class="cap-title">${item.title}</div>
@@ -4254,7 +4345,8 @@
     el.exportPdfText.textContent = t.exportPdf;
 
     // Title block
-    el.tbCat.textContent = `${item.category.toUpperCase()} · ${item.market} · ${item.artist}`;
+    const rankStr = item.rank ? `#${String(item.rank).padStart(2, '0')} · ` : '';
+    el.tbCat.textContent = `${rankStr}${item.category.toUpperCase()} · ${item.market} · ${item.artist}${item.originTag ? ` · ${item.originTag}` : ''}`;
     el.tbVerdict.textContent = t.verdicts[item.verdict];
     el.tbVerdict.className = `verdict-chip verdict-${item.verdict}`;
     el.tbTitle.textContent = item.title;
@@ -4262,7 +4354,8 @@
     if (item.isPast) {
       el.tbMeta.textContent = `${item.dealLabel} · ${item.year} · SCORE ${item.score}/100`;
     } else {
-      el.tbMeta.textContent = `SCORE ${item.score}/100 · ${item.vel} (7J) · J+${item.days} · ${item.certainty[state.lang]}`;
+      const peakTxt = item.peakEstimate ? ` · ${item.peakEstimate.split('(')[0].trim()}` : '';
+      el.tbMeta.textContent = `SCORE ${item.score}/100 · ${item.vel} (7J) · J+${item.days}${peakTxt}`;
     }
 
     // Icon-only social platform badges (zero YT/TT/RBX text!)
@@ -4545,20 +4638,21 @@
     el.videoModal.classList.remove('open');
     el.vtIframeBox.innerHTML = '';
 
-    el.bmHeading.textContent = `${item.title} · ${item.score}/100`;
+    el.bmHeading.textContent = `${item.rank ? `#${String(item.rank).padStart(2, '0')} · ` : ''}${item.title} · ${item.score}/100`;
     el.bmExportPdf.textContent = t.exportPdf;
     el.bmClose.textContent = t.close;
 
     const itemVotes = state.votes[item.id] || [];
+    const activeBars = (item.predictors && item.predictors.length === 5) ? item.predictors : item.pillars;
     el.briefGrid.innerHTML = `
       <div class="brief-card">
         <div class="brief-kpis">
-          <div class="bk-box"><div class="bk-label">Score</div><div class="bk-val">${item.score}/100</div></div>
+          <div class="bk-box"><div class="bk-label">${item.rank ? `Rang #${String(item.rank).padStart(2, '0')}` : 'Score'}</div><div class="bk-val">${item.score}/100</div></div>
           <div class="bk-box"><div class="bk-label">${state.lang === 'fr' ? 'Élan (7j)' : '7d Velocity'}</div><div class="bk-val" style="color:${item.isPast ? '#a3260f' : '#4f37c4'}">${item.vel}</div></div>
-          <div class="bk-box"><div class="bk-label">t0</div><div class="bk-val" style="font-size:11.5px;margin-top:4px">${item.t0}</div></div>
+          <div class="bk-box"><div class="bk-label">${state.lang === 'fr' ? 'Vidéos / Réseaux' : 'Videos / Apps'}</div><div class="bk-val" style="font-size:12px;margin-top:3px">${(item.videos || []).length} vid · ${(item.platforms || []).length} rés.</div></div>
         </div>
         <div class="pillar-list">
-          ${item.pillars.map((p) => {
+          ${activeBars.map((p) => {
             const pct = Math.min(100, Math.round((p.s / p.m) * 100));
             return `<div class="pillar-item">
               <div class="pillar-top"><span>${state.lang === 'fr' ? p.fr : p.en}</span><span style="font-family:var(--font-mono);color:#4f37c4">${p.s}/${p.m}</span></div>
@@ -4624,6 +4718,7 @@
      11B. MULTI-NETWORK & ORIANE EDGE PREDICTIVE DISCOVERY LAB
      ========================================================================= */
   const STORAGE_ORIANE_KEY = 'mediawan_oriane_api_key_v1';
+  const STORAGE_ORIANE_RANKED = 'mediawan_oriane_ranked_v1';
   const discModal = document.getElementById('discover-modal');
   const discOpenBtn = document.getElementById('btn-open-discover');
   const discCloseBtn = document.getElementById('dm-close');
@@ -4700,35 +4795,126 @@
     el.pulseMain.textContent = t.pulseMain;
   }
 
-  function addDiscoveredTrendToWall(cluster) {
-    // Replace an archival non-illustrated spine slot so the 44-spine ledge stays perfectly aligned
-    let slotIdx = SHELF_ITEMS.findIndex((x) => !x.illustrated);
-    if (slotIdx < 0) slotIdx = SHELF_ITEMS.length - 1;
-
-    const newItem = {
-      ...cluster,
-      shelfIndex: slotIdx,
-      spineHeight: SHELF_ITEMS[slotIdx].spineHeight || 106,
-      spineLean: SHELF_ITEMS[slotIdx].spineLean || 0,
-      illustrated: Boolean(cluster.cover),
-    };
-
-    SHELF_ITEMS[slotIdx] = newItem;
-    FEATURED_SIGNALS.unshift(newItem);
-
-    renderShelf();
-    updateLayout();
-    refreshScopeCounts();
-    state.scope = 'all';
-    document.querySelectorAll('.scope-btn[data-scope]').forEach((b) => b.classList.toggle('active', b.dataset.scope === 'all'));
-    state.focusIdx = 0;
-    renderCoverRow();
-    renderAlerts();
-    closeModals();
-    pullRecord(slotIdx);
+  function normalizeTitleKey(str = '') {
+    return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   }
 
-  function renderDiscoveredClusters(clusters, containerEl) {
+  function findSignalInMainRanking(cluster) {
+    const key = normalizeTitleKey(cluster.title);
+    return FEATURED_SIGNALS.find((s) => s.id === cluster.id || normalizeTitleKey(s.title) === key) || null;
+  }
+
+  /** Directly merges multi-network / Oriane clusters into FEATURED_SIGNALS and recalculates live ranking */
+  function mergeClustersIntoMainRanking(clusters, originTag = 'LIVE', options = {}) {
+    const { maxAdd = 4, minCreators = 2, minVideos = 2, persistOriane = false, openFirst = false, preserveFocus = true } = options;
+    if (!Array.isArray(clusters) || !clusters.length) return [];
+
+    // Remember currently focused & pulled items so background live updates never jar the user
+    const prevList = getWallList();
+    const prevFocusedId = prevList[state.focusIdx]?.id || null;
+    const prevPulledId = state.pulledShelfIdx !== null ? SHELF_ITEMS[state.pulledShelfIdx]?.id || null : null;
+
+    // 1. Live corroboration boost for existing baseline signals matching fresh multi-network tokens
+    const allLiveText = clusters.map((c) => normalizeTitleKey(`${c.title} ${(c.videos || []).map((v) => v.title).join(' ')}`)).join(' ');
+    FEATURED_SIGNALS.forEach((sig) => {
+      if (sig.isPast || sig.isLiveDiscovered) return;
+      const sigWords = normalizeTitleKey(sig.title).split(' ').filter((w) => w.length >= 4);
+      const hits = sigWords.filter((w) => allLiveText.includes(w)).length;
+      if (hits >= 1 && sigWords.length && hits / sigWords.length >= 0.45) {
+        sig.liveCorroborationBoost = 2;
+        delete sig.predictors; // recompute cleanly with live boost
+      }
+    });
+
+    // 2. Inject qualifying multi-video clusters directly into FEATURED_SIGNALS
+    const mergedRefs = [];
+    let addedCount = 0;
+    for (const c of clusters) {
+      const creators = Number(c.uniqueCreators || 1);
+      const vCount = Number(c.videoCount || (c.videos || []).length || 0);
+      if (originTag !== 'ORIANE' && (creators < minCreators || vCount < minVideos)) continue;
+      if (addedCount >= maxAdd) break;
+
+      const existing = findSignalInMainRanking(c);
+      if (existing) {
+        existing.score = Math.max(existing.score, c.score);
+        if (c.predictors) existing.predictors = c.predictors;
+        if (c.videos && c.videos.length > (existing.videos || []).length) existing.videos = c.videos;
+        existing.originTag = originTag;
+        mergedRefs.push(existing);
+        continue;
+      }
+
+      const item = {
+        ...c,
+        isPast: false,
+        isLiveDiscovered: true,
+        originTag,
+        illustrated: Boolean(c.cover),
+      };
+      FEATURED_SIGNALS.push(item);
+      mergedRefs.push(item);
+      addedCount++;
+    }
+
+    if (persistOriane && originTag === 'ORIANE') {
+      try {
+        const saved = FEATURED_SIGNALS.filter((s) => s.originTag === 'ORIANE').slice(0, 8);
+        localStorage.setItem(STORAGE_ORIANE_RANKED, JSON.stringify(saved));
+      } catch {}
+    }
+
+    // 3. Recalculate 5-predictor scores, sort main ranking (#01..#N), and rebuild 44-spine shelf
+    sortAndRankFeaturedSignals();
+
+    // Update UI cleanly while keeping user's focus/pulled item stable
+    refreshScopeCounts();
+    renderShelf();
+    updateLayout();
+
+    const newList = getWallList();
+    if (openFirst && mergedRefs.length) {
+      state.scope = 'all';
+      document.querySelectorAll('.scope-btn[data-scope]').forEach((b) => b.classList.toggle('active', b.dataset.scope === 'all'));
+      const freshList = getWallList();
+      const targetIdx = freshList.findIndex((s) => s.id === mergedRefs[0].id);
+      state.focusIdx = targetIdx >= 0 ? targetIdx : 0;
+    } else if (preserveFocus && prevFocusedId) {
+      const keptIdx = newList.findIndex((s) => s.id === prevFocusedId);
+      if (keptIdx >= 0) state.focusIdx = keptIdx;
+    }
+
+    renderCoverRow();
+    renderAlerts();
+
+    if (prevPulledId && !openFirst) {
+      const movedShelfIdx = SHELF_ITEMS.findIndex((s) => s.id === prevPulledId);
+      if (movedShelfIdx >= 0) {
+        state.pulledShelfIdx = movedShelfIdx;
+        applyShelfParting(movedShelfIdx);
+      }
+    }
+
+    if (openFirst && mergedRefs.length) {
+      const slot = SHELF_ITEMS.findIndex((s) => s.id === mergedRefs[0].id);
+      closeModals();
+      if (slot >= 0) pullRecord(slot);
+    }
+
+    return mergedRefs;
+  }
+
+  function addDiscoveredTrendToWall(cluster, originTag = 'LIVE') {
+    mergeClustersIntoMainRanking([cluster], originTag, {
+      maxAdd: 1,
+      minCreators: 1,
+      minVideos: 0,
+      persistOriane: originTag === 'ORIANE',
+      openFirst: true,
+    });
+  }
+
+  function renderDiscoveredClusters(clusters, containerEl, originTag = 'LIVE') {
     if (!clusters || !clusters.length) {
       containerEl.innerHTML = `<div class="brief-card" style="grid-column:1/-1;font-size:11px;color:var(--soft)">Aucun cluster multi-vidéos détecté pour cette requête. Essaie un thème plus large ou un export CSV Oriane.</div>`;
       return;
@@ -4737,6 +4923,10 @@
     containerEl.innerHTML = clusters
       .map((c, idx) => {
         const verdictLbl = I18N[state.lang].verdicts[c.verdict] || c.verdict.toUpperCase();
+        const rankedItem = findSignalInMainRanking(c);
+        const rankPill = rankedItem && rankedItem.rank
+          ? `<span class="verdict-chip" style="background:#dcfce7;color:#166534;font-weight:700">✓ Classé #${String(rankedItem.rank).padStart(2, '0')}</span>`
+          : '';
         const vidsHtml = (c.videos || [])
           .slice(0, 6)
           .map(
@@ -4761,6 +4951,7 @@
             <div style="min-width:0">
               <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;flex-wrap:wrap">
                 <span class="verdict-chip verdict-${c.verdict}">${verdictLbl}</span>
+                ${rankPill}
                 <span style="font-family:var(--font-mono);font-size:8.5px;color:#4f37c4;font-weight:600">${c.peakEstimate || ''}</span>
               </div>
               <div class="disc-card-title">${c.title}</div>
@@ -4786,7 +4977,7 @@
 
           <div class="disc-card-actions">
             <button type="button" class="wall-action-btn" data-watch-cluster="${idx}">▶ Voir les ${(c.videos || []).length} vidéos</button>
-            <button type="button" class="wall-action-btn primary" data-add-cluster="${idx}">+ Ajouter au Mur</button>
+            <button type="button" class="wall-action-btn primary" data-add-cluster="${idx}">${rankedItem ? `Ouvrir (#${String(rankedItem.rank || 1).padStart(2, '0')})` : '+ Intégrer au classement'}</button>
           </div>
         </article>`;
       })
@@ -4810,7 +5001,7 @@
     containerEl.querySelectorAll('[data-add-cluster]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const c = clusters[Number(btn.dataset.addCluster)];
-        if (c) addDiscoveredTrendToWall(c);
+        if (c) addDiscoveredTrendToWall(c, originTag);
       });
     });
   }
@@ -4849,8 +5040,16 @@
         )
         .join('');
 
-      discStatusEl.textContent = `${data.totalVideosCollected} vidéos collectées sur les réseaux en ${(data.durationMs / 1000).toFixed(1)}s → ${data.clustersFound} clusters scorés sur 5 prédicteurs prédictifs.`;
-      renderDiscoveredClusters(data.clusters || [], discResultsEl);
+      const clusters = data.clusters || [];
+      const tag = orianeKey ? 'ORIANE+LIVE' : 'LIVE';
+      const merged = mergeClustersIntoMainRanking(clusters, tag, { maxAdd: 4, minCreators: 2, minVideos: 2, preserveFocus: true });
+      const activeLiveSources = (data.sources || []).filter((s) => s.status === 'live').length;
+      I18N.fr.pulseSub = `Live · ${activeLiveSources} réseaux · 5 prédicteurs`;
+      I18N.en.pulseSub = `Live · ${activeLiveSources} networks · 5 predictors`;
+      el.pulseSub.textContent = I18N[state.lang].pulseSub;
+
+      discStatusEl.textContent = `${data.totalVideosCollected} vidéos collectées en ${(data.durationMs / 1000).toFixed(1)}s → ${clusters.length} clusters scorés · ${merged.length} intégrés directement au classement principal !`;
+      renderDiscoveredClusters(clusters, discResultsEl, tag);
     } catch (err) {
       discStatusEl.textContent = `Collecte live indisponible (${err.message}). Astuce : utilise l'onglet « Oriane Edge (CSV/JSON) » qui tourne 100 % dans ton navigateur !`;
     } finally {
@@ -5162,10 +5361,101 @@
       }
       const normalized = normalizeOrianeRecords(raw);
       const clusters = clusterOrianeVideosClientSide(normalized);
-      orianeStatusEl.textContent = `Fichier « ${filename} » analysé : ${normalized.length} vidéos multi-réseaux → ${clusters.length} futures trends détectées et scorées (/100).`;
-      renderDiscoveredClusters(clusters, orianeResultsEl);
+      const merged = mergeClustersIntoMainRanking(clusters, 'ORIANE', {
+        maxAdd: 6,
+        minCreators: 1,
+        minVideos: 1,
+        persistOriane: true,
+        preserveFocus: true,
+      });
+      I18N.fr.pulseSub = 'Live · Oriane + 5 réseaux · 5 prédicteurs';
+      I18N.en.pulseSub = 'Live · Oriane + 5 networks · 5 predictors';
+      el.pulseSub.textContent = I18N[state.lang].pulseSub;
+      orianeStatusEl.textContent = `Fichier « ${filename} » analysé : ${normalized.length} vidéos → ${clusters.length} trends scorées & ${merged.length} intégrées directement dans le classement principal (#01..#${FEATURED_SIGNALS.filter((s) => !s.isPast).length}) !`;
+      renderDiscoveredClusters(clusters, orianeResultsEl, 'ORIANE');
     } catch (err) {
       orianeStatusEl.textContent = `Impossible de lire « ${filename} » : ${err.message}`;
+    }
+  }
+
+  const orianeClearBtn = document.getElementById('btn-oriane-clear');
+  if (orianeClearBtn) {
+    orianeClearBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_ORIANE_RANKED);
+      for (let i = FEATURED_SIGNALS.length - 1; i >= 0; i--) {
+        if (FEATURED_SIGNALS[i].originTag === 'ORIANE') FEATURED_SIGNALS.splice(i, 1);
+      }
+      sortAndRankFeaturedSignals();
+      refreshScopeCounts();
+      renderShelf();
+      updateLayout();
+      renderCoverRow();
+      renderAlerts();
+      orianeResultsEl.innerHTML = '';
+      orianeStatusEl.textContent = 'Imports Oriane retirés du classement.';
+    });
+  }
+
+  /** Automatic background startup sync: loads persisted Oriane trends + live /api/discover straight into main ranking */
+  async function bootstrapLiveMultiNetworkRanking() {
+    try {
+      const savedOriane = JSON.parse(localStorage.getItem(STORAGE_ORIANE_RANKED) || '[]');
+      if (Array.isArray(savedOriane) && savedOriane.length) {
+        mergeClustersIntoMainRanking(savedOriane, 'ORIANE', {
+          maxAdd: 6,
+          minCreators: 1,
+          minVideos: 1,
+          preserveFocus: true,
+        });
+      }
+    } catch {}
+
+    try {
+      const orianeKey = (localStorage.getItem(STORAGE_ORIANE_KEY) || '').trim();
+      const headers = {};
+      if (orianeKey) headers['x-oriane-api-key'] = orianeKey;
+      const res = await fetch('/api/discover?market=ALL&days=21', { headers });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data?.ok || !Array.isArray(data.clusters)) return;
+
+      const tag = orianeKey ? 'ORIANE+LIVE' : 'LIVE';
+      const merged = mergeClustersIntoMainRanking(data.clusters, tag, {
+        maxAdd: 4,
+        minCreators: 2,
+        minVideos: 2,
+        preserveFocus: true,
+      });
+
+      const activeSources = (data.sources || []).filter((s) => s.status === 'live').length;
+      const hasOriane = FEATURED_SIGNALS.some((s) => s.originTag === 'ORIANE') || Boolean(orianeKey);
+      I18N.fr.pulseSub = hasOriane
+        ? `Live · Oriane + ${activeSources} réseaux`
+        : `Live · ${activeSources} réseaux · 5 prédicteurs`;
+      I18N.en.pulseSub = hasOriane
+        ? `Live · Oriane + ${activeSources} networks`
+        : `Live · ${activeSources} networks · 5 predictors`;
+      el.pulseSub.textContent = I18N[state.lang].pulseSub;
+
+      // Also pre-populate the Labo Live tab so opening it shows fresh results immediately
+      if (discSourcesEl && data.sources) {
+        discSourcesEl.innerHTML = data.sources
+          .map(
+            (s) => `<span class="disc-src-pill" title="${String(s.note || '').replace(/"/g, '')}">
+              <span class="disc-dot ${s.status}"></span>
+              <span>${s.name}: <strong>${s.count}</strong></span>
+            </span>`
+          )
+          .join('');
+      }
+      if (discStatusEl) {
+        discStatusEl.textContent = `Classement synchronisé automatiquement : ${data.totalVideosCollected} vidéos collectées (${(data.durationMs / 1000).toFixed(1)}s) → ${merged.length} trends multi-réseaux intégrées au classement principal.`;
+      }
+      if (discResultsEl) {
+        renderDiscoveredClusters(data.clusters, discResultsEl, tag);
+      }
+    } catch {
+      // Fail gracefully if offline
     }
   }
 
@@ -5258,8 +5548,8 @@
           <ul>${item.videos.map((v) => `<li>${v.title} — ${v.creator} (${v.views})</li>`).join('') || '<li>Signal en veille</li>'}</ul>
         </div>
         <div class="box">
-          <strong>${isFr ? 'Évaluation sociale (4 piliers)' : '4-Pillar Social Scoring'}</strong>
-          <div style="margin-top:8px">${item.pillars.map((p) => `<div style="font-size:11px;display:flex;justify-content:space-between"><span>${isFr ? p.fr : p.en}</span><strong>${p.s}/${p.m}</strong></div><div class="bar"><div class="fill" style="width:${Math.round((p.s / p.m) * 100)}%"></div></div>`).join('')}</div>
+          <strong>${isFr ? 'Score prédictif (5 prédicteurs)' : '5-Predictor Breakout Score'}</strong>
+          <div style="margin-top:8px">${((item.predictors && item.predictors.length === 5) ? item.predictors : item.pillars).map((p) => `<div style="font-size:11px;display:flex;justify-content:space-between"><span>${isFr ? p.fr : p.en}</span><strong>${p.s}/${p.m}</strong></div><div class="bar"><div class="fill" style="width:${Math.round((p.s / p.m) * 100)}%"></div></div>`).join('')}</div>
         </div>
       </div>
       <div class="rec">
@@ -5458,9 +5748,11 @@
   renderShelf();
   renderCoverRow();
   renderAlerts();
+  refreshScopeCounts();
   setLanguage('fr');
   applyAuthUi();
   updateLayout();
+  bootstrapLiveMultiNetworkRanking();
   setInterval(updateClock, 15000);
   window.addEventListener('resize', updateLayout);
 })();
