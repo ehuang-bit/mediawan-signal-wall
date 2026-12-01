@@ -463,6 +463,19 @@
     font-weight: 500;
   }
 
+  .scope-btn.scope-discover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #ffffff;
+    font-weight: 500;
+  }
+
+  .scope-btn.scope-discover:hover {
+    background: var(--pop);
+    border-color: var(--pop);
+    color: var(--ink);
+  }
+
   .cover-strip-clip {
     position: absolute;
     top: 126px;
@@ -1168,7 +1181,7 @@
      ========================================================================= */
   .wall-modal-overlay {
     position: absolute;
-    inset: 64px 24px 44px 24px;
+    inset: 64px 20px 88px 20px;
     border-radius: 14px;
     background: rgba(252, 251, 248, 0.94);
     backdrop-filter: blur(14px);
@@ -1528,6 +1541,376 @@
     background: rgba(23, 24, 28, 0.04);
     line-height: 1.35;
   }
+
+  /* =========================================================================
+     MULTI-NETWORK & ORIANE PREDICTIVE DISCOVERY LAB MODAL
+     ========================================================================= */
+  .disc-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(23, 24, 28, 0.06);
+    padding: 3px;
+    border-radius: 999px;
+  }
+
+  .disc-tab {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: var(--soft);
+    transition: all 0.18s var(--ease);
+  }
+
+  .disc-tab.active {
+    background: var(--ink);
+    color: #ffffff;
+  }
+
+  .disc-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .disc-panel { display: none; flex-direction: column; gap: 10px; }
+  .disc-panel.active { display: flex; }
+
+  .disc-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  #wall.narrow .disc-controls {
+    flex-wrap: wrap;
+  }
+
+  .disc-input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(23, 24, 28, 0.22);
+    background: #ffffff;
+    padding: 0 12px;
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    color: var(--ink);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .disc-select {
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(23, 24, 28, 0.22);
+    background: #ffffff;
+    padding: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--ink);
+  }
+
+  .disc-oriane-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(164, 138, 255, 0.11);
+    border: 1px solid rgba(79, 55, 196, 0.22);
+    font-size: 10.5px;
+  }
+
+  .disc-oriane-bar input {
+    flex: 1;
+    min-width: 170px;
+    height: 26px;
+    border-radius: 999px;
+    border: 1px solid rgba(23, 24, 28, 0.2);
+    background: #ffffff;
+    padding: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--ink);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .disc-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .disc-src-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(23, 24, 28, 0.12);
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    color: var(--ink);
+  }
+
+  .disc-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #9ca3af;
+  }
+
+  .disc-dot.live { background: #16a34a; }
+  .disc-dot.needs_key { background: #d97706; }
+  .disc-dot.error { background: #dc2626; }
+
+  .disc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  #wall.narrow .disc-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .disc-card {
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(23, 24, 28, 0.13);
+    border-radius: 11px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .disc-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .disc-card-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .disc-score-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #ffffff;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .disc-meta-line {
+    font-family: var(--font-mono);
+    font-size: 8.8px;
+    color: var(--soft);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .disc-pred-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .disc-pred-chip {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(23, 24, 28, 0.05);
+    color: var(--ink);
+  }
+
+  .disc-vid-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .disc-vid-mini {
+    flex-shrink: 0;
+    width: 118px;
+    border-radius: 7px;
+    border: 1px solid rgba(23, 24, 28, 0.12);
+    background: #faf9f6;
+    overflow: hidden;
+    text-align: left;
+    transition: border-color 0.16s var(--ease);
+  }
+
+  .disc-vid-mini:hover { border-color: var(--ink); }
+
+  .disc-vid-mini-img {
+    position: relative;
+    width: 100%;
+    height: 54px;
+    background: #17181c;
+    overflow: hidden;
+  }
+
+  .disc-vid-mini-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .disc-vid-plat {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(23, 24, 28, 0.84);
+    color: #ffffff;
+  }
+
+  .disc-vid-lift {
+    position: absolute;
+    bottom: 3px;
+    right: 3px;
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--pop);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .disc-vid-mini-txt {
+    padding: 4px 5px;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .disc-vid-mini-sub {
+    padding: 0 5px 4px;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    color: var(--soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .disc-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 4px;
+    border-top: 1px solid rgba(23, 24, 28, 0.08);
+  }
+
+  .oriane-dropzone {
+    border: 1.5px dashed rgba(79, 55, 196, 0.45);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.78);
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+  }
+
+  .oriane-dropzone:hover,
+  .oriane-dropzone.dragover {
+    border-color: var(--ink);
+    background: rgba(164, 138, 255, 0.14);
+  }
+
+  .method-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  #wall.narrow .method-grid { grid-template-columns: 1fr 1fr; }
+
+  .method-box {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(23, 24, 28, 0.12);
+    border-radius: 10px;
+    padding: 10px;
+  }
+
+  .method-pts {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: #4f37c4;
+  }
+
+  .method-name {
+    font-size: 11px;
+    font-weight: 800;
+    margin: 4px 0;
+  }
+
+  .method-desc {
+    font-size: 10px;
+    color: rgba(23, 24, 28, 0.72);
+    line-height: 1.38;
+  }
+
+  .vt-ext-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px;
+    text-align: center;
+    color: #ffffff;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .vt-ext-stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 16, 22, 0.74);
+    backdrop-filter: blur(4px);
+  }
+
+  .vt-ext-stage > * { position: relative; z-index: 2; }
 
   /* =========================================================================
      THE SHELF: 44 SPINES ON THE WHITE LEDGE (feet at y ≈ 669, x 420–1226)
@@ -2022,6 +2405,7 @@
             <button type="button" class="scope-btn active" data-scope="all" id="scope-all">Tous (17)</button>
             <button type="button" class="scope-btn" data-scope="active" id="scope-active">Actifs ≤21j (11)</button>
             <button type="button" class="scope-btn" data-scope="past" id="scope-past">Animations rachetées (6)</button>
+            <button type="button" class="scope-btn scope-discover" id="btn-open-discover">✦ Scan Oriane &amp; Réseaux</button>
           </div>
 
           <div class="cover-strip-clip" id="cover-strip">
@@ -2154,6 +2538,134 @@
             </div>
           </div>
           <div class="brief-grid" id="brief-grid"></div>
+        </section>
+
+        <!-- PROJECTED MULTI-NETWORK & ORIANE PREDICTIVE DISCOVERY LAB -->
+        <section class="wall-modal-overlay" id="discover-modal" role="dialog" aria-modal="true" aria-label="Détection prédictive multi-réseaux & Oriane">
+          <div class="wm-header">
+            <div class="wm-title">
+              <span style="color:var(--pop)">✦</span>
+              <span>Labo Prédictif Multi-Réseaux</span>
+              <div class="disc-tabs" role="tablist">
+                <button type="button" class="disc-tab active" data-disc-tab="live">Scan Live (6 sources)</button>
+                <button type="button" class="disc-tab" data-disc-tab="oriane">Oriane Edge (CSV/JSON)</button>
+                <button type="button" class="disc-tab" data-disc-tab="method">Méthode 5 Prédicteurs</button>
+              </div>
+            </div>
+            <button type="button" class="wm-close" id="dm-close">Fermer ✕</button>
+          </div>
+
+          <div class="disc-body">
+            <!-- TAB 1: LIVE MULTI-NETWORK SCAN -->
+            <div class="disc-panel active" id="disc-panel-live">
+              <form class="disc-controls" id="disc-search-form">
+                <input
+                  type="text"
+                  class="disc-input"
+                  id="disc-query"
+                  placeholder="Thème / format (ex: animation indie, horreur, micro-doc, ou vide = Auto-Scan FR & EN)"
+                />
+                <select class="disc-select" id="disc-market" aria-label="Marché">
+                  <option value="ALL">FR &amp; EN</option>
+                  <option value="FR">FR uniquement</option>
+                  <option value="EN">EN uniquement</option>
+                </select>
+                <button type="submit" class="wall-action-btn primary" id="disc-run-btn">✦ Lancer le scan prédictif</button>
+              </form>
+
+              <div class="disc-oriane-bar">
+                <strong>Oriane API (TikTok + IG + YT) :</strong>
+                <input
+                  type="password"
+                  id="disc-oriane-key"
+                  placeholder="Optionnel : colle ta clé ORIANE_API_KEY (connect.oriane.xyz) ou utilise l'onglet Oriane Edge →"
+                  autocomplete="off"
+                />
+                <button type="button" class="wall-action-btn" id="disc-save-key-btn">Mémoriser</button>
+                <a class="vt-ext-link" href="https://app.oriane.xyz" target="_blank" rel="noopener noreferrer">Ouvrir Oriane (Edge) ↗</a>
+              </div>
+
+              <div class="disc-sources" id="disc-sources">
+                <span class="disc-src-pill"><span class="disc-dot live"></span>YouTube Search &amp; Feeds</span>
+                <span class="disc-src-pill"><span class="disc-dot live"></span>Dailymotion FR/EN</span>
+                <span class="disc-src-pill"><span class="disc-dot live"></span>Bluesky Vidéos Live</span>
+                <span class="disc-src-pill"><span class="disc-dot live"></span>Google Trends RSS</span>
+                <span class="disc-src-pill"><span class="disc-dot live"></span>Wikipedia Pics</span>
+                <span class="disc-src-pill"><span class="disc-dot needs_key"></span>Oriane TikTok/IG/YT</span>
+              </div>
+
+              <div id="disc-status-msg" style="font-family:var(--font-mono);font-size:9.5px;color:var(--soft)">
+                Clique sur « Lancer le scan prédictif » pour collecter des dizaines de vidéos sur plusieurs réseaux, regrouper les créateurs indépendants et calculer le score de percée future (/100).
+              </div>
+
+              <div class="disc-grid" id="disc-results"></div>
+            </div>
+
+            <!-- TAB 2: ORIANE EDGE CSV / JSON IMPORTER -->
+            <div class="disc-panel" id="disc-panel-oriane">
+              <div class="brief-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                <div style="font-size:11px;line-height:1.45;flex:1;min-width:260px">
+                  <strong>Brancher Oriane qui tourne sur Edge (0 clé API requise) :</strong><br />
+                  1. Sur ton onglet <strong>app.oriane.xyz</strong> (Edge), recherche tes vidéos TikTok + Instagram + YouTube (≤21j).<br />
+                  2. Clique <strong>Export CSV</strong> (ou JSON) dans Oriane.<br />
+                  3. Glisse le fichier ci-dessous : regroupement automatique par <strong>audioPlatformId</strong>, <strong>onScreenText</strong>, <strong>transcript</strong>, créateurs indépendants et ratio <strong>viewsRatePerFollowers</strong> !
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <a class="wall-action-btn primary" href="https://app.oriane.xyz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;justify-content:center">Ouvrir app.oriane.xyz ↗</a>
+                  <button type="button" class="wall-action-btn" id="btn-oriane-sample">Tester sur un export Oriane (TikTok+IG+YT)</button>
+                </div>
+              </div>
+
+              <label class="oriane-dropzone" id="oriane-dropzone" for="oriane-file-input">
+                <input type="file" id="oriane-file-input" accept=".csv,.json,text/csv,application/json" style="display:none" />
+                <div style="font-size:12.5px;font-weight:800;margin-bottom:4px">Dépose ici ton export CSV ou JSON Oriane</div>
+                <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--soft)">
+                  Reconnaît automatiquement : platform, profileHandle, viewsCount, profileFollowersCount, viewsRatePerFollowers, audioPlatformId, audioTitle, hashtags, onScreenText, transcript, publishedAt
+                </div>
+              </label>
+
+              <div id="oriane-import-status" style="font-family:var(--font-mono);font-size:9.5px;color:var(--soft)"></div>
+              <div class="disc-grid" id="oriane-results"></div>
+            </div>
+
+            <!-- TAB 3: PREDICTIVE METHODOLOGY -->
+            <div class="disc-panel" id="disc-panel-method">
+              <div class="rec-box" style="margin-bottom:0">
+                <div class="rec-kicker">POURQUOI CETTE MÉTHODE TROUVE LA FUTURE TREND 2–3 SEMAINES AVANT LE PIC</div>
+                <div class="rec-head">1 vidéo virale = du bruit. Un cluster de créateurs indépendants qui surperforment sur plusieurs réseaux = une future IP Mediawan.</div>
+                <p class="rec-body">
+                  Au lieu de trier par vues brutes (qui montrent des modes déjà saturées), l'algorithme collecte plusieurs vidéos sur <strong>TikTok, Instagram Reels, YouTube, Dailymotion, Bluesky, Google Trends et Wikipedia</strong>, fusionne les vidéos qui partagent un <strong>même son (audioPlatformId)</strong>, un <strong>même hook / texte écran (onScreenText / transcript Oriane)</strong> ou des <strong>hashtags rares</strong>, filtre les faux positifs d'un seul compte, puis calcule un <strong>score prédictif /100 sur 5 prédicteurs</strong>.
+                </p>
+              </div>
+              <div class="method-grid">
+                <div class="method-box">
+                  <div class="method-pts">25 pts</div>
+                  <div class="method-name">Percée petits comptes</div>
+                  <div class="method-desc">Médiane du ratio <code>vues / abonnés</code> (<code>viewsRatePerFollowers</code> Oriane). Quand des petits comptes font 15x–60x leurs abonnés, l'algorithme pousse activement le format.</div>
+                </div>
+                <div class="method-box">
+                  <div class="method-pts">25 pts</div>
+                  <div class="method-name">Accélération créateurs</div>
+                  <div class="method-desc">Compte les <strong>créateurs uniques indépendants</strong> (règle anti-spam) + part des reprises publiées dans les <strong>72 dernières heures</strong> (pente réelle).</div>
+                </div>
+                <div class="method-box">
+                  <div class="method-pts">20 pts</div>
+                  <div class="method-name">Propagation multi-réseaux</div>
+                  <div class="method-desc">Mesure le passage de TikTok → Instagram Reels → YouTube → Bluesky → Google Trends / Wikipedia en moins de 14 jours.</div>
+                </div>
+                <div class="method-box">
+                  <div class="method-pts">15 pts</div>
+                  <div class="method-name">Profondeur &amp; remix</div>
+                  <div class="method-desc">Taux partages + commentaires pondérés + présence d'un même son réutilisé par plusieurs comptes (effet boule de neige).</div>
+                </div>
+                <div class="method-box">
+                  <div class="method-pts">15 pts</div>
+                  <div class="method-name">Fenêtre optimale ≤21j</div>
+                  <div class="method-desc">Score maximal entre <strong>J+3 et J+16</strong> : assez confirmé pour être fiable, assez tôt pour signer/produire avant la saturation.</div>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
 
@@ -3949,14 +4461,16 @@
   /* =========================================================================
      11. MULTI-VIDEO THEATER & 4-PILLAR SCORE BRIEF + A4 PRINT PDF EXPORT
      ========================================================================= */
-  function openVideoModal() {
-    if (state.pulledShelfIdx === null) return;
-    const item = SHELF_ITEMS[state.pulledShelfIdx];
-    if (!item.videos.length) return;
+  function openVideoModal(customItem = null, startVidIdx = 0) {
+    const isRealItem = customItem && Array.isArray(customItem.videos);
+    const item = isRealItem ? customItem : (state.pulledShelfIdx !== null ? SHELF_ITEMS[state.pulledShelfIdx] : null);
+    if (!item || !item.videos || !item.videos.length) return;
 
-    stopPlayback(); // Avoid overlapping ambient audio with YouTube playback
+    stopPlayback(); // Avoid overlapping ambient audio with video playback
     el.briefModal.classList.remove('open');
-    state.activeVideoIdx = 0;
+    const dm = document.getElementById('discover-modal');
+    if (dm) dm.classList.remove('open');
+    state.activeVideoIdx = Math.max(0, Math.min(startVidIdx, item.videos.length - 1));
 
     const t = I18N[state.lang];
     el.vmHeading.textContent = `${item.title} — ${item.isPast ? t.watchPast(item.videos.length) : t.watchVideos(item.videos.length)}`;
@@ -3969,29 +4483,48 @@
 
   function renderVideoTheater(item) {
     const vid = item.videos[state.activeVideoIdx] || item.videos[0];
-    el.vtIframeBox.innerHTML = `<iframe
-      src="https://www.youtube-nocookie.com/embed/${vid.id}?autoplay=1&rel=0&modestbranding=1"
-      title="${vid.title.replace(/"/g, '&quot;')}"
-      referrerpolicy="strict-origin-when-cross-origin"
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-      allowfullscreen></iframe>`;
+    const plat = vid.platform || 'YouTube';
+    const isYt = plat === 'YouTube' && (!vid.embedUrl || vid.embedUrl.includes('youtube'));
+    const embedSrc = vid.embedUrl || (isYt ? `https://www.youtube-nocookie.com/embed/${vid.id}?autoplay=1&rel=0&modestbranding=1` : '');
+    const extHref = vid.url || (isYt ? `https://www.youtube.com/watch?v=${vid.id}` : '#');
+    const thumbSrc = vid.thumbnail || (isYt ? ytThumb(vid.id, vid.hq) : '');
+
+    if (embedSrc) {
+      el.vtIframeBox.innerHTML = `<iframe
+        src="${embedSrc}"
+        title="${String(vid.title || '').replace(/"/g, '&quot;')}"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen></iframe>`;
+    } else {
+      el.vtIframeBox.innerHTML = `<div class="vt-ext-stage" style="${thumbSrc ? `background-image:url('${thumbSrc}')` : ''}">
+        <span class="verdict-chip verdict-act">${plat}${vid.anomalyX ? ` · ${vid.anomalyX} lift` : ''}</span>
+        <div style="font-size:14px;font-weight:800;max-width:340px;line-height:1.25">${vid.title}</div>
+        ${vid.transcript ? `<div style="font-size:11px;opacity:0.86;max-width:340px;line-height:1.4">« ${vid.transcript.slice(0, 140)}… »</div>` : ''}
+        <a class="wall-action-btn primary" href="${extHref}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;background:var(--pop);color:var(--ink);border-color:var(--pop)">▶ Ouvrir sur ${plat} ↗</a>
+      </div>`;
+    }
+
     el.vtActiveTitle.textContent = vid.title;
-    el.vtActiveSub.textContent = `${vid.creator} · ${vid.views} · ${vid.dur}`;
-    el.vtExtLink.href = `https://www.youtube.com/watch?v=${vid.id}`;
+    el.vtActiveSub.textContent = `${plat} · ${vid.creator}${vid.followers ? ` (${vid.followers} ab.)` : ''} · ${vid.views}${vid.anomalyX ? ` · ${vid.anomalyX} lift` : ''} · ${vid.dur || ''}`;
+    el.vtExtLink.href = extHref;
+    el.vtExtLink.textContent = `${plat} ↗`;
 
     el.vtPlaylist.innerHTML = item.videos
       .map((v, idx) => {
         const active = idx === state.activeVideoIdx;
-        const role = state.lang === 'fr' ? v.roleFr : v.roleEn;
+        const role = state.lang === 'fr' ? (v.roleFr || `Vidéo #${idx + 1}`) : (v.roleEn || `Video #${idx + 1}`);
+        const vPlat = v.platform || 'YouTube';
+        const vThumb = v.thumbnail || (vPlat === 'YouTube' ? ytThumb(v.id, v.hq) : '');
         return `<button type="button" class="vt-item${active ? ' active' : ''}" data-vid-idx="${idx}">
           <div class="vt-thumb">
-            <img src="${ytThumb(v.id, v.hq)}" alt="${v.title}" onerror="if(this.src.endsWith('/maxresdefault.jpg'))this.src=this.src.replace('/maxresdefault.jpg','/hqdefault.jpg')" />
-            <span class="vt-dur">${v.dur}</span>
+            ${vThumb ? `<img src="${vThumb}" alt="${String(v.title || '').replace(/"/g, '')}" onerror="if(this.src.endsWith('/maxresdefault.jpg'))this.src=this.src.replace('/maxresdefault.jpg','/hqdefault.jpg')" />` : ''}
+            <span class="vt-dur">${v.anomalyX || v.dur || vPlat}</span>
           </div>
           <div class="vt-item-info">
             <div class="vt-role">${active ? '▶ ' : `0${idx + 1} · `}${role}</div>
             <div class="vt-item-title">${v.title}</div>
-            <div class="vt-item-sub">${v.creator} · ${v.views}</div>
+            <div class="vt-item-sub">${v.creator} · ${v.views}${v.anomalyX ? ` · ${v.anomalyX}` : ''}</div>
           </div>
         </button>`;
       })
@@ -4082,7 +4615,600 @@
     el.wall.classList.remove('modal-open');
     el.videoModal.classList.remove('open');
     el.briefModal.classList.remove('open');
+    const dm = document.getElementById('discover-modal');
+    if (dm) dm.classList.remove('open');
     el.vtIframeBox.innerHTML = '';
+  }
+
+  /* =========================================================================
+     11B. MULTI-NETWORK & ORIANE EDGE PREDICTIVE DISCOVERY LAB
+     ========================================================================= */
+  const STORAGE_ORIANE_KEY = 'mediawan_oriane_api_key_v1';
+  const discModal = document.getElementById('discover-modal');
+  const discOpenBtn = document.getElementById('btn-open-discover');
+  const discCloseBtn = document.getElementById('dm-close');
+  const discForm = document.getElementById('disc-search-form');
+  const discQueryInput = document.getElementById('disc-query');
+  const discMarketSelect = document.getElementById('disc-market');
+  const discRunBtn = document.getElementById('disc-run-btn');
+  const discOrianeKeyInput = document.getElementById('disc-oriane-key');
+  const discSaveKeyBtn = document.getElementById('disc-save-key-btn');
+  const discSourcesEl = document.getElementById('disc-sources');
+  const discStatusEl = document.getElementById('disc-status-msg');
+  const discResultsEl = document.getElementById('disc-results');
+  const orianeDropzone = document.getElementById('oriane-dropzone');
+  const orianeFileInput = document.getElementById('oriane-file-input');
+  const orianeStatusEl = document.getElementById('oriane-import-status');
+  const orianeResultsEl = document.getElementById('oriane-results');
+  const orianeSampleBtn = document.getElementById('btn-oriane-sample');
+
+  if (discOrianeKeyInput) {
+    discOrianeKeyInput.value = localStorage.getItem(STORAGE_ORIANE_KEY) || '';
+  }
+
+  function openDiscoverModal(initialTab = 'live') {
+    stopPlayback();
+    el.videoModal.classList.remove('open');
+    el.briefModal.classList.remove('open');
+    el.alertsPop.classList.remove('open');
+    el.wall.classList.add('modal-open');
+    discModal.classList.add('open');
+    switchDiscoverTab(initialTab);
+  }
+
+  function switchDiscoverTab(tabKey) {
+    document.querySelectorAll('.disc-tab').forEach((b) => b.classList.toggle('active', b.dataset.discTab === tabKey));
+    document.querySelectorAll('.disc-panel').forEach((p) => p.classList.toggle('active', p.id === `disc-panel-${tabKey}`));
+  }
+
+  document.querySelectorAll('.disc-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchDiscoverTab(btn.dataset.discTab));
+  });
+
+  if (discOpenBtn) discOpenBtn.addEventListener('click', () => openDiscoverModal('live'));
+  if (discCloseBtn) discCloseBtn.addEventListener('click', closeModals);
+
+  if (discSaveKeyBtn) {
+    discSaveKeyBtn.addEventListener('click', () => {
+      const k = discOrianeKeyInput.value.trim();
+      if (k) {
+        localStorage.setItem(STORAGE_ORIANE_KEY, k);
+        discStatusEl.textContent = 'Clé Oriane enregistrée localement (navigateur uniquement). Lance le scan pour inclure TikTok + Instagram + YouTube via Oriane !';
+      } else {
+        localStorage.removeItem(STORAGE_ORIANE_KEY);
+        discStatusEl.textContent = 'Clé Oriane effacée.';
+      }
+    });
+  }
+
+  function refreshScopeCounts() {
+    const total = FEATURED_SIGNALS.length;
+    const activeCount = FEATURED_SIGNALS.filter((s) => !s.isPast).length;
+    const pastCount = FEATURED_SIGNALS.filter((s) => s.isPast).length;
+    I18N.fr.scopeAll = `Tous (${total})`;
+    I18N.fr.scopeActive = `Actifs ≤21j (${activeCount})`;
+    I18N.fr.scopePast = `Animations rachetées (${pastCount})`;
+    I18N.fr.pulseMain = `${activeCount} actifs`;
+    I18N.en.scopeAll = `All (${total})`;
+    I18N.en.scopeActive = `Active ≤21d (${activeCount})`;
+    I18N.en.scopePast = `Acquired Animations (${pastCount})`;
+    I18N.en.pulseMain = `${activeCount} active`;
+    const t = I18N[state.lang];
+    document.getElementById('scope-all').textContent = t.scopeAll;
+    document.getElementById('scope-active').textContent = t.scopeActive;
+    document.getElementById('scope-past').textContent = t.scopePast;
+    el.pulseMain.textContent = t.pulseMain;
+  }
+
+  function addDiscoveredTrendToWall(cluster) {
+    // Replace an archival non-illustrated spine slot so the 44-spine ledge stays perfectly aligned
+    let slotIdx = SHELF_ITEMS.findIndex((x) => !x.illustrated);
+    if (slotIdx < 0) slotIdx = SHELF_ITEMS.length - 1;
+
+    const newItem = {
+      ...cluster,
+      shelfIndex: slotIdx,
+      spineHeight: SHELF_ITEMS[slotIdx].spineHeight || 106,
+      spineLean: SHELF_ITEMS[slotIdx].spineLean || 0,
+      illustrated: Boolean(cluster.cover),
+    };
+
+    SHELF_ITEMS[slotIdx] = newItem;
+    FEATURED_SIGNALS.unshift(newItem);
+
+    renderShelf();
+    updateLayout();
+    refreshScopeCounts();
+    state.scope = 'all';
+    document.querySelectorAll('.scope-btn[data-scope]').forEach((b) => b.classList.toggle('active', b.dataset.scope === 'all'));
+    state.focusIdx = 0;
+    renderCoverRow();
+    renderAlerts();
+    closeModals();
+    pullRecord(slotIdx);
+  }
+
+  function renderDiscoveredClusters(clusters, containerEl) {
+    if (!clusters || !clusters.length) {
+      containerEl.innerHTML = `<div class="brief-card" style="grid-column:1/-1;font-size:11px;color:var(--soft)">Aucun cluster multi-vidéos détecté pour cette requête. Essaie un thème plus large ou un export CSV Oriane.</div>`;
+      return;
+    }
+
+    containerEl.innerHTML = clusters
+      .map((c, idx) => {
+        const verdictLbl = I18N[state.lang].verdicts[c.verdict] || c.verdict.toUpperCase();
+        const vidsHtml = (c.videos || [])
+          .slice(0, 6)
+          .map(
+            (v, vIdx) => `<button type="button" class="disc-vid-mini" data-c-idx="${idx}" data-v-idx="${vIdx}" title="${String(v.title || '').replace(/"/g, '')}">
+              <div class="disc-vid-mini-img">
+                ${v.thumbnail ? `<img src="${v.thumbnail}" alt="" loading="lazy" />` : ''}
+                <span class="disc-vid-plat">${v.platform || 'Vidéo'}</span>
+                ${v.anomalyX ? `<span class="disc-vid-lift">${v.anomalyX}</span>` : ''}
+              </div>
+              <div class="disc-vid-mini-txt">${v.title}</div>
+              <div class="disc-vid-mini-sub">${v.creator} · ${v.views}</div>
+            </button>`
+          )
+          .join('');
+
+        const predsHtml = (c.predictors || [])
+          .map((p) => `<span class="disc-pred-chip">${p.fr.split(' ')[0]} <strong>${p.s}/${p.m}</strong></span>`)
+          .join('');
+
+        return `<article class="disc-card">
+          <div class="disc-card-top">
+            <div style="min-width:0">
+              <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;flex-wrap:wrap">
+                <span class="verdict-chip verdict-${c.verdict}">${verdictLbl}</span>
+                <span style="font-family:var(--font-mono);font-size:8.5px;color:#4f37c4;font-weight:600">${c.peakEstimate || ''}</span>
+              </div>
+              <div class="disc-card-title">${c.title}</div>
+            </div>
+            <span class="disc-score-badge">${c.score}/100</span>
+          </div>
+
+          <div class="disc-meta-line">
+            <span><strong>${c.videoCount || c.videos.length}</strong> vidéos</span>
+            <span>·</span>
+            <span><strong>${c.uniqueCreators || 1}</strong> créateurs indép.</span>
+            <span>·</span>
+            <span>Lift médian <strong>${c.medianAnomalyX || 1}x</strong></span>
+            <span>·</span>
+            <span>${(c.platforms || []).join(' + ')}</span>
+          </div>
+
+          ${c.matchReasons && c.matchReasons.length ? `<div style="font-size:9.5px;color:rgba(23,24,28,0.72)">✦ ${c.matchReasons.join(' · ')}</div>` : ''}
+
+          <div class="disc-pred-row">${predsHtml}</div>
+
+          <div class="disc-vid-strip">${vidsHtml}</div>
+
+          <div class="disc-card-actions">
+            <button type="button" class="wall-action-btn" data-watch-cluster="${idx}">▶ Voir les ${(c.videos || []).length} vidéos</button>
+            <button type="button" class="wall-action-btn primary" data-add-cluster="${idx}">+ Ajouter au Mur</button>
+          </div>
+        </article>`;
+      })
+      .join('');
+
+    containerEl.querySelectorAll('.disc-vid-mini').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = clusters[Number(btn.dataset.cIdx)];
+        const vIdx = Number(btn.dataset.vIdx);
+        if (c) openVideoModal(c, vIdx);
+      });
+    });
+
+    containerEl.querySelectorAll('[data-watch-cluster]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = clusters[Number(btn.dataset.watchCluster)];
+        if (c) openVideoModal(c, 0);
+      });
+    });
+
+    containerEl.querySelectorAll('[data-add-cluster]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = clusters[Number(btn.dataset.addCluster)];
+        if (c) addDiscoveredTrendToWall(c);
+      });
+    });
+  }
+
+  async function runLiveMultiNetworkScan(e) {
+    if (e) e.preventDefault();
+    const q = (discQueryInput?.value || '').trim();
+    const market = discMarketSelect?.value || 'ALL';
+    const orianeKey = (discOrianeKeyInput?.value || '').trim();
+
+    discRunBtn.disabled = true;
+    discRunBtn.textContent = 'Collecte en cours…';
+    discStatusEl.textContent = 'Interrogation parallèle : Oriane + YouTube + Dailymotion + Bluesky + Google Trends + Wikipedia…';
+
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (orianeKey) headers['x-oriane-api-key'] = orianeKey;
+
+      const res = await fetch('/api/discover', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ query: q, market, days: 21 }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || `Erreur serveur HTTP ${res.status}`);
+      }
+
+      discSourcesEl.innerHTML = (data.sources || [])
+        .map(
+          (s) => `<span class="disc-src-pill" title="${String(s.note || '').replace(/"/g, '')}">
+            <span class="disc-dot ${s.status}"></span>
+            <span>${s.name}: <strong>${s.count}</strong></span>
+          </span>`
+        )
+        .join('');
+
+      discStatusEl.textContent = `${data.totalVideosCollected} vidéos collectées sur les réseaux en ${(data.durationMs / 1000).toFixed(1)}s → ${data.clustersFound} clusters scorés sur 5 prédicteurs prédictifs.`;
+      renderDiscoveredClusters(data.clusters || [], discResultsEl);
+    } catch (err) {
+      discStatusEl.textContent = `Collecte live indisponible (${err.message}). Astuce : utilise l'onglet « Oriane Edge (CSV/JSON) » qui tourne 100 % dans ton navigateur !`;
+    } finally {
+      discRunBtn.disabled = false;
+      discRunBtn.textContent = '✦ Lancer le scan prédictif';
+    }
+  }
+
+  if (discForm) discForm.addEventListener('submit', runLiveMultiNetworkScan);
+
+  /* --- CLIENT-SIDE ORIANE EDGE CSV/JSON PARSER + 5-PREDICTOR CLUSTERING ENGINE --- */
+  function parseCsvRows(text) {
+    const clean = text.replace(/^\uFEFF/, '');
+    const firstLine = clean.split(/\r?\n/)[0] || '';
+    const sep = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
+    const rows = [];
+    let cur = [];
+    let val = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      if (inQuotes) {
+        if (ch === '"' && clean[i + 1] === '"') {
+          val += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          val += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === sep) {
+        cur.push(val);
+        val = '';
+      } else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && clean[i + 1] === '\n') i++;
+        cur.push(val);
+        if (cur.some((c) => c.trim() !== '')) rows.push(cur);
+        cur = [];
+        val = '';
+      } else {
+        val += ch;
+      }
+    }
+    if (val.length || cur.length) {
+      cur.push(val);
+      if (cur.some((c) => c.trim() !== '')) rows.push(cur);
+    }
+    if (rows.length < 2) return [];
+    const headers = rows[0].map((h) => h.trim().toLowerCase().replace(/[^a-z0-9]/g, ''));
+    return rows.slice(1).map((cols) => {
+      const obj = {};
+      headers.forEach((h, i) => { obj[h] = (cols[i] || '').trim(); });
+      return obj;
+    });
+  }
+
+  function pickCol(obj, keys, fallback = '') {
+    for (const k of keys) {
+      const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (obj[norm] !== undefined && obj[norm] !== '') return obj[norm];
+      if (obj[k] !== undefined && obj[k] !== '') return obj[k];
+    }
+    return fallback;
+  }
+
+  function normalizeOrianeRecords(rawList) {
+    return rawList
+      .map((r, idx) => {
+        const media0 = Array.isArray(r.media) && r.media[0] ? r.media[0] : {};
+        const platRaw = String(pickCol(r, ['platform', 'network', 'source'], 'tiktok')).toLowerCase();
+        const platform = platRaw.includes('insta') ? 'Instagram' : platRaw.includes('you') ? 'YouTube' : platRaw.includes('daily') ? 'Dailymotion' : 'TikTok';
+        const handleRaw = String(pickCol(r, ['profileHandle', 'handle', 'username', 'author', 'creator'], `creator_${idx + 1}`));
+        const handle = handleRaw.startsWith('@') ? handleRaw : `@${handleRaw}`;
+        const views = Number(String(pickCol(r, ['viewsCount', 'views', 'playCount'], '0')).replace(/[^\d.]/g, '')) || 0;
+        const followers = Number(String(pickCol(r, ['profileFollowersCount', 'followers', 'followersCount'], '0')).replace(/[^\d.]/g, '')) || 0;
+        const likes = Number(String(pickCol(r, ['likesCount', 'likes'], '0')).replace(/[^\d.]/g, '')) || 0;
+        const comments = Number(String(pickCol(r, ['commentsCount', 'comments'], '0')).replace(/[^\d.]/g, '')) || 0;
+        const shares = Number(String(pickCol(r, ['sharesCount', 'shares', 'reposts'], '0')).replace(/[^\d.]/g, '')) || 0;
+        const rawRate = Number(pickCol(r, ['viewsRatePerFollowers', 'anomalyRatio'], '0'));
+        const anomalyX = rawRate > 25 ? Math.min(60, rawRate / 100) : rawRate > 0 ? Math.min(60, rawRate) : Math.min(60, views / Math.max(500, followers || 2500));
+        const engPct = views > 0 ? Math.min(45, ((likes + comments * 3 + shares * 5) / views) * 100) : 6.2;
+        const caption = String(pickCol(r, ['caption', 'title', 'description', 'text'], '')).trim();
+        const onScreenRaw = r.onScreenText || media0.onScreenText || pickCol(r, ['onScreenText', 'textOnScreen', 'ocr'], '');
+        const onScreenText = Array.isArray(onScreenRaw) ? onScreenRaw.join(' ') : String(onScreenRaw || '');
+        const transcript = String(r.transcript || media0.transcript || pickCol(r, ['transcript', 'speech'], '') || '');
+        const audioId = String(pickCol(r, ['audioPlatformId', 'audioId', 'soundId'], ''));
+        const audioTitle = String(pickCol(r, ['audioTitle', 'soundTitle', 'music'], ''));
+        const rawTags = r.hashtags || pickCol(r, ['hashtags', 'tags'], '');
+        const hashtags = Array.isArray(rawTags)
+          ? rawTags.map((h) => String(h).replace(/^#/, '').toLowerCase())
+          : String(rawTags || '').split(/[\s,;|#]+/).map((h) => h.trim().toLowerCase()).filter((h) => h.length >= 3);
+        const pid = String(pickCol(r, ['platformId', 'videoId', 'id'], `ori${idx + 1}`));
+        const publishedAt = String(pickCol(r, ['publishedAt', 'createdAt', 'date'], new Date(Date.now() - 5 * 86400000).toISOString()));
+        const pubMs = Date.parse(publishedAt);
+        const ageDays = Number.isFinite(pubMs) ? Math.max(0.4, (Date.now() - pubMs) / 86400000) : 5;
+        const directUrl = String(pickCol(r, ['url', 'videoUrl', 'link'], ''));
+        const url =
+          directUrl ||
+          (platform === 'TikTok'
+            ? `https://www.tiktok.com/${handle}/video/${pid}`
+            : platform === 'Instagram'
+            ? `https://www.instagram.com/reel/${pid}/`
+            : `https://www.youtube.com/watch?v=${pid}`);
+        const embedUrl =
+          platform === 'YouTube' && /^[A-Za-z0-9_-]{11}$/.test(pid)
+            ? `https://www.youtube-nocookie.com/embed/${pid}?autoplay=1&rel=0&modestbranding=1`
+            : platform === 'TikTok' && /^\d{8,}$/.test(pid)
+            ? `https://www.tiktok.com/embed/v2/${pid}`
+            : '';
+        const thumb = String(pickCol(r, ['thumbnailMediaUrl', 'thumbnail', 'coverUrl'], '')) || (platform === 'YouTube' && /^[A-Za-z0-9_-]{11}$/.test(pid) ? ytThumb(pid, true) : '');
+
+        return {
+          id: `ori-${pid}-${idx}`,
+          platform,
+          platformId: pid,
+          title: caption.slice(0, 100) || onScreenText.slice(0, 85) || `${platform} (${handle})`,
+          caption,
+          onScreenText,
+          transcript,
+          creatorHandle: handle,
+          followers,
+          views,
+          likes,
+          comments,
+          shares,
+          anomalyX: Number(Math.max(0.6, anomalyX).toFixed(1)),
+          engagementPct: Number(engPct.toFixed(1)),
+          ageDays: Number(ageDays.toFixed(1)),
+          audioId,
+          audioTitle,
+          hashtags,
+          thumbnail: thumb,
+          url,
+          embedUrl,
+        };
+      })
+      .filter((v) => v.title || v.views > 0);
+  }
+
+  function clusterOrianeVideosClientSide(videos) {
+    const stop = new Set(['the','and','for','with','that','this','from','les','des','une','pour','dans','avec','sur','par','plus','tout','mais','pas','qui','que','est','sont','video','tiktok','reel','reels','short','shorts','fyp','pourtoi','viral','trend']);
+    const tok = (txt) =>
+      String(txt || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 3 && !stop.has(w) && !/^\d+$/.test(w));
+
+    const clusters = [];
+    videos.forEach((v) => {
+      const words = Array.from(new Set(tok(`${v.title} ${v.caption} ${v.onScreenText} ${v.transcript} ${v.hashtags.join(' ')}`)));
+      const audioKey = v.audioId && v.audioId.length > 4 ? `aid:${v.audioId}` : v.audioTitle && !/original/i.test(v.audioTitle) ? `aud:${v.audioTitle.toLowerCase()}` : '';
+      let match = null;
+      let reason = '';
+
+      for (const c of clusters) {
+        if (audioKey && c.audioKeys.has(audioKey)) {
+          match = c;
+          reason = `Même audio Oriane (${v.audioTitle || v.audioId})`;
+          break;
+        }
+        const sharedTag = v.hashtags.find((t) => !stop.has(t) && c.tags.has(t));
+        if (sharedTag) {
+          match = c;
+          reason = `Hashtag commun #${sharedTag}`;
+          break;
+        }
+        const sharedWords = words.filter((w) => c.words.has(w));
+        if (sharedWords.length >= 2 && sharedWords.length / Math.max(1, Math.min(words.length, c.words.size)) >= 0.25) {
+          match = c;
+          reason = `Hook / onScreenText partagé (${sharedWords.slice(0, 3).join(', ')})`;
+          break;
+        }
+      }
+
+      if (match) {
+        match.videos.push(v);
+        if (audioKey) match.audioKeys.add(audioKey);
+        v.hashtags.forEach((t) => match.tags.add(t));
+        words.forEach((w) => match.words.add(w));
+        if (reason) match.reasons.add(reason);
+      } else {
+        clusters.push({
+          videos: [v],
+          audioKeys: new Set(audioKey ? [audioKey] : []),
+          tags: new Set(v.hashtags),
+          words: new Set(words),
+          reasons: new Set(),
+        });
+      }
+    });
+
+    const fmtC = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n)));
+    const palette = ['#4e3da8', '#2c8c84', '#c9502d', '#d94d4b', '#3560b8', '#7c3aed', '#1f7a53'];
+
+    return clusters
+      .map((c, idx) => {
+        const vids = c.videos.sort((a, b) => b.anomalyX * Math.log10(10 + b.views) - a.anomalyX * Math.log10(10 + a.views));
+        const lead = vids[0];
+        const uniqueCreators = new Set(vids.map((v) => `${v.platform}:${v.creatorHandle.toLowerCase()}`)).size;
+        const platforms = Array.from(new Set(vids.map((v) => v.platform)));
+        const lifts = vids.map((v) => v.anomalyX).sort((a, b) => a - b);
+        const medLift = lifts[Math.floor(lifts.length / 2)] || 1;
+        const recent72hShare = vids.filter((v) => v.ageDays <= 3).length / vids.length;
+        const avgEng = vids.reduce((a, b) => a + b.engagementPct, 0) / vids.length;
+        const t0Days = Math.max(1, Math.round(Math.min(30, Math.max(...vids.map((v) => v.ageDays)))));
+
+        const p1 = Math.round(Math.min(25, Math.max(4, Math.log2(1 + medLift) * 5.2)));
+        const p2 = Math.round(Math.min(25, (uniqueCreators === 1 ? 6 : Math.min(18, 9 + uniqueCreators * 2.2)) + recent72hShare * 7));
+        const p3 = platforms.length >= 3 ? 19 : platforms.length === 2 ? 14 : 6;
+        const p4 = Math.round(Math.min(15, Math.max(3, (avgEng / 16) * 8 + (c.audioKeys.size && uniqueCreators >= 2 ? 5 : 0) + (vids.length >= 3 ? 3 : 0))));
+        const p5 = t0Days >= 3 && t0Days <= 16 ? 15 : t0Days < 3 ? 12 : t0Days <= 21 ? 10 : 4;
+        const score = Math.min(98, p1 + p2 + p3 + p4 + p5);
+        const verdict = score >= 76 && uniqueCreators >= 2 ? 'act' : score >= 58 ? 'watch' : 'early';
+        const peakEstimate =
+          verdict === 'act'
+            ? 'Pic estimé dans 8–14 jours (fenêtre optimale)'
+            : verdict === 'watch'
+            ? 'Pic estimé dans 12–21 jours (en accélération)'
+            : 'Étincelle précoce — surveiller 72h';
+
+        const title =
+          vids.length >= 2 && lead.audioTitle && !/original/i.test(lead.audioTitle)
+            ? `Son Oriane : ${lead.audioTitle}`
+            : vids.length >= 2 && c.tags.size
+            ? `#${Array.from(c.tags)[0]} — ${lead.title.slice(0, 42)}`
+            : lead.title.slice(0, 62);
+
+        const totalViews = vids.reduce((a, b) => a + b.views, 0);
+        const cover = vids.find((v) => v.thumbnail)?.thumbnail || '';
+
+        return {
+          id: `oriane-cluster-${idx + 1}-${Date.now().toString(36)}`,
+          title,
+          artist: uniqueCreators > 1 ? `${uniqueCreators} créateurs (${lead.creatorHandle}…)` : lead.creatorHandle,
+          creatorName: lead.creatorHandle,
+          category: /anim|2d|3d|pilote|cartoon/i.test(title + lead.caption) ? 'Animation' : /doc|enquete|histoire/i.test(title + lead.caption) ? 'Documentary' : 'Fiction',
+          market: 'FR',
+          year: String(new Date().getFullYear()),
+          t0: new Date(Date.now() - t0Days * 86400000).toISOString().slice(0, 10),
+          days: t0Days,
+          score,
+          vel: `+${Math.round(90 + medLift * 12 + recent72hShare * 110)}%`,
+          verdict,
+          peakEstimate,
+          certainty: { fr: uniqueCreators >= 3 && platforms.length >= 2 ? 'Confiance élevée' : 'À confirmer', en: 'High Confidence' },
+          color: palette[idx % palette.length],
+          cover,
+          illustrated: Boolean(cover),
+          isPast: false,
+          platforms,
+          uniqueCreators,
+          videoCount: vids.length,
+          medianAnomalyX: Number(medLift.toFixed(1)),
+          matchReasons: Array.from(c.reasons).slice(0, 3),
+          predictors: [
+            { k: 'lift', fr: 'Percée petits comptes', en: 'Small-account lift', s: p1, m: 25, p: `Médiane ${medLift.toFixed(1)}x` },
+            { k: 'velocity', fr: 'Accélération créateurs', en: 'Creator velocity', s: p2, m: 25, p: `${uniqueCreators} indép. · ${Math.round(recent72hShare * 100)}% <72h` },
+            { k: 'cross', fr: 'Propagation multi-réseaux', en: 'Cross-network', s: p3, m: 20, p: platforms.join(' + ') },
+            { k: 'depth', fr: 'Profondeur & remix', en: 'Remix depth', s: p4, m: 15, p: `${avgEng.toFixed(1)}% eng.` },
+            { k: 'window', fr: 'Fenêtre ≤21j', en: 'Window', s: p5, m: 15, p: `J+${t0Days}` },
+          ],
+          pillars: [
+            { k: 'lift', fr: 'Percée petits comptes', en: 'Small-account lift', s: p1, m: 25, p: `${medLift.toFixed(1)}x lift médian` },
+            { k: 'velocity', fr: 'Accélération créateurs', en: 'Creator velocity', s: p2, m: 25, p: `${uniqueCreators} comptes · ${Math.round(recent72hShare * 100)}% <72h` },
+            { k: 'cross', fr: 'Passage inter-réseaux', en: 'Cross-network', s: p3, m: 20, p: `${platforms.length} réseaux en ${t0Days}j` },
+            { k: 'depth', fr: 'Profondeur & fenêtre', en: 'Depth & window', s: Math.min(30, p4 + p5), m: 30, p: `${avgEng.toFixed(1)}% eng · J+${t0Days}` },
+          ],
+          rec: {
+            head: `Exploiter ce cluster Oriane (${platforms.join(' + ')}, ${vids.length} vidéos)`,
+            body: `${vids.length} vidéos Oriane (${fmtC(totalViews)} vues) publiées par ${uniqueCreators} comptes indépendants avec un lift médian de ${medLift.toFixed(1)}x. ${peakEstimate}.`,
+            format: 'Format court réplicable + déclinaison série digitale',
+            pole: 'Mediawan Digital & Talent Lab',
+          },
+          videos: vids.slice(0, 8).map((v, vIdx) => ({
+            id: v.platformId,
+            platform: v.platform,
+            title: v.title,
+            creator: v.creatorHandle,
+            followers: fmtC(v.followers),
+            views: fmtC(v.views),
+            anomalyX: `${v.anomalyX}x`,
+            dur: v.platform,
+            roleFr: vIdx === 0 ? `Déclencheur Oriane (${v.platform})` : `Reprise #${vIdx + 1} (${v.platform})`,
+            roleEn: vIdx === 0 ? `Oriane trigger (${v.platform})` : `Remix #${vIdx + 1} (${v.platform})`,
+            thumbnail: v.thumbnail,
+            url: v.url,
+            embedUrl: v.embedUrl,
+            transcript: v.transcript || v.onScreenText,
+          })),
+        };
+      })
+      .sort((a, b) => b.score - a.score);
+  }
+
+  function handleOrianeFileText(filename, text) {
+    try {
+      let raw = [];
+      if (filename.toLowerCase().endsWith('.json') || text.trim().startsWith('{') || text.trim().startsWith('[')) {
+        const parsed = JSON.parse(text);
+        raw = Array.isArray(parsed) ? parsed : parsed?.data?.results || parsed?.results || parsed?.items || [];
+      } else {
+        raw = parseCsvRows(text);
+      }
+      const normalized = normalizeOrianeRecords(raw);
+      const clusters = clusterOrianeVideosClientSide(normalized);
+      orianeStatusEl.textContent = `Fichier « ${filename} » analysé : ${normalized.length} vidéos multi-réseaux → ${clusters.length} futures trends détectées et scorées (/100).`;
+      renderDiscoveredClusters(clusters, orianeResultsEl);
+    } catch (err) {
+      orianeStatusEl.textContent = `Impossible de lire « ${filename} » : ${err.message}`;
+    }
+  }
+
+  if (orianeFileInput) {
+    orianeFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => handleOrianeFileText(file.name, String(reader.result || ''));
+      reader.readAsText(file, 'utf-8');
+    });
+  }
+
+  if (orianeDropzone) {
+    orianeDropzone.addEventListener('dragover', (e) => { e.preventDefault(); orianeDropzone.classList.add('dragover'); });
+    orianeDropzone.addEventListener('dragleave', () => orianeDropzone.classList.remove('dragover'));
+    orianeDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      orianeDropzone.classList.remove('dragover');
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => handleOrianeFileText(file.name, String(reader.result || ''));
+      reader.readAsText(file, 'utf-8');
+    });
+  }
+
+  if (orianeSampleBtn) {
+    orianeSampleBtn.addEventListener('click', () => {
+      const daysAgo = (d) => new Date(Date.now() - d * 86400000).toISOString();
+      const sampleOrianePayload = {
+        data: {
+          results: [
+            { platform: 'tiktok', platformId: '7492108841221', profileHandle: 'lila.anim2d', profileFollowersCount: 14200, viewsCount: 610000, likesCount: 74000, commentsCount: 2800, sharesCount: 18400, viewsRatePerFollowers: 4295, audioPlatformId: 'aud_mini_atelier_99', audioTitle: 'Bruitage craie & carnet 2D', hashtags: ['pilote2d', 'carnetanime', 'indieanimation'], caption: 'J’ai animé un pilote de 90s image par image dans le métro #pilote2d #carnetanime', media: [{ onScreenText: ['PILOTE 2D SANS IA', 'CARNET ANIMÉ'], transcript: 'Tout le monde pense que c est fait par un studio mais on l a dessiné à deux dans le RER.' }], thumbnailMediaUrl: ytThumb('MCAdbUaMlAE', true), publishedAt: daysAgo(2) },
+            { platform: 'instagram', platformId: 'C9xMiniAnim01', profileHandle: 'studio_plume_paris', profileFollowersCount: 9800, viewsCount: 380000, likesCount: 49000, commentsCount: 1900, sharesCount: 14200, viewsRatePerFollowers: 3877, audioPlatformId: 'aud_mini_atelier_99', audioTitle: 'Bruitage craie & carnet 2D', hashtags: ['pilote2d', 'carnetanime', 'gobelins'], caption: 'Notre réponse au défi #carnetanime : 1200 dessins faits main pour notre pilote 2D', media: [{ onScreenText: ['DÉFI CARNET ANIMÉ', 'PILOTE 2D'], transcript: 'On a repris le format carnet animé pour tester notre série jeunesse.' }], thumbnailMediaUrl: ytThumb('SJvNlf-Hs04', true), publishedAt: daysAgo(1.5) },
+            { platform: 'youtube', platformId: 'MCAdbUaMlAE', profileHandle: 'atelier_crayons', profileFollowersCount: 26500, viewsCount: 890000, likesCount: 92000, commentsCount: 4100, sharesCount: 11200, viewsRatePerFollowers: 3358, audioPlatformId: 'aud_mini_atelier_99', audioTitle: 'Bruitage craie & carnet 2D', hashtags: ['pilote2d', 'carnetanime'], caption: 'Pourquoi la vague #pilote2d #carnetanime explose sur TikTok et Reels en 10 jours', media: [{ onScreenText: ['VAGUE PILOTE 2D'], transcript: 'Analyse de 40 pilotes 2D indépendants qui dépassent les séries plateformes.' }], thumbnailMediaUrl: ytThumb('MCAdbUaMlAE', true), publishedAt: daysAgo(6) },
+            { platform: 'tiktok', platformId: '7492199310442', profileHandle: 'theo_foundfootage', profileFollowersCount: 8400, viewsCount: 420000, likesCount: 51000, commentsCount: 3400, sharesCount: 15900, viewsRatePerFollowers: 5000, audioPlatformId: 'aud_vhs_metro_2004', audioTitle: 'Cassette VHS Ligne 13', hashtags: ['vhsmetro', 'analoghorrorfr'], caption: 'J ai trouvé cette cassette VHS dans la station abandonnée #vhsmetro #analoghorrorfr', media: [{ onScreenText: ['ARCHIVE 1998', 'LIGNE 13'], transcript: 'Ne regardez pas l horodatage à la 22e seconde.' }], thumbnailMediaUrl: ytThumb('pbzGQ1lszv4', true), publishedAt: daysAgo(2.2) },
+            { platform: 'instagram', platformId: 'C9xVhsMetro02', profileHandle: 'nocturne_shorts', profileFollowersCount: 19200, viewsCount: 530000, likesCount: 62000, commentsCount: 2700, sharesCount: 16400, viewsRatePerFollowers: 2760, audioPlatformId: 'aud_vhs_metro_2004', audioTitle: 'Cassette VHS Ligne 13', hashtags: ['vhsmetro', 'analoghorrorfr'], caption: 'Épisode 2 du lore #vhsmetro filmé avec un vieux caméscope MiniDV', media: [{ onScreenText: ['LORE VHS METRO', 'EPISODE 2'], transcript: 'Les commentaires ont décodé l indice caché dans le couloir.' }], thumbnailMediaUrl: ytThumb('3d6BLcAYLWg', true), publishedAt: daysAgo(4.5) },
+          ],
+        },
+      };
+      handleOrianeFileText('export-oriane-edge-demo.json', JSON.stringify(sampleOrianePayload));
+    });
   }
 
   /** Pure zero-library styled A4 PDF sheet via clean print document */
@@ -4235,10 +5361,10 @@
   ['lang-en', 'login-lang-en'].forEach((id) => document.getElementById(id).addEventListener('click', () => setLanguage('en')));
 
   // Scope filter buttons
-  document.querySelectorAll('.scope-btn').forEach((btn) => {
+  document.querySelectorAll('.scope-btn[data-scope]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.scope = btn.dataset.scope;
-      document.querySelectorAll('.scope-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.scope-btn[data-scope]').forEach((b) => b.classList.toggle('active', b === btn));
       const list = getWallList();
       state.focusIdx = Math.min(state.scope === 'all' ? 5 : 0, list.length - 1);
       renderCoverRow();
@@ -4296,7 +5422,7 @@
     if (tag === 'input' || tag === 'textarea') return;
 
     if (e.key === 'Escape') {
-      if (el.videoModal.classList.contains('open') || el.briefModal.classList.contains('open')) {
+      if (el.videoModal.classList.contains('open') || el.briefModal.classList.contains('open') || (discModal && discModal.classList.contains('open'))) {
         closeModals();
       } else if (state.pulledShelfIdx !== null) {
         putBackRecord();
@@ -4304,7 +5430,7 @@
       return;
     }
 
-    if (el.videoModal.classList.contains('open') || el.briefModal.classList.contains('open')) return;
+    if (el.videoModal.classList.contains('open') || el.briefModal.classList.contains('open') || (discModal && discModal.classList.contains('open'))) return;
 
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
