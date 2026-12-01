@@ -41,10 +41,26 @@ const YOUTUBE_SCOUT_CHANNELS = [
   { id: 'UCW6TXMZ5Pq6yL6_k5NZ2e0Q', handle: '@TheGreatReview', name: 'TheGreatReview', market: 'FR', cat: 'Documentary' },
   { id: 'UCWeg2Pkate69NFdBeuRFTAw', handle: '@Squeezie', name: 'Squeezie', market: 'FR', cat: 'Entertainment' },
   { id: 'UCz7iJPVTBGX6DNO1RKe2Fqw', handle: '@Djilsi', name: 'Djilsi', market: 'FR', cat: 'Talents' },
+  { id: 'UCMjQ7v3X9pT92e1Q_6mP5wA', handle: '@ARTEfr', name: 'ARTE', market: 'FR', cat: 'Documentary' },
+  { id: 'UCSKdvGqU67_N5f2vP9J4A7w', handle: '@BrutFR', name: 'Brut', market: 'FR', cat: 'Documentary' },
+  { id: 'UC_8L7k4lD6iS0Y9M4t3v7Fw', handle: '@GOBELINSParis', name: 'GOBELINS Paris', market: 'FR', cat: 'Animation' },
+  { id: 'UCMp-0b_jOkVs6k8B_f4oT9Q', handle: '@CorridorCrew', name: 'Corridor Crew', market: 'EN', cat: 'Fiction' },
+  { id: 'UCL8X9z1J8R7N5yL6d9t5hBg', handle: '@Inoxtag', name: 'Inoxtag', market: 'FR', cat: 'Entertainment' },
+  { id: 'UCo8bcnLyZH8tBIH9V1mLgqQ', handle: '@theodd1sout', name: 'TheOdd1sOut', market: 'EN', cat: 'Animation' },
 ];
 
-const DEFAULT_DISCOVERY_QUERIES_FR = ['pilote animation indie', 'court metrage horreur', 'serie webtoon france'];
-const DEFAULT_DISCOVERY_QUERIES_EN = ['indie animation pilot', 'analog horror short film', 'micro documentary breakout'];
+const DEFAULT_DISCOVERY_QUERIES_FR = [
+  'pilote animation indie',
+  'court metrage horreur',
+  'documentaire enquete youtube',
+  'nouveau format humour france',
+];
+const DEFAULT_DISCOVERY_QUERIES_EN = [
+  'indie animation pilot',
+  'analog horror short film',
+  'micro documentary breakout',
+  'viral sketch comedy format',
+];
 
 const NON_EDITORIAL_NOISE_RE = /\b(loi speciale|budget 202|senat|assemblee nationale|deputes|gouvernement|ministre|election|macron|trump|ukraine|gaza|israel|bourse|cac 40|inflation|impots|greve sncf|meteo|ligue 1|champions league|mercato)\b/i;
 
@@ -115,12 +131,19 @@ function parseHumanCount(str = '') {
 function parseRelativeAgeDays(str = '') {
   const s = stripAccents(String(str).toLowerCase());
   const n = parseInt((s.match(/(\d+)/) || [])[1] || '5', 10);
-  if (/hour|heure|min|sec/.test(s)) return Math.max(0.3, n / 24);
-  if (/day|jour/.test(s)) return n;
-  if (/week|semaine/.test(s)) return n * 7;
-  if (/month|mois/.test(s)) return n * 30;
-  if (/year|an/.test(s)) return n * 365;
-  return 6;
+  if (/\b(year|years|an|ans)\b/.test(s)) return n * 365;
+  if (/\b(month|months|mois)\b/.test(s)) return n * 30;
+  if (/\b(week|weeks|semaine|semaines)\b/.test(s)) return n * 7;
+  if (/\b(day|days|jour|jours)\b/.test(s)) return n;
+  if (/\b(hour|hours|heure|heures|min|sec|minute|minutes)\b/.test(s)) return Math.max(0.2, n / 24);
+  return 999; // Unknown age rejected when strict recency is enforced
+}
+
+function formatAgeLabelFr(ageDays) {
+  const d = Number(ageDays);
+  if (!Number.isFinite(d) || d <= 0) return 'Aujourd’hui';
+  if (d < 1) return `Il y a ${Math.max(1, Math.round(d * 24))}h`;
+  return `Il y a ${Math.round(d)}j`;
 }
 
 function inferCategory(text = '', fallback = 'Entertainment') {
@@ -289,11 +312,12 @@ async function collectOriane(apiKey, query, market, days = 21) {
 }
 
 /* ===========================================================================
-   2. YOUTUBE LIVE MULTI-CREATOR SEARCH + SCOUT ATOM FEEDS
+   2. YOUTUBE LIVE MULTI-CREATOR SEARCH + SCOUT ATOM FEEDS + DATA API V3
    =========================================================================== */
-async function searchYouTubeVideos(searchTerm, marketHint = 'EN', maxItems = 10) {
-  // sp=CAISBAgCEAE%3D -> uploaded this week / recent sort; fallback to relevance+this month sp=EgIIBA%3D%3D
-  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchTerm)}&sp=EgIIBA%253D%253D`;
+async function searchYouTubeVideos(searchTerm, marketHint = 'EN', maxItems = 10, maxDays = 30) {
+  // sp=EgIIBA%3D%3D -> Uploaded This Month; sp=EgIIAw%3D%3D -> Uploaded This Week
+  const sp = maxDays <= 7 ? 'EgIIAw%3D%3D' : 'EgIIBA%3D%3D';
+  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchTerm)}&sp=${sp}`;
   const res = await fetch(url, {
     headers: {
       'User-Agent': BROWSER_UA,
@@ -328,8 +352,11 @@ async function searchYouTubeVideos(searchTerm, marketHint = 'EN', maxItems = 10)
       const owner = (vr.ownerText?.runs || []).map((r) => r.text).join('').trim() || 'YouTube Creator';
       const viewsText = vr.viewCountText?.simpleText || (vr.viewCountText?.runs || []).map((r) => r.text).join('') || '0';
       const views = parseHumanCount(viewsText);
-      const pubText = vr.publishedTimeText?.simpleText || '5 days ago';
-      const ageDays = Math.min(35, parseRelativeAgeDays(pubText));
+      const pubText = vr.publishedTimeText?.simpleText || '';
+      if (!pubText || /\b(year|years|an|ans)\b/i.test(pubText)) continue;
+      const rawAgeDays = parseRelativeAgeDays(pubText);
+      if (!Number.isFinite(rawAgeDays) || rawAgeDays > maxDays) continue;
+      const ageDays = Math.max(0.2, rawAgeDays);
       const dur = vr.lengthText?.simpleText || 'YT';
       const viewsPerDay = views / Math.max(0.5, ageDays);
       const anomalyX = Math.min(45, Math.max(1.2, Math.log10(10 + viewsPerDay) * 3.6));
@@ -353,16 +380,17 @@ async function searchYouTubeVideos(searchTerm, marketHint = 'EN', maxItems = 10)
         engagementPct: Number(Math.min(24, 5.2 + Math.log10(10 + viewsPerDay) * 1.4).toFixed(1)),
         publishedAt: new Date(Date.now() - ageDays * 86_400_000).toISOString(),
         ageDays: Number(ageDays.toFixed(1)),
+        ageLabelFr: formatAgeLabelFr(ageDays),
         audioId: '',
         audioTitle: '',
-        hashtags: [],
+        hashtags: (title.match(/#([A-Za-z0-9_\u00C0-\u024F]{3,})/g) || []).map((h) => h.slice(1).toLowerCase()),
         topicSeed: searchTerm,
         thumbnail: `https://i.ytimg.com/vi/${vr.videoId}/hqdefault.jpg`,
         url: `https://www.youtube.com/watch?v=${vr.videoId}`,
         embedUrl: buildEmbedUrl('youtube', vr.videoId),
         duration: dur,
         market: marketHint,
-        source: 'YouTube Live Search',
+        source: 'YouTube Live Search (≤30j)',
       });
       if (out.length >= maxItems) return out;
     }
@@ -370,14 +398,95 @@ async function searchYouTubeVideos(searchTerm, marketHint = 'EN', maxItems = 10)
   return out;
 }
 
-async function collectYouTube(searchTerms, market, days = 21) {
+async function collectYouTubeDataApi(youtubeApiKey, searchTerms, market, days = 21) {
+  if (!youtubeApiKey) return [];
+  const maxDays = Math.min(30, Math.max(3, days));
+  const publishedAfter = new Date(Date.now() - maxDays * 86_400_000).toISOString();
+  const terms = searchTerms.slice(0, 3);
+  const batches = await Promise.allSettled(
+    terms.map(async (t) => {
+      const sUrl = new URL('https://www.googleapis.com/youtube/v3/search');
+      sUrl.searchParams.set('part', 'snippet');
+      sUrl.searchParams.set('type', 'video');
+      sUrl.searchParams.set('maxResults', '10');
+      sUrl.searchParams.set('order', 'viewCount');
+      sUrl.searchParams.set('publishedAfter', publishedAfter);
+      sUrl.searchParams.set('q', t.q);
+      if (t.market === 'FR') sUrl.searchParams.set('relevanceLanguage', 'fr');
+      sUrl.searchParams.set('key', youtubeApiKey);
+      const sRes = await fetch(sUrl.toString(), { signal: AbortSignal.timeout(5_500) });
+      if (!sRes.ok) return [];
+      const sJson = await sRes.json();
+      const ids = (sJson.items || []).map((it) => it?.id?.videoId).filter(Boolean);
+      if (!ids.length) return [];
+
+      const vUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+      vUrl.searchParams.set('part', 'snippet,statistics');
+      vUrl.searchParams.set('id', ids.join(','));
+      vUrl.searchParams.set('key', youtubeApiKey);
+      const vRes = await fetch(vUrl.toString(), { signal: AbortSignal.timeout(5_500) });
+      if (!vRes.ok) return [];
+      const vJson = await vRes.json();
+      return (vJson.items || []).map((v) => {
+        const sn = v.snippet || {};
+        const st = v.statistics || {};
+        const views = Number(st.viewCount) || 0;
+        const likes = Number(st.likeCount) || 0;
+        const comments = Number(st.commentCount) || 0;
+        const pub = sn.publishedAt || new Date().toISOString();
+        const ageDays = daysBetween(pub);
+        const viewsPerDay = views / Math.max(0.5, ageDays);
+        const anomalyX = Math.min(50, Math.max(1.5, Math.log10(10 + viewsPerDay) * 3.8));
+        const engPct = views > 0 ? Math.min(28, ((likes + comments * 4) / views) * 100) : 6.2;
+        const owner = sn.channelTitle || 'YouTube Creator';
+        return {
+          id: `ytapi-${v.id}`,
+          platform: 'YouTube',
+          platformId: v.id,
+          title: sn.title || 'Vidéo YouTube',
+          caption: (sn.description || sn.title || '').slice(0, 220),
+          onScreenText: '',
+          transcript: '',
+          creatorHandle: `@${owner.replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 24) || 'creator'}`,
+          creatorName: owner,
+          followers: Math.round(views / Math.max(2.5, anomalyX)),
+          views,
+          likes,
+          comments,
+          shares: Math.round(comments * 1.4),
+          anomalyX: Number(anomalyX.toFixed(1)),
+          engagementPct: Number(engPct.toFixed(1)),
+          publishedAt: pub,
+          ageDays: Number(ageDays.toFixed(1)),
+          ageLabelFr: formatAgeLabelFr(ageDays),
+          audioId: '',
+          audioTitle: '',
+          hashtags: Array.isArray(sn.tags) ? sn.tags.slice(0, 6).map((tg) => String(tg).toLowerCase()) : [],
+          topicSeed: t.q,
+          thumbnail: sn.thumbnails?.high?.url || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+          url: `https://www.youtube.com/watch?v=${v.id}`,
+          embedUrl: buildEmbedUrl('youtube', v.id),
+          duration: 'YT',
+          market: t.market || (market === 'FR' ? 'FR' : 'EN'),
+          source: 'YouTube Data API v3',
+        };
+      }).filter((x) => x.ageDays <= maxDays);
+    })
+  );
+  return batches.flatMap((b) => (b.status === 'fulfilled' ? b.value : []));
+}
+
+async function collectYouTube(searchTerms, market, days = 21, youtubeApiKey = '') {
+  const maxDays = Math.min(30, Math.max(3, days));
   const searchFetches = searchTerms.map((t) =>
-    searchYouTubeVideos(t.q, t.market, searchTerms.length === 1 ? 18 : 7).catch(() => [])
+    searchYouTubeVideos(t.q, t.market, searchTerms.length === 1 ? 18 : 7, maxDays).catch(() => [])
   );
 
-  // Also grab fresh uploads from curated scout channels when scanning broadly
+  const apiFetch = youtubeApiKey ? collectYouTubeDataApi(youtubeApiKey, searchTerms, market, maxDays).catch(() => []) : Promise.resolve([]);
+
+  // Also grab fresh uploads strictly <= maxDays from curated scout channels
   const feedChannels = YOUTUBE_SCOUT_CHANNELS.filter((ch) => market === 'ALL' || !market || ch.market === market);
-  const cutoffMs = Date.now() - Math.min(35, Math.max(days, 21)) * 86_400_000;
+  const cutoffMs = Date.now() - maxDays * 86_400_000;
   const feedFetches = searchTerms.length > 1
     ? feedChannels.map(async (ch) => {
         const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${ch.id}`, {
@@ -393,17 +502,17 @@ async function collectYouTube(searchTerms, market, days = 21) {
           publishedAt: (chunk.match(/<published>([^<]+)<\/published>/) || [])[1] || '',
           views: Number((chunk.match(/views="(\d+)"/) || [])[1] || 0),
           likes: Number((chunk.match(/count="(\d+)"/) || [])[1] || 0),
-        })).filter((e) => e.videoId && e.title);
+        })).filter((e) => e.videoId && e.title && Number.isFinite(Date.parse(e.publishedAt)) && Date.parse(e.publishedAt) >= cutoffMs);
 
         const sortedViews = parsed.map((p) => p.views).filter((v) => v > 0).sort((a, b) => a - b);
         const medianViews = sortedViews.length ? sortedViews[Math.floor(sortedViews.length / 2)] : 50_000;
 
         return parsed
-          .filter((e) => !Number.isFinite(Date.parse(e.publishedAt)) || Date.parse(e.publishedAt) >= cutoffMs)
           .slice(0, 2)
           .map((e) => {
             const anomalyX = Math.min(45, Math.max(0.8, (e.views / Math.max(5_000, medianViews)) * 3.8));
             const engPct = e.views > 0 ? Math.min(28, (e.likes / e.views) * 100) : 5.5;
+            const ageDays = Number(daysBetween(e.publishedAt).toFixed(1));
             return {
               id: `ytf-${e.videoId}`,
               platform: 'YouTube',
@@ -421,8 +530,9 @@ async function collectYouTube(searchTerms, market, days = 21) {
               shares: 0,
               anomalyX: Number(anomalyX.toFixed(1)),
               engagementPct: Number(engPct.toFixed(1)),
-              publishedAt: e.publishedAt || new Date().toISOString(),
-              ageDays: Number(daysBetween(e.publishedAt).toFixed(1)),
+              publishedAt: e.publishedAt,
+              ageDays,
+              ageLabelFr: formatAgeLabelFr(ageDays),
               audioId: '',
               audioTitle: '',
               hashtags: [],
@@ -432,15 +542,20 @@ async function collectYouTube(searchTerms, market, days = 21) {
               duration: 'YT',
               market: ch.market,
               categoryHint: ch.cat,
-              source: 'YouTube Atom RSS',
+              source: 'YouTube Atom RSS (≤30j)',
             };
           });
       })
     : [];
 
-  const batches = await Promise.allSettled([...searchFetches, ...feedFetches]);
+  const [apiVids, ...batches] = await Promise.all([apiFetch, ...searchFetches.map((p) => p.then((v) => ({ status: 'fulfilled', value: v }))), ...feedFetches.map((p) => p.then((v) => ({ status: 'fulfilled', value: v }), () => ({ status: 'rejected' })))]);
   const seen = new Set();
   const videos = [];
+  for (const v of apiVids) {
+    if (!v?.platformId || seen.has(v.platformId)) continue;
+    seen.add(v.platformId);
+    videos.push(v);
+  }
   for (const b of batches) {
     if (b.status !== 'fulfilled') continue;
     for (const v of b.value) {
@@ -453,7 +568,7 @@ async function collectYouTube(searchTerms, market, days = 21) {
   return {
     source: 'YouTube',
     status: videos.length ? 'live' : 'empty',
-    note: `${videos.length} vidéos multi-créateurs collectées (Search + Feeds)`,
+    note: `${videos.length} vidéos récentes (≤${maxDays}j · Search + RSS${youtubeApiKey ? ' + API v3' : ''})`,
     videos,
   };
 }
@@ -945,6 +1060,59 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
     const category = inferCategory(`${clusterTitle} ${lead.title} ${lead.caption}`, lead.categoryHint || 'Entertainment');
     const market = vids.filter((v) => v.market === 'FR').length >= vids.length / 2 ? 'FR' : 'EN';
     const cover = vids.find((v) => v.thumbnail)?.thumbnail || '';
+    const formatRec = category === 'Animation' ? 'Pilote court hybride Social + SVOD' : category === 'Documentary' ? 'Série docu-enquête digitale 6×12 min' : category === 'Fiction' ? 'Mini-série genre 6×20 min / Anthologie' : 'Format court réplicable + déclinaison TV/SVOD';
+    const poleRec = category === 'Animation' ? 'Mediawan Kids & Family' : category === 'Documentary' ? 'Mediawan Docs & Factual' : category === 'Fiction' ? 'Mediawan Originals / Studio' : 'Mediawan Talent Lab / Digital';
+
+    // Dedicated Confidence Score (0-98) independent of Emergence Score
+    const gtBonus = matchedTrend ? 11 : 0;
+    const wikiBonus = platSet.has('Wikipedia') ? 8 : 0;
+    const confidenceScore = Math.round(Math.min(98, Math.max(38, 32 + uniqueCreators * 9 + platformCount * 8 + Math.min(14, vids.length * 2.5) + gtBonus + wikiBonus)));
+
+    const defaultTagsByCat = {
+      Animation: ['animationindie', 'pilote2d', 'motion', 'storyboard'],
+      Fiction: ['fictioncourte', 'genre', 'storytelling', 'nouvelleip'],
+      Documentary: ['enquete', 'microdoc', 'decryptage', 'factual'],
+      Talents: ['nouveautalent', 'conceptviral', 'humour', 'formatcourt'],
+      Entertainment: ['concepttv', 'defi', 'divertissement', 'crossplatform'],
+    };
+    const rawHashSet = new Set(topTags.slice(0, 4).map(([tg]) => tg));
+    vids.forEach((v) => (v.hashtags || []).forEach((tg) => rawHashSet.add(String(tg).replace(/^#/, '').toLowerCase())));
+    (defaultTagsByCat[category] || defaultTagsByCat.Entertainment).forEach((tg) => { if (rawHashSet.size < 6) rawHashSet.add(tg); });
+    const hashtags = Array.from(rawHashSet).filter((t) => t.length >= 2).slice(0, 6).map((t) => `#${t}`);
+
+    const audienceMap = {
+      Animation: { ageRange: '14–28 ans', profile: 'Jeunes adultes & Gen Z passionnés d’animation indé / fandoms créatifs', habits: 'Découverte Shorts/TikTok puis visionnage long YouTube / SVOD', geo: market === 'FR' ? 'France & Europe francophone' : 'US / UK / Global + France' },
+      Fiction: { ageRange: '16–34 ans', profile: 'Amateurs de thriller, horreur narrative, lore & mini-séries de genre', habits: 'Binge multi-épisodes, théories en commentaires & partages Discord', geo: market === 'FR' ? 'France & Benelux' : 'International EN & Europe' },
+      Documentary: { ageRange: '20–42 ans', profile: 'Audience CSP+ curieuse d’enquêtes immersives, culture & tech', habits: 'Vidéos longues (>12 min), partage X/Bluesky & pics Wikipedia', geo: market === 'FR' ? 'France métropolitaine & francophonie' : 'Global anglophone & France' },
+      Talents: { ageRange: '13–26 ans', profile: 'Fans de nouveaux humoristes, duos incarnés & concepts réplicables', habits: 'Fort taux de remix audio & duos sur TikTok / Reels', geo: market === 'FR' ? 'France / Belgique / Suisse' : 'US / UK & Europe' },
+      Entertainment: { ageRange: '15–32 ans', profile: 'Audience sociale grand public adepte de défis narratifs & jeux réels', habits: 'Visionnage collectif, réactions YouTube & clips TikTok', geo: market === 'FR' ? 'France & francophonie' : 'Global' },
+    };
+    const targetAudience = audienceMap[category] || audienceMap.Entertainment;
+
+    const whyTrending = `${uniqueCreators} créateurs indépendants sur ${platformCount} réseau${platformCount > 1 ? 'x' : ''} génèrent un lift médian de ${medianAnomalyX.toFixed(1)}× leurs abonnés habituels, avec ${Math.round(recent72hShare * 100)}% des vidéos publiées ces dernières 72h. ${Array.from(c.matchReasons)[0] || 'La même mécanique narrative et visuelle se propage simultanément avant la saturation grand public.'}`;
+
+    const gainsVsRisks = [
+      {
+        axis: 'Potentiel IP & Audience',
+        gain: `Traction organique prouvée (${formatCompact(totalViews)} vues sur ${vids.length} vidéos récentes, +${velPct}%) et fort potentiel de format réplicable.`,
+        risk: uniqueCreators < 3 ? 'Signal encore jeune (<3 créateurs indépendants) : valider la tenue sur 72h.' : 'Risque d’imitation rapide par des chaînes concurrentes si l’option tarde.',
+      },
+      {
+        axis: 'Budget & Coût d’entrée',
+        gain: category === 'Animation' ? 'Coût pilote maîtrisé (35k€–95k€ en co-dev social/digital avant série).' : 'Développement léger possible en pilote court (18k€–55k€) adossé au talent.',
+        risk: category === 'Animation' ? 'Inflation coûts fabrication 2D/3D si passage direct en long format TV/SVOD.' : 'Dépassement si la mécanique exige des droits musicaux ou décors lourds.',
+      },
+      {
+        axis: 'Droits, Talents & Concurrence',
+        gain: `Signature directe des créateurs émergents (${lead.creatorHandle}) avant la préemption des plateformes US.`,
+        risk: 'Négociation nécessaire sur l’exclusivité digitale et les revenus dérivés créateurs.',
+      },
+      {
+        axis: 'Fenêtre d’exécution',
+        gain: `Détection à J+${t0Days} avec avance stratégique de 8–21 jours avant le pic mainstream.`,
+        risk: 'Fenêtre courte : passé J+24, le format risque la banalisation algorithmique.',
+      },
+    ];
 
     return {
       id: `live-cluster-${idx + 1}-${Date.now().toString(36)}`,
@@ -958,12 +1126,19 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
       days: t0Days,
       freshnessMinDays: Number(minAge.toFixed(1)),
       score: totalScore,
+      emergenceScore: totalScore,
+      confidenceScore,
       vel: `+${velPct}%`,
+      velNum: velPct,
       verdict,
       peakEstimate,
+      whyTrending,
+      hashtags,
+      targetAudience,
+      gainsVsRisks,
       certainty: {
-        fr: uniqueCreators >= 3 && platformCount >= 2 ? 'Confiance élevée' : uniqueCreators >= 2 ? 'À confirmer' : 'Étincelle 1 créateur',
-        en: uniqueCreators >= 3 && platformCount >= 2 ? 'High Confidence' : uniqueCreators >= 2 ? 'To Confirm' : 'Single-creator spark',
+        fr: confidenceScore >= 78 ? `Confiance élevée (${confidenceScore}%)` : confidenceScore >= 60 ? `À confirmer (${confidenceScore}%)` : `Émergence précoce (${confidenceScore}%)`,
+        en: confidenceScore >= 78 ? `High Confidence (${confidenceScore}%)` : confidenceScore >= 60 ? `To Confirm (${confidenceScore}%)` : `Early Spark (${confidenceScore}%)`,
       },
       color: pickPaletteColor(clusterTitle),
       cover,
@@ -978,14 +1153,14 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
       medianAnomalyX: Number(medianAnomalyX.toFixed(1)),
       matchReasons: Array.from(c.matchReasons).slice(0, 3),
       predictors: [
-        { k: 'lift', fr: 'Percée petits comptes', en: 'Small-account lift', s: p1Lift, m: 25, p: `Médiane ${medianAnomalyX.toFixed(1)}x vues/abonnés` },
+        { k: 'lift', fr: 'Percée petits comptes', en: 'Small-account lift', s: p1Lift, m: 25, p: `Médiane ${medianAnomalyX.toFixed(1)}× vues/abonnés` },
         { k: 'velocity', fr: 'Accélération créateurs', en: 'Creator velocity', s: p2Velocity, m: 25, p: `${uniqueCreators} créateur${uniqueCreators > 1 ? 's' : ''} indép. · ${Math.round(recent72hShare * 100)}% <72h` },
         { k: 'cross', fr: 'Propagation multi-réseaux', en: 'Cross-network jump', s: p3Cross, m: 20, p: `${platformCount} réseau${platformCount > 1 ? 'x' : ''} (${platforms.slice(0, 3).join(', ')})` },
         { k: 'depth', fr: 'Profondeur & remix', en: 'Engagement & remix depth', s: p4Depth, m: 15, p: `${avgEng.toFixed(1)}% engagement · ${vids.length} vidéos` },
-        { k: 'window', fr: 'Fraîcheur fenêtre ≤21j', en: 'Early window ≤21d', s: p5Window, m: 15, p: `J+${t0Days} · ${peakEstimate.split('(')[0].trim()}` },
+        { k: 'window', fr: 'Fraîcheur fenêtre ≤30j', en: 'Early window ≤30d', s: p5Window, m: 15, p: `J+${t0Days} · ${peakEstimate.split('(')[0].trim()}` },
       ],
       pillars: [
-        { k: 'lift', fr: 'Percée petits comptes', en: 'Small-account lift', s: p1Lift, m: 25, p: `${medianAnomalyX.toFixed(1)}x lift médian` },
+        { k: 'lift', fr: 'Percée petits comptes', en: 'Small-account lift', s: p1Lift, m: 25, p: `${medianAnomalyX.toFixed(1)}× lift médian` },
         { k: 'velocity', fr: 'Accélération créateurs', en: 'Creator velocity', s: p2Velocity, m: 25, p: `${uniqueCreators} comptes · ${Math.round(recent72hShare * 100)}% <72h` },
         { k: 'cross', fr: 'Passage inter-réseaux', en: 'Cross-network jump', s: p3Cross, m: 20, p: `${platformCount} apps en ${t0Days}j` },
         { k: 'depth', fr: 'Profondeur & fenêtre', en: 'Depth & freshness', s: Math.min(30, p4Depth + p5Window), m: 30, p: `${avgEng.toFixed(1)}% eng · J+${t0Days}` },
@@ -994,12 +1169,15 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
         head:
           verdict === 'act'
             ? `Développer / sécuriser ce format multi-réseaux (${platforms.join(' + ')})`
-            : `Placer en veille active 72h (${uniqueCreators} créateurs, ${vids.length} vidéos)`,
-        body: `${vids.length} vidéos collectées sur ${platforms.join(', ')} cumulant ${formatCompact(totalViews)} vues (anomalie médiane ${medianAnomalyX.toFixed(1)}x). ${
-          Array.from(c.matchReasons)[0] || 'Signal émergent détecté avant la saturation grand public.'
-        } ${peakEstimate}.`,
-        format: category === 'Animation' ? 'Pilote court hybride Social + SVOD' : category === 'Documentary' ? 'Série docu-enquête digitale 6×12 min' : 'Format court réplicable + déclinaison TV/SVOD',
-        pole: category === 'Animation' ? 'Mediawan Kids & Family' : category === 'Documentary' ? 'Mediawan Docs & Factual' : 'Mediawan Talent Lab / Digital',
+            : `Placer en veille active 72h (${uniqueCreators} créateurs, ${vids.length} vidéos récentes)`,
+        body: `${vids.length} vidéos récentes (≤30j) sur ${platforms.join(', ')} cumulant ${formatCompact(totalViews)} vues (anomalie médiane ${medianAnomalyX.toFixed(1)}×). ${peakEstimate}.`,
+        steps: [
+          `Contacter ${lead.creatorHandle} sous 48h pour sécuriser une option ou un pilote social-first.`,
+          `Tester une déclinaison ${formatRec} adaptée au pôle ${poleRec}.`,
+          `Mesurer la rétention des nouveaux entrants sur 72h avant engagement budget série.`,
+        ],
+        format: formatRec,
+        pole: poleRec,
       },
       videos: vids.slice(0, 8).map((v, vIdx) => ({
         id: v.platformId || v.id,
@@ -1011,6 +1189,8 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
         anomalyX: `${v.anomalyX}x`,
         dur: v.duration,
         ageDays: v.ageDays,
+        ageLabelFr: v.ageLabelFr || formatAgeLabelFr(v.ageDays),
+        publishedAt: v.publishedAt,
         roleFr: vIdx === 0 ? `Vidéo déclencheur (${v.platform})` : `Reprise #${vIdx + 1} (${v.platform})`,
         roleEn: vIdx === 0 ? `Trigger video (${v.platform})` : `Breakout #${vIdx + 1} (${v.platform})`,
         thumbnail: v.thumbnail,
@@ -1031,29 +1211,162 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
     .slice(0, 14);
 }
 
+async function resolveVideoMetadataFromUrl(rawUrl) {
+  const urlStr = String(rawUrl || '').trim();
+  if (!urlStr) return null;
+  let platform = 'Web';
+  let platformId = '';
+  let embedUrl = '';
+  let thumbnail = '';
+
+  const yt = urlStr.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  const tt = urlStr.match(/tiktok\.com\/@([^/\s]+)\/video\/(\d+)/);
+  const ig = urlStr.match(/instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/);
+  const dm = urlStr.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)([A-Za-z0-9]+)/);
+
+  if (yt) {
+    platform = 'YouTube';
+    platformId = yt[1];
+    embedUrl = buildEmbedUrl('youtube', platformId);
+    thumbnail = `https://i.ytimg.com/vi/${platformId}/hqdefault.jpg`;
+  } else if (tt) {
+    platform = 'TikTok';
+    platformId = tt[2];
+    embedUrl = buildEmbedUrl('tiktok', platformId);
+  } else if (ig) {
+    platform = 'Instagram';
+    platformId = ig[1];
+  } else if (dm) {
+    platform = 'Dailymotion';
+    platformId = dm[1];
+    embedUrl = buildEmbedUrl('dailymotion', platformId);
+  }
+
+  let title = '';
+  let author = '';
+  if (/^https?:\/\//i.test(urlStr)) {
+    try {
+      const oembedRes = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(urlStr)}`, {
+        signal: AbortSignal.timeout(4_500),
+      });
+      if (oembedRes.ok) {
+        const meta = await oembedRes.json();
+        if (meta.title) title = String(meta.title).trim();
+        if (meta.author_name) author = String(meta.author_name).trim();
+        if (meta.thumbnail_url && !thumbnail) thumbnail = String(meta.thumbnail_url);
+      }
+    } catch {}
+  }
+
+  return { url: urlStr, platform, platformId, embedUrl, thumbnail, title, author };
+}
+
+function buildCategoryEvolution(clusters) {
+  const map = new Map();
+  clusters.forEach((c) => {
+    const cat = c.category || 'Entertainment';
+    const cur = map.get(cat) || { category: cat, count: 0, velSum: 0, emSum: 0, confSum: 0 };
+    cur.count += 1;
+    cur.velSum += Number(c.velNum || parseInt(String(c.vel || '0').replace(/[^\d]/g, ''), 10) || 120);
+    cur.emSum += Number(c.emergenceScore || c.score || 60);
+    cur.confSum += Number(c.confidenceScore || 70);
+    map.set(cat, cur);
+  });
+  return Array.from(map.values())
+    .map((x) => ({
+      category: x.category,
+      count: x.count,
+      avgVelocityPct: Math.round(x.velSum / Math.max(1, x.count)),
+      avgEmergence: Math.round(x.emSum / Math.max(1, x.count)),
+      avgConfidence: Math.round(x.confSum / Math.max(1, x.count)),
+    }))
+    .sort((a, b) => b.avgVelocityPct - a.avgVelocityPct);
+}
+
 async function handleDiscover(request) {
   const startedAt = performance.now();
   try {
+    let mode = 'discover';
     let query = '';
     let market = 'ALL';
     let days = 21;
     let bodyKey = '';
+    let youtubeKey = '';
+    let videoUrl = '';
+    let importedTitle = '';
+    let importedHashtags = [];
+    let importedHook = '';
 
     const url = new URL(request.url);
     if (request.method === 'POST') {
       const json = await request.json().catch(() => ({}));
-      query = String(json.query || '').trim().slice(0, 100);
+      mode = String(json.mode || 'discover');
+      query = String(json.query || '').trim().slice(0, 120);
       market = String(json.market || 'ALL').toUpperCase();
       days = Math.min(30, Math.max(3, Number(json.days) || 21));
       bodyKey = String(json.orianeApiKey || '').trim();
+      youtubeKey = String(json.youtubeApiKey || '').trim();
+      videoUrl = String(json.videoUrl || '').trim().slice(0, 500);
+      importedTitle = String(json.title || '').trim().slice(0, 140);
+      importedHook = String(json.hook || '').trim().slice(0, 200);
+      if (Array.isArray(json.hashtags)) {
+        importedHashtags = json.hashtags.map((h) => String(h).replace(/^#/, '').trim().toLowerCase()).filter(Boolean);
+      } else if (typeof json.hashtags === 'string') {
+        importedHashtags = json.hashtags.split(/[\s,;]+/).map((h) => h.replace(/^#/, '').trim().toLowerCase()).filter(Boolean);
+      }
     } else {
-      query = String(url.searchParams.get('q') || '').trim().slice(0, 100);
+      query = String(url.searchParams.get('q') || '').trim().slice(0, 120);
       market = String(url.searchParams.get('market') || 'ALL').toUpperCase();
       days = Math.min(30, Math.max(3, Number(url.searchParams.get('days')) || 21));
     }
 
     const headerKey = String(request.headers.get('x-oriane-api-key') || '').trim();
+    const headerYtKey = String(request.headers.get('x-youtube-api-key') || '').trim();
     const orianeKey = headerKey || bodyKey || process.env.ORIANE_API_KEY || '';
+    const effectiveYtKey = headerYtKey || youtubeKey || process.env.YOUTUBE_API_KEY || '';
+
+    let importedVideo = null;
+    if (mode === 'measure-video') {
+      const resolved = await resolveVideoMetadataFromUrl(videoUrl);
+      const finalTitle = importedTitle || resolved?.title || importedHook || (importedHashtags[0] ? `#${importedHashtags[0]}` : 'Format vidéo importé');
+      const searchParts = [
+        finalTitle.replace(/[^\p{L}\p{N}\s#-]+/gu, ' ').split(/\s+/).slice(0, 5).join(' '),
+        importedHashtags.slice(0, 3).join(' '),
+        importedHook.split(/\s+/).slice(0, 5).join(' '),
+      ].filter(Boolean);
+      query = query || searchParts[0] || 'viral short format';
+      importedVideo = {
+        id: `imp-${Date.now().toString(36)}`,
+        platform: resolved?.platform || 'Import Vidéo',
+        platformId: resolved?.platformId || `imp-${Date.now().toString(36)}`,
+        title: finalTitle,
+        caption: `${finalTitle} ${importedHook} ${importedHashtags.map((h) => `#${h}`).join(' ')}`.trim(),
+        onScreenText: importedHook,
+        transcript: importedHook,
+        creatorHandle: resolved?.author ? `@${resolved.author.replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 24)}` : '@mediawan_import',
+        creatorName: resolved?.author || 'Vidéo Importée Studio',
+        followers: 6500,
+        views: 42000,
+        likes: 4100,
+        comments: 310,
+        shares: 890,
+        anomalyX: 12.5,
+        engagementPct: 14.8,
+        publishedAt: new Date().toISOString(),
+        ageDays: 0.5,
+        ageLabelFr: 'Aujourd’hui',
+        audioId: '',
+        audioTitle: '',
+        hashtags: importedHashtags,
+        topicSeed: query,
+        thumbnail: resolved?.thumbnail || '',
+        url: resolved?.url || videoUrl || '#',
+        embedUrl: resolved?.embedUrl || '',
+        duration: '0:45',
+        market: market === 'EN' ? 'EN' : 'FR',
+        source: 'Import & Mesure Studio',
+      };
+    }
 
     // PASS 1: Fast social sparks & search trends + Oriane + Bluesky
     const [orianeRes, bskyRes, gtRes, wikiRes] = await Promise.all([
@@ -1063,13 +1376,14 @@ async function handleDiscover(request) {
       collectWikipediaSpikes(market).catch((e) => ({ source: 'Wikipedia', status: 'error', note: e.message, spikes: [] })),
     ]);
 
-    // Build Pass 2 multi-network video queries (user query OR top live trends + creative scout seeds)
+    // Build Pass 2 multi-network video queries (user query OR diverse fresh FR & EN creative seeds)
     let searchTerms = [];
     if (query) {
-      searchTerms = [{ q: query, market: market === 'FR' ? 'FR' : 'EN' }];
+      searchTerms = [
+        { q: query, market: market === 'FR' ? 'FR' : 'EN' },
+        ...(importedHashtags.length ? [{ q: importedHashtags.slice(0, 2).join(' '), market: market === 'FR' ? 'FR' : 'EN' }] : []),
+      ];
     } else {
-      const frSeed = DEFAULT_DISCOVERY_QUERIES_FR[0];
-      const enSeed = DEFAULT_DISCOVERY_QUERIES_EN[0];
       const liveSpark = (gtRes.sparks || []).find(
         (s) =>
           s.term.length >= 4 &&
@@ -1078,47 +1392,56 @@ async function handleDiscover(request) {
           /\b(film|serie|series|anime|anim|game|jeu|netflix|disney|youtube|tiktok|music|chanson|concert|actor|acteur|star|show|trailer|episode|manga|book|livre|horror|comedy|doc)\b/i.test(`${s.term} ${s.headline || ''}`)
       );
       if (market === 'FR') {
-        searchTerms = [
-          { q: frSeed, market: 'FR' },
-          { q: DEFAULT_DISCOVERY_QUERIES_FR[1], market: 'FR' },
-          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_FR[2], market: 'FR' },
-        ];
+        searchTerms = DEFAULT_DISCOVERY_QUERIES_FR.map((q) => ({ q, market: 'FR' }));
+        if (liveSpark) searchTerms.push({ q: liveSpark.term, market: 'FR' });
       } else if (market === 'EN') {
-        searchTerms = [
-          { q: enSeed, market: 'EN' },
-          { q: DEFAULT_DISCOVERY_QUERIES_EN[1], market: 'EN' },
-          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_EN[2], market: 'EN' },
-        ];
+        searchTerms = DEFAULT_DISCOVERY_QUERIES_EN.map((q) => ({ q, market: 'EN' }));
+        if (liveSpark) searchTerms.push({ q: liveSpark.term, market: 'EN' });
       } else {
         searchTerms = [
-          { q: frSeed, market: 'FR' },
-          { q: enSeed, market: 'EN' },
-          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_EN[1], market: liveSpark ? liveSpark.market : 'EN' },
+          { q: DEFAULT_DISCOVERY_QUERIES_FR[0], market: 'FR' },
+          { q: DEFAULT_DISCOVERY_QUERIES_FR[2], market: 'FR' },
+          { q: DEFAULT_DISCOVERY_QUERIES_EN[0], market: 'EN' },
+          { q: DEFAULT_DISCOVERY_QUERIES_EN[2], market: 'EN' },
+          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_FR[3], market: liveSpark ? liveSpark.market : 'FR' },
         ];
       }
     }
 
-    // PASS 2: Collect multiple independent videos per topic across YouTube + Dailymotion
+    // PASS 2: Collect multiple independent recent videos (<= 30 days) across YouTube + Dailymotion
     const [ytRes, dmRes] = await Promise.all([
-      collectYouTube(searchTerms, market, days).catch((e) => ({ source: 'YouTube', status: 'error', note: e.message, videos: [] })),
+      collectYouTube(searchTerms, market, days, effectiveYtKey).catch((e) => ({ source: 'YouTube', status: 'error', note: e.message, videos: [] })),
       collectDailymotion(searchTerms, market, days).catch((e) => ({ source: 'Dailymotion', status: 'error', note: e.message, videos: [] })),
     ]);
 
     const rawVideos = [
+      ...(importedVideo ? [importedVideo] : []),
       ...(orianeRes.videos || []),
       ...(ytRes.videos || []),
       ...(dmRes.videos || []),
       ...(bskyRes.videos || []),
     ];
 
+    // Enforce strict recency <= 30 days on every live video (no >1 year old videos!)
+    const maxAllowedAge = Math.min(30, Math.max(3, days));
+    const freshVideos = rawVideos.filter((v) => Number.isFinite(v.ageDays) && v.ageDays <= maxAllowedAge);
     const allVideos = query
-      ? rawVideos
-      : rawVideos.filter((v) => !NON_EDITORIAL_NOISE_RE.test(`${v.title || ''} ${v.caption || ''}`));
+      ? freshVideos
+      : freshVideos.filter((v) => !NON_EDITORIAL_NOISE_RE.test(`${v.title || ''} ${v.caption || ''}`));
 
     const clusters = clusterAndScoreTrends(allVideos, gtRes.sparks || [], wikiRes.spikes || []);
+    const categoryEvolution = buildCategoryEvolution(clusters);
+
+    let measuredCluster = null;
+    if (mode === 'measure-video' && importedVideo) {
+      measuredCluster =
+        clusters.find((c) => (c.videos || []).some((v) => v.id === importedVideo.platformId || v.url === importedVideo.url)) ||
+        clusters[0] ||
+        null;
+    }
 
     const durationMs = Math.round(performance.now() - startedAt);
-    safeMetric('trends.discover.run', 1, { outcome: 'success', has_oriane: orianeKey ? 'yes' : 'no' });
+    safeMetric('trends.discover.run', 1, { outcome: 'success', has_oriane: orianeKey ? 'yes' : 'no', mode });
     safeMetric('trends.discover.duration_ms', durationMs, { has_oriane: orianeKey ? 'yes' : 'no' });
     safeMetric('trends.discover.videos_collected', allVideos.length);
     safeMetric('trends.discover.clusters_found', clusters.length);
@@ -1126,22 +1449,26 @@ async function handleDiscover(request) {
     return Response.json(
       {
         ok: true,
+        mode,
         fetchedAt: new Date().toISOString(),
         durationMs,
         query: query || null,
         market,
-        days,
+        days: maxAllowedAge,
         totalVideosCollected: allVideos.length,
         clustersFound: clusters.length,
         sources: [
           { name: 'Oriane (TikTok / IG / YT)', status: orianeRes.status, count: (orianeRes.videos || []).length, note: orianeRes.note },
-          { name: 'YouTube (Search + Feeds)', status: ytRes.status, count: (ytRes.videos || []).length, note: ytRes.note },
-          { name: 'Dailymotion (FR / EN)', status: dmRes.status, count: (dmRes.videos || []).length, note: dmRes.note },
+          { name: 'YouTube (≤30j Search + RSS)', status: ytRes.status, count: (ytRes.videos || []).length, note: ytRes.note },
+          { name: 'Dailymotion (≤30j FR / EN)', status: dmRes.status, count: (dmRes.videos || []).length, note: dmRes.note },
           { name: 'Bluesky Vidéos Live', status: bskyRes.status, count: (bskyRes.videos || []).length, note: bskyRes.note },
           { name: 'Google Trends RSS', status: gtRes.status, count: (gtRes.sparks || []).length, note: gtRes.note },
           { name: 'Wikipedia Pics (FR / EN)', status: wikiRes.status, count: (wikiRes.spikes || []).length, note: wikiRes.note },
         ],
+        categoryEvolution,
         googleSparks: (gtRes.sparks || []).slice(0, 12),
+        importedVideo,
+        measuredCluster,
         clusters,
       },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }

@@ -5,8 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { GET as discoverGet, POST as discoverPost } from './api/discover.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const HTML_PATH = path.join(__dirname, 'index.html');
 const PORT = Number(process.env.PORT || 5182);
+const STATIC_FILES = {
+  '/': { file: 'index.html', mime: 'text/html; charset=utf-8' },
+  '/index.html': { file: 'index.html', mime: 'text/html; charset=utf-8' },
+  '/styles.css': { file: 'styles.css', mime: 'text/css; charset=utf-8' },
+  '/app.js': { file: 'app.js', mime: 'application/javascript; charset=utf-8' },
+};
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -27,8 +32,9 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(fs.readFileSync(HTML_PATH));
+    const hit = STATIC_FILES[reqUrl.pathname] || STATIC_FILES['/'];
+    res.writeHead(200, { 'Content-Type': hit.mime, 'Cache-Control': 'no-store' });
+    res.end(fs.readFileSync(path.join(__dirname, hit.file)));
   } catch (err) {
     console.error('[dev-server] error:', err);
     res.writeHead(500, { 'Content-Type': 'application/json' });
