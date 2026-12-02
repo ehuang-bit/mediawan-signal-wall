@@ -8,20 +8,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HTML_PATH = path.join(__dirname, 'index.html');
 const PORT = Number(process.env.PORT || 5182);
 
-const MIME_BY_EXT = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.svg': 'image/svg+xml; charset=utf-8',
-  '.ico': 'image/x-icon',
-};
-
 const server = http.createServer(async (req, res) => {
   try {
     const reqUrl = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
@@ -41,20 +27,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const safeRel = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
-    if (safeRel && !safeRel.includes('..')) {
-      const targetPath = path.join(__dirname, safeRel);
-      if (targetPath.startsWith(__dirname) && fs.existsSync(targetPath) && fs.statSync(targetPath).isFile()) {
-        const ext = path.extname(targetPath).toLowerCase();
-        if (MIME_BY_EXT[ext]) {
-          res.writeHead(200, { 'Content-Type': MIME_BY_EXT[ext], 'Cache-Control': 'no-cache' });
-          res.end(fs.readFileSync(targetPath));
-          return;
-        }
-      }
-    }
-
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(fs.readFileSync(HTML_PATH));
   } catch (err) {
     console.error('[dev-server] error:', err);
