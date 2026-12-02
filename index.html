@@ -3,61 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MEDIAWAN — Signal Studio</title>
+  <title>MEDIAWAN — Screening Room · Signaux Faibles Oriane</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <!-- MAIN EDGE-TO-EDGE ENTERPRISE STUDIO SHELL -->
-  <div id="studio-app">
-    <!-- ROW 1: STUDIO COMMAND BAR -->
-    <header class="cmd-bar">
-      <div class="cmd-left">
-        <div class="brand-lockup">
+  <div id="studio-app" style="--ambient: #ff5c39">
+    <!-- SUBTLE FILM GRAIN ATMOSPHERE -->
+    <div class="film-grain" aria-hidden="true"></div>
+    <div class="ambient-bloom" aria-hidden="true"></div>
+
+    <!-- FLOATING FROSTED CINEMA NAVBAR -->
+    <header class="cinema-nav">
+      <div class="nav-left">
+        <a href="#cinema-hero" class="brand-lockup" aria-label="Mediawan Screening Room">
           <svg class="mw-wordmark" viewBox="0 70 500 79" fill="none" role="img" aria-label="Mediawan">
             <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="m 219.232,146.509 -15.625,-0.006 v -3.083 l -0.917,0.583 c -3.889,2.485 -8.425,3.747 -13.482,3.747 -6.491,0 -12.592,-2.613 -17.178,-7.357 -4.67,-4.828 -7.241,-11.366 -7.241,-18.411 0,-14.333 10.729,-25.559 24.419,-25.559 5.057,0 9.593,1.259 13.482,3.744 l 0.917,0.586 V 74.006 h 15.625 z m -15.771,-16.25 0.146,-0.167 v -16.006 l -0.143,-0.169 c -2.875,-3.352 -6.452,-4.979 -10.934,-4.979 -6.967,0 -12.426,5.729 -12.426,13.044 0,7.5 5.342,13.155 12.426,13.155 4.607,0 8.08,-1.551 10.931,-4.878 z m 23.974,16.247 V 97.357 h 15.625 v 49.149 z m 7.708,-75.196 v -0.003 c 5.196,0 9.268,3.934 9.268,8.958 0,2.396 -0.953,4.628 -2.679,6.28 -1.732,1.657 -4.071,2.568 -6.589,2.568 -5.197,0 -9.268,-3.887 -9.268,-8.851 0,-5.104 3.985,-8.952 9.268,-8.952 z m 67.628,75.196 h -15.625 v -3.292 l -0.914,0.584 c -3.89,2.488 -8.425,3.747 -13.482,3.747 -6.488,0 -12.586,-2.607 -17.179,-7.346 -4.669,-4.815 -7.241,-11.321 -7.241,-18.318 0,-14.39 10.727,-25.667 24.42,-25.667 5.057,0 9.592,1.262 13.482,3.75 l 0.914,0.584 v -3.191 h 15.625 z m -15.768,-16.452 0.143,-0.167 v -16.012 l -0.143,-0.164 c -2.872,-3.354 -6.449,-4.985 -10.932,-4.985 -7.083,0 -12.425,5.655 -12.425,13.155 0,7.437 5.342,13.048 12.425,13.048 4.605,0 8.081,-1.551 10.932,-4.875 z m 82.908,-32.697 h 16.268 l -15.95,49.149 h -14.747 l -9.05,-27.357 -9.158,27.357 H 322.711 L 306.577,97.357 h 16.366 l 8.108,27.56 9.172,-27.56 h 12.414 l 9.589,28.214 z m 69.378,49.152 -15.625,-0.006 v -3.292 l -0.914,0.584 c -3.89,2.488 -8.429,3.747 -13.482,3.747 -6.488,0 -12.586,-2.607 -17.179,-7.346 -4.669,-4.815 -7.241,-11.321 -7.241,-18.318 0,-14.39 10.726,-25.667 24.42,-25.667 5.053,0 9.589,1.262 13.482,3.75 l 0.914,0.584 v -3.191 h 15.625 z m -15.768,-16.458 0.143,-0.167 v -16.006 l -0.143,-0.167 c -2.872,-3.354 -6.45,-4.985 -10.932,-4.985 -7.086,0 -12.428,5.655 -12.428,13.155 0,7.437 5.345,13.051 12.428,13.051 4.604,0 8.081,-1.554 10.932,-4.881 z m 51.024,-20.182 c -4.441,0 -7.932,2.33 -9.938,4.628 v 32.009 H 448.982 V 97.357 h 15.625 v 4.063 l 0.964,-0.768 c 4.111,-3.262 8.536,-4.851 13.536,-4.851 12.694,0 20.893,8.851 20.893,22.55 v 28.155 h -15.729 v -25.455 c 0,-7.105 -3.548,-11.182 -9.726,-11.182 z M 55.619,146.571 37.589,97.708 19.56,146.571 H 0 L 28.345,73.905 h 19.738 l 27.515,72.666 z m 53.592,0 H 89.446 L 61.935,73.905 h 19.764 z m 51.36,-25.729 c 0,1.801 0,3.661 -0.276,5.953 h -36.042 c 0.676,4.416 4.661,8.756 12.107,8.756 3.533,0 6.36,-1.286 7.997,-3.631 h 15.527 c -2.574,9.574 -11.827,15.729 -23.732,15.729 -15.842,0 -26.908,-10.595 -26.908,-25.768 0,-15.11 10.765,-25.664 26.182,-25.664 7.02,0 13.392,2.402 17.946,6.762 4.708,4.512 7.199,10.691 7.199,17.863 z m -25.145,-12.839 c -6.736,0 -10.286,4.122 -11.25,8.601 h 21.904 c -0.25,-4.732 -4.3,-8.601 -10.654,-8.601 z" />
           </svg>
-          <span class="studio-badge">SIGNAL STUDIO</span>
-        </div>
-        <button type="button" class="fb-status-pill" id="btn-firebase-status" title="Configurer ou gérer la connexion Firebase">
-          <span class="fb-dot" id="fb-dot"></span>
-          <span id="fb-status-label">Mode Studio Local</span>
+          <span class="nav-sep"></span>
+          <span class="room-kicker">SIGNAUX FAIBLES · ORIANE</span>
+        </a>
+
+        <button type="button" class="oriane-pill" id="btn-oriane-pill" title="Voir l'état du connecteur Oriane et gérer les clés API">
+          <span class="pulse-dot" id="oriane-dot"></span>
+          <span id="sync-stamp">Oriane · Signaux ≤12j</span>
         </button>
       </div>
 
-      <div class="cmd-center">
-        <div class="search-wrap">
-          <svg class="search-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <div class="nav-center">
+        <div class="glass-search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
-          <input type="search" id="studio-search" placeholder="Rechercher trend, #hashtag, créateur, pôle..." aria-label="Rechercher une tendance" />
+          <input type="search" id="studio-search" placeholder="Filtrer un signal faible, #hashtag, concept, pôle..." aria-label="Rechercher un signal faible" />
         </div>
-        <button type="button" class="cmd-btn accent" id="btn-refresh" title="Rafraîchir les vidéos récentes (≤30j) sur tous les réseaux">
-          <span class="spin-ico" id="refresh-ico">↻</span>
-          <span id="refresh-label">Actualiser</span>
-        </button>
-        <button type="button" class="cmd-btn" id="btn-open-import-video" title="Importer une URL ou un fichier vidéo pour mesurer la tendance autour">
-          <span>↑</span>
-          <span>Mesurer une vidéo</span>
-        </button>
-        <button type="button" class="cmd-btn" id="btn-open-oriane" title="Importer un export Oriane Edge (CSV/JSON)">
-          <span>✦</span>
-          <span>Oriane CSV</span>
-        </button>
-        <button type="button" class="cmd-btn" id="btn-open-keys" title="Ajouter/supprimer des clés API et connecter Firebase">
-          <span>🔑</span>
-          <span>Clés API</span>
-          <span class="count-mini" id="keys-count-badge">0</span>
-        </button>
       </div>
 
-      <div class="cmd-right">
-        <div class="sync-stamp" id="sync-stamp">Vidéos ≤30j · Live</div>
+      <div class="nav-right">
+        <button type="button" class="nav-btn primary-glow" id="btn-refresh" title="Lancer la collecte Oriane multi-réseaux (signaux faibles ≤12j)">
+          <span class="spin-ico" id="refresh-ico">↻</span>
+          <span id="refresh-label">Scanner Oriane</span>
+        </button>
+        <button type="button" class="nav-btn" id="btn-open-import-video" title="Soumettre une vidéo et mesurer le signal faible autour">
+          <span>↑</span>
+          <span>Mesurer</span>
+        </button>
+        <button type="button" class="nav-btn" id="btn-open-oriane" title="Importer un lot Oriane Edge (CSV/JSON)">
+          <span>✦</span>
+          <span>Import Oriane</span>
+        </button>
+        <button type="button" class="nav-btn" id="btn-jump-keys" title="Aller à la section dédiée Gestion des Clés API">
+          <span>🔑</span>
+          <span>Clés API</span>
+          <span class="key-pill-count" id="keys-count-badge">0</span>
+        </button>
+        <button type="button" class="nav-btn" id="btn-firebase-status" title="Connexion Firebase Auth & Firestore">
+          <span class="fb-dot" id="fb-dot"></span>
+          <span id="fb-status-label">Firebase</span>
+        </button>
+
         <div class="notif-anchor">
-          <button type="button" class="icon-circle-btn" id="btn-notif" aria-label="Boîte de notifications">
+          <button type="button" class="icon-btn" id="btn-notif" aria-label="Boîte de notifications">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
@@ -67,25 +76,25 @@
           <div class="notif-drawer" id="notif-drawer" role="dialog" aria-label="Notifications d'activité">
             <div class="notif-head">
               <div>
-                <strong>Notifications Studio</strong>
+                <strong>Journal d'Activité</strong>
                 <span class="notif-sub" id="notif-unread-txt">0 non lue</span>
               </div>
               <div class="notif-head-actions">
-                <button type="button" class="txt-btn" id="btn-notif-read-all">Tout lire</button>
-                <button type="button" class="txt-btn" id="btn-notif-clear">Vider</button>
+                <button type="button" class="txt-link" id="btn-notif-read-all">Tout lire</button>
+                <button type="button" class="txt-link" id="btn-notif-clear">Vider</button>
               </div>
             </div>
             <div class="notif-list" id="notif-list"></div>
           </div>
         </div>
 
-        <div class="user-chip">
+        <div class="user-pill">
           <img
             src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_091142_4df1dac5-3f19-4814-8d95-b9e4deee83cf.png&w=160&q=88"
             alt="Utilisateur"
             id="header-user-avatar"
           />
-          <div class="user-chip-txt">
+          <div class="user-pill-meta">
             <span id="header-user-name">Evan</span>
             <button type="button" id="btn-logout">Déconnexion</button>
           </div>
@@ -93,44 +102,117 @@
       </div>
     </header>
 
-    <!-- ROW 2: CATEGORY % EVOLUTION + SORTING BAR -->
-    <div class="cat-bar">
-      <div class="cat-strip" id="cat-strip" role="tablist" aria-label="Filtrer par catégorie et évolution"></div>
-      <div class="cat-right">
-        <div class="view-seg" role="group" aria-label="Mode de liste">
-          <button type="button" class="seg-opt active" data-list-mode="cards" id="btn-list-cards">Cartes</button>
-          <button type="button" class="seg-opt" data-list-mode="table" id="btn-list-table">Tableau</button>
+    <!-- SCROLLABLE SCREENING ROOM BODY -->
+    <main class="cinema-main" id="cinema-main">
+      <!-- ORIANE ENGINE STATUS CALLOUT (Auto-adapts whether live API key is active or awaiting key) -->
+      <div class="oriane-banner" id="oriane-banner">
+        <div class="oriane-banner-left">
+          <span class="oriane-tag">MOTEUR ORIANE MULTI-RÉSEAUX</span>
+          <span id="oriane-banner-msg">Filtrage strict Signaux Faibles activé : vidéos ≤12 jours, créateurs &lt;90K abonnés, sujets non connus du grand public (TikTok · Instagram Reels · YouTube Shorts).</span>
         </div>
-        <select class="sort-select" id="sort-select" aria-label="Trier les tendances">
-          <option value="rank">Tri : Rang Global</option>
-          <option value="emergence">Tri : Émergence ↓</option>
-          <option value="confidence">Tri : Confiance ↓</option>
-          <option value="recent">Tri : Plus récent (t0)</option>
-          <option value="velocity">Tri : Évolution % ↓</option>
-        </select>
+        <div class="oriane-banner-actions">
+          <button type="button" class="banner-link-btn" id="btn-banner-keys">Configurer Clé API Oriane ↓</button>
+          <button type="button" class="banner-link-btn subtle" id="btn-banner-csv">Importer CSV/JSON Oriane</button>
+        </div>
       </div>
-    </div>
 
-    <!-- MAIN SPLIT WORKSPACE: RANKED SHOWCASE (LEFT) + FULL EXECUTIVE DOSSIER (RIGHT) -->
-    <main class="studio-workspace">
-      <aside class="showcase-col" aria-label="Classement des tendances">
-        <div class="col-subhead">
-          <span id="showcase-count">Chargement des tendances...</span>
-          <span class="fresh-tag">Vidéos récentes ≤30j</span>
-        </div>
-        <div class="showcase-scroll" id="showcase-list"></div>
-      </aside>
+      <!-- SECTION 1: MONUMENTAL CINEMA HERO STAGE -->
+      <section class="cinema-hero" id="cinema-hero" aria-label="Signal faible en projection">
+        <!-- Populated dynamically by app.js -->
+      </section>
 
-      <section class="dossier-col" id="dossier-col" aria-label="Dossier exécutif de la tendance sélectionnée">
-        <div class="dossier-scroll" id="dossier-scroll">
-          <!-- Populated dynamically by app.js -->
+      <!-- SECTION 2: CATEGORY % EVOLUTION RIBBON + HORIZONTAL WEAK-SIGNAL POSTER RAIL -->
+      <section class="rail-section" id="rail-section" aria-label="Sélection des signaux faibles émergents">
+        <div class="rail-header">
+          <div class="cat-strip" id="cat-strip" role="tablist" aria-label="Catégories et évolution en %"></div>
+
+          <div class="rail-controls">
+            <span class="rail-count" id="showcase-count">0 signal faible</span>
+            <div class="seg-group" role="group" aria-label="Affichage">
+              <button type="button" class="seg-btn active" data-list-mode="cards" id="btn-list-cards">Affiches</button>
+              <button type="button" class="seg-btn" data-list-mode="table" id="btn-list-table">Classement</button>
+            </div>
+            <select class="dark-select" id="sort-select" aria-label="Trier les signaux faibles">
+              <option value="rank">Tri : Potentiel Percée</option>
+              <option value="emergence">Tri : Émergence ↓</option>
+              <option value="confidence">Tri : Confiance ↓</option>
+              <option value="stealth">Tri : Plus confidentiel (Notoriété ↑)</option>
+              <option value="recent">Tri : Plus récent (t0)</option>
+              <option value="velocity">Tri : Évolution % ↓</option>
+            </select>
+            <div class="rail-arrows">
+              <button type="button" class="arrow-btn" id="rail-prev" aria-label="Défiler à gauche">‹</button>
+              <button type="button" class="arrow-btn" id="rail-next" aria-label="Défiler à droite">›</button>
+            </div>
+          </div>
         </div>
+
+        <div class="poster-rail" id="showcase-list"></div>
+      </section>
+
+      <!-- SECTION 3: EXECUTIVE ADAPTATION DOSSIER -->
+      <section class="dossier-section" id="dossier-details" aria-label="Analyse exécutive Mediawan">
+        <!-- Populated dynamically by app.js -->
+      </section>
+
+      <!-- SECTION 4: DEDICATED ON-PAGE API KEYS CONFIGURATION & MANAGEMENT SECTION -->
+      <section class="api-keys-section" id="api-keys-section" aria-label="Gestion et configuration des clés API">
+        <div class="section-eyebrow">CONNECTEURS DE COLLECTE &amp; SÉCURITÉ</div>
+        <div class="api-section-top">
+          <div>
+            <h2 class="serif-heading">Gestion des Clés API</h2>
+            <p class="api-section-desc">
+              Configure ici ta clé <strong>Oriane API</strong> (<code>connect.oriane.xyz</code> — collecte multimodale TikTok, Instagram Reels &amp; YouTube Shorts) ainsi que tes clés complémentaires. Ajoute un commentaire optionnel sur chaque clé pour documenter le compte, l'équipe ou le quota associé.
+            </p>
+          </div>
+          <div class="oriane-wallet-box" id="oriane-wallet-box">
+            <span class="wallet-label">DIAGNOSTIC ORIANE</span>
+            <strong id="oriane-wallet-status">En attente de vérification</strong>
+            <button type="button" class="ghost-btn small" id="btn-verify-oriane">⚡ Tester la clé Oriane active</button>
+          </div>
+        </div>
+
+        <form class="api-config-form" id="key-add-form">
+          <div class="cfg-field">
+            <label for="key-provider">Service / Fournisseur</label>
+            <select id="key-provider" class="dark-input">
+              <option value="oriane">Oriane API (Obligatoire · TikTok + Reels + Shorts)</option>
+              <option value="youtube">YouTube Data API v3</option>
+              <option value="apify">Apify / TikTok Scraper</option>
+              <option value="custom">Autre clé API personnalisée</option>
+            </select>
+          </div>
+
+          <div class="cfg-field">
+            <label for="key-label">Nom / Libellé de la clé</label>
+            <input type="text" id="key-label" class="dark-input" placeholder="Ex: Clé Oriane Scouting Fiction" required />
+          </div>
+
+          <div class="cfg-field">
+            <label for="key-value">Champ de configuration (Clé API secrète)</label>
+            <div class="secret-input-wrap">
+              <input type="password" id="key-value" class="dark-input" placeholder="Colle le jeton Bearer / API Key ici..." required autocomplete="off" />
+              <button type="button" class="eye-btn" id="btn-toggle-key-vis" title="Afficher ou masquer la saisie">👁</button>
+            </div>
+          </div>
+
+          <div class="cfg-field cfg-comment-col">
+            <label for="key-comment">Commentaire <span class="opt-tag">(optionnel)</span></label>
+            <input type="text" id="key-comment" class="dark-input" placeholder="Ex: Quota 50k crédits/mois · Équipe Développement FR/EN" />
+          </div>
+
+          <div class="cfg-submit-col">
+            <button type="submit" class="cta-btn" id="btn-submit-key">+ Ajouter la clé</button>
+          </div>
+        </form>
+
+        <div class="keys-grid" id="keys-list" aria-live="polite"></div>
       </section>
     </main>
 
-    <!-- BOTTOM ARCHITECTURAL SPINE DOCK (44 CATALOG SPINES WITHOUT DEAD FURNITURE SPACE) -->
-    <nav class="spine-dock" aria-label="Index tactile rapide des signaux">
-      <div class="spine-dock-label">INDEX RAPIDE</div>
+    <!-- BOTTOM LUMINOUS TACTILE SPINE DOCK -->
+    <nav class="spine-dock" aria-label="Index visuel rapide des signaux faibles">
+      <span class="spine-dock-label">BOBINES SIGNAUX FAIBLES</span>
       <div class="spine-track" id="spine-track"></div>
       <div class="spine-tooltip" id="spine-tooltip">
         <strong id="st-title"></strong>
@@ -142,185 +224,154 @@
   <!-- MODAL BACKDROP -->
   <div class="modal-backdrop" id="modal-backdrop"></div>
 
-  <!-- MODAL 1: IMPORT VIDEO & MEASURE SURROUNDING TREND -->
-  <section class="studio-modal" id="video-import-modal" role="dialog" aria-modal="true" aria-label="Importer une vidéo et mesurer la tendance">
+  <!-- MODAL 1: MEASURE VIDEO WEAK SIGNAL -->
+  <section class="cinema-modal" id="video-import-modal" role="dialog" aria-modal="true" aria-label="Importer une vidéo et mesurer le signal faible autour">
     <div class="modal-head">
       <div>
-        <div class="modal-kicker">MESURE EN TEMPS RÉEL (VIDÉOS ≤30J)</div>
-        <h2>Importer une vidéo &amp; mesurer la trend autour</h2>
+        <div class="section-eyebrow">RADAR D'ANTÉRIORITÉ ORIANE (≤14J)</div>
+        <h3>Importer une vidéo &amp; mesurer la trend autour</h3>
       </div>
       <button type="button" class="modal-close" data-close-modal="video-import-modal">Fermer ✕</button>
     </div>
     <div class="modal-body">
-      <form class="import-form" id="video-import-form">
-        <div class="form-grid-2">
-          <div class="field-box">
-            <label for="imp-url">URL vidéo récente (YouTube, TikTok, Instagram Reel, Dailymotion)</label>
-            <input type="url" id="imp-url" placeholder="https://www.youtube.com/watch?v=..." />
+      <form class="modal-form" id="video-import-form">
+        <div class="form-row-2">
+          <div class="cfg-field">
+            <label for="imp-url">URL vidéo (TikTok, Instagram Reel, YouTube Short)</label>
+            <input type="url" id="imp-url" class="dark-input" placeholder="https://www.tiktok.com/@creator/video/..." />
           </div>
-          <div class="field-box">
-            <label for="imp-file">Ou importer un fichier vidéo local (.mp4, .mov, .webm)</label>
-            <input type="file" id="imp-file" accept="video/*" />
+          <div class="cfg-field">
+            <label for="imp-file">Ou déposer un fichier vidéo local (.mp4, .mov, .webm)</label>
+            <input type="file" id="imp-file" class="dark-input" accept="video/*" />
           </div>
         </div>
 
         <div id="imp-local-preview" class="local-vid-preview" style="display:none"></div>
 
-        <div class="form-grid-3">
-          <div class="field-box">
-            <label for="imp-title">Titre / Concept de la vidéo</label>
-            <input type="text" id="imp-title" placeholder="Ex: Pilote animation 2D sans IA" />
+        <div class="form-row-3">
+          <div class="cfg-field">
+            <label for="imp-title">Concept / Mécanique observée</label>
+            <input type="text" id="imp-title" class="dark-input" placeholder="Ex: Huis-clos ascenseur 60s" />
           </div>
-          <div class="field-box">
-            <label for="imp-hashtags">Hashtags associés (séparés par espace ou virgule)</label>
-            <input type="text" id="imp-hashtags" placeholder="#animationindie #pilote2d #dessin" />
+          <div class="cfg-field">
+            <label for="imp-hashtags">Hashtags associés</label>
+            <input type="text" id="imp-hashtags" class="dark-input" placeholder="#huisclos #microserie" />
           </div>
-          <div class="field-box">
-            <label for="imp-hook">Hook / Sujet à détecter autour</label>
-            <input type="text" id="imp-hook" placeholder="Ex: carnet animé dessiné à la main" />
+          <div class="cfg-field">
+            <label for="imp-hook">Hook visuel / audio à traquer sur Oriane</label>
+            <input type="text" id="imp-hook" class="dark-input" placeholder="Ex: sonnerie d'étage + caméra fixe" />
           </div>
         </div>
 
-        <div class="form-actions">
-          <select id="imp-market" class="field-select" aria-label="Marché cible">
-            <option value="ALL">Marché : FR &amp; EN</option>
+        <div class="modal-actions">
+          <select id="imp-market" class="dark-select" aria-label="Marché cible">
+            <option value="ALL">Marché : FR &amp; International</option>
             <option value="FR">France (FR)</option>
-            <option value="EN">International (EN)</option>
+            <option value="EN">Anglophone (EN)</option>
           </select>
-          <button type="submit" class="primary-btn" id="btn-run-measure">✦ Mesurer l'émergence &amp; la confiance</button>
+          <button type="submit" class="cta-btn" id="btn-run-measure">✦ Évaluer le potentiel Signal Faible</button>
         </div>
       </form>
-
       <div id="imp-status" class="status-line"></div>
-      <div id="imp-result" class="measure-result"></div>
+      <div id="imp-result"></div>
     </div>
   </section>
 
-  <!-- MODAL 2: API KEYS MANAGER & FIREBASE CONNECTION -->
-  <section class="studio-modal" id="api-keys-modal" role="dialog" aria-modal="true" aria-label="Gestion des clés API et Firebase">
+  <!-- MODAL 2: ORIANE EDGE CSV / JSON MULTI-NETWORK IMPORTER -->
+  <section class="cinema-modal" id="oriane-modal" role="dialog" aria-modal="true" aria-label="Importer un export Oriane Edge">
     <div class="modal-head">
       <div>
-        <div class="modal-kicker">CONNECTEURS ENTREPRISE &amp; TEMPS RÉEL</div>
-        <h2>Clés API &amp; Connexion Firebase</h2>
-      </div>
-      <div class="modal-tabs" role="tablist">
-        <button type="button" class="m-tab active" data-keys-tab="keys">🔑 Clés API</button>
-        <button type="button" class="m-tab" data-keys-tab="firebase">🔥 Connexion Firebase</button>
-      </div>
-      <button type="button" class="modal-close" data-close-modal="api-keys-modal">Fermer ✕</button>
-    </div>
-
-    <div class="modal-body">
-      <div class="m-panel active" id="panel-keys">
-        <div class="panel-note">
-          Les clés enregistrées sont stockées localement dans votre navigateur (jamais exposées publiquement) et injectées automatiquement lors de chaque <strong>Actualisation</strong> ou <strong>Mesure vidéo</strong>. Chaque ajout ou suppression génère une notification.
-        </div>
-
-        <form class="key-add-form" id="key-add-form">
-          <select id="key-provider" class="field-select" aria-label="Fournisseur API">
-            <option value="oriane">Oriane API (TikTok + IG + YT)</option>
-            <option value="youtube">YouTube Data API v3</option>
-            <option value="apify">Apify / TikTok Scraper</option>
-            <option value="custom">Clé API personnalisée</option>
-          </select>
-          <input type="text" id="key-label" placeholder="Nom libellé (ex: Clé Équipe Édito FR)" required />
-          <input type="password" id="key-value" placeholder="Colle ta clé secrète ici..." required autocomplete="off" />
-          <button type="submit" class="primary-btn">+ Ajouter clé API</button>
-        </form>
-
-        <div class="keys-list" id="keys-list"></div>
-      </div>
-
-      <div class="m-panel" id="panel-firebase">
-        <div class="panel-note" id="fb-conn-banner">
-          Connecte ton projet <strong>Firebase (Authentication + Cloud Firestore)</strong> pour activer la connexion Google réelle et synchroniser les votes, commentaires, clés de suivi et notifications entre les collaborateurs Mediawan.
-        </div>
-
-        <form class="fb-form" id="fb-config-form">
-          <div class="field-box">
-            <label for="fb-json">Coller l'objet JSON firebaseConfig (ou remplir les champs ci-dessous)</label>
-            <textarea id="fb-json" rows="3" placeholder='{"apiKey":"AIza...","authDomain":"mon-projet.firebaseapp.com","projectId":"mon-projet","appId":"1:123:web:abc"}'></textarea>
-          </div>
-          <div class="form-grid-2">
-            <div class="field-box"><label for="fb-apikey">apiKey</label><input type="text" id="fb-apikey" placeholder="AIzaSy..." /></div>
-            <div class="field-box"><label for="fb-authdomain">authDomain</label><input type="text" id="fb-authdomain" placeholder="project-id.firebaseapp.com" /></div>
-            <div class="field-box"><label for="fb-projectid">projectId</label><input type="text" id="fb-projectid" placeholder="mediawan-signal" /></div>
-            <div class="field-box"><label for="fb-appid">appId</label><input type="text" id="fb-appid" placeholder="1:123456:web:abcdef" /></div>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="primary-btn" id="btn-fb-connect">🔥 Connecter Firebase</button>
-            <button type="button" class="secondary-btn" id="btn-fb-disconnect">Déconnecter / Supprimer config</button>
-          </div>
-        </form>
-        <div id="fb-test-status" class="status-line"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- MODAL 3: ORIANE EDGE CSV / JSON IMPORTER -->
-  <section class="studio-modal" id="oriane-modal" role="dialog" aria-modal="true" aria-label="Import Oriane Edge CSV/JSON">
-    <div class="modal-head">
-      <div>
-        <div class="modal-kicker">CONSOLIDATION ORIANE EDGE (TIKTOK · REELS · YOUTUBE)</div>
-        <h2>Importer un export Oriane Edge (CSV ou JSON)</h2>
+        <div class="section-eyebrow">INGESTION MULTI-RÉSEAUX ORIANE (TIKTOK · REELS · YOUTUBE)</div>
+        <h3>Importer un relevé Oriane Edge (CSV ou JSON)</h3>
       </div>
       <button type="button" class="modal-close" data-close-modal="oriane-modal">Fermer ✕</button>
     </div>
     <div class="modal-body">
-      <div class="oriane-top-info">
-        <div>
-          Sur <strong>app.oriane.xyz</strong>, exporte tes vidéos récentes (≤30j) en CSV ou JSON puis dépose le fichier ci-dessous pour calculer émergence, confiance, hashtags et recommandations directement dans le classement principal.
-        </div>
+      <div class="oriane-modal-bar">
+        <p>
+          Depuis <strong>app.oriane.xyz</strong>, exporte une sélection de vidéos récentes multi-réseaux en CSV ou JSON : le filtre écarte automatiquement les comptes installés (&gt;90K abonnés) et les vidéos anciennes (&gt;14j) pour ne classer que les signaux faibles.
+        </p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="primary-btn" id="btn-oriane-demo">Tester démo Oriane récente</button>
-          <button type="button" class="secondary-btn" id="btn-oriane-reset">Réinitialiser imports</button>
+          <button type="button" class="cta-btn" id="btn-oriane-demo">Charger un lot test Oriane Signaux Faibles</button>
+          <button type="button" class="ghost-btn" id="btn-oriane-reset">Purger les imports</button>
         </div>
       </div>
 
-      <label class="dropzone" id="oriane-dropzone" for="oriane-file-input">
+      <label class="cinema-dropzone" id="oriane-dropzone" for="oriane-file-input">
         <input type="file" id="oriane-file-input" accept=".csv,.json,text/csv,application/json" style="display:none" />
-        <strong>Dépose ici ton export CSV / JSON Oriane</strong>
-        <span>Colonnes détectées : platform, profileHandle, viewsCount, profileFollowersCount, viewsRatePerFollowers, hashtags, audioPlatformId, publishedAt, transcript</span>
+        <strong>Glisse ici ton fichier CSV ou JSON exporté depuis Oriane</strong>
+        <span>Champs analysés : platform, profileHandle, profileFollowersCount, viewsCount, viewsRatePerFollowers, audioPlatformId, onScreenText, transcript, hashtags, publishedAt</span>
       </label>
 
       <div id="oriane-status" class="status-line"></div>
-      <div id="oriane-preview-list" class="oriane-preview-list"></div>
+      <div id="oriane-preview-list" class="oriane-preview-grid"></div>
     </div>
   </section>
 
-  <!-- LOGIN GATE (FIREBASE AUTH + STUDIO ACCESS) -->
+  <!-- MODAL 3: FIREBASE CONNECTION -->
+  <section class="cinema-modal" id="firebase-modal" role="dialog" aria-modal="true" aria-label="Connexion Firebase Auth et Firestore">
+    <div class="modal-head">
+      <div>
+        <div class="section-eyebrow">SYNCHRONISATION TEMPS RÉEL ÉQUIPE MEDIAWAN</div>
+        <h3>Connexion Firebase (Authentication + Cloud Firestore)</h3>
+      </div>
+      <button type="button" class="modal-close" data-close-modal="firebase-modal">Fermer ✕</button>
+    </div>
+    <div class="modal-body">
+      <form class="modal-form" id="fb-config-form">
+        <div class="cfg-field">
+          <label for="fb-json">Objet JSON <code>firebaseConfig</code> complet (ou renseigner les 4 champs ci-dessous)</label>
+          <textarea id="fb-json" rows="3" class="dark-input" placeholder='{"apiKey":"AIza...","authDomain":"mon-projet.firebaseapp.com","projectId":"mon-projet","appId":"1:123:web:abc"}'></textarea>
+        </div>
+        <div class="form-row-2">
+          <div class="cfg-field"><label for="fb-apikey">apiKey</label><input type="text" id="fb-apikey" class="dark-input" placeholder="AIzaSy..." /></div>
+          <div class="cfg-field"><label for="fb-authdomain">authDomain</label><input type="text" id="fb-authdomain" class="dark-input" placeholder="mediawan-scout.firebaseapp.com" /></div>
+          <div class="cfg-field"><label for="fb-projectid">projectId</label><input type="text" id="fb-projectid" class="dark-input" placeholder="mediawan-scout" /></div>
+          <div class="cfg-field"><label for="fb-appid">appId</label><input type="text" id="fb-appid" class="dark-input" placeholder="1:123456:web:abcdef" /></div>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="cta-btn" id="btn-fb-connect">🔥 Connecter Firebase</button>
+          <button type="button" class="ghost-btn" id="btn-fb-disconnect">Déconnecter Firebase</button>
+        </div>
+      </form>
+      <div id="fb-test-status" class="status-line"></div>
+    </div>
+  </section>
+
+  <!-- CINEMA NOIR LOGIN GATE -->
   <div id="login-gate" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="login-spotlight" aria-hidden="true"></div>
     <div class="login-card">
       <div class="login-top">
-        <span class="login-pill">MEDIAWAN SIGNAL STUDIO</span>
-        <span class="login-fb-tag" id="login-fb-mode">Studio Auth</span>
+        <span class="login-kicker">MEDIAWAN · SCREENING ROOM</span>
+        <span class="login-mode-badge" id="login-fb-mode">Studio Auth</span>
       </div>
-      <h1 id="login-title">Veille &amp; Décision Éditoriale<span style="color:#e5482e">*</span></h1>
-      <p class="login-desc">Détection prédictive multi-réseaux (vidéos ≤30 jours), scoring d'émergence &amp; confiance, analyse coûts/risques.</p>
+      <h1 class="login-serif" id="login-title">Repérer l'étincelle, <em>avant</em> le grand public.</h1>
+      <p class="login-desc">Détection prédictive de signaux faibles multi-réseaux propulsée par Oriane (TikTok, Instagram Reels, YouTube Shorts).</p>
 
       <form id="login-form">
-        <div class="field-box">
-          <label for="login-email">Adresse e-mail professionnelle</label>
-          <input id="login-email" type="email" autocomplete="email" placeholder="ehuang@albertschool.com" />
+        <div class="cfg-field">
+          <label for="login-email">E-mail collaborateur</label>
+          <input id="login-email" type="email" class="dark-input" autocomplete="email" placeholder="ehuang@albertschool.com" />
         </div>
-        <div class="field-box">
+        <div class="cfg-field">
           <label for="login-pass">Mot de passe</label>
-          <input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••••" />
+          <input id="login-pass" type="password" class="dark-input" autocomplete="current-password" placeholder="••••••••••" />
         </div>
         <div class="login-err" id="login-error"></div>
-        <button type="submit" class="primary-btn full">Se connecter</button>
+        <button type="submit" class="cta-btn full">Entrer dans la Screening Room</button>
       </form>
 
-      <div class="login-sep"><span>ou authentification rapide</span></div>
+      <div class="login-sep"><span>ou accès rapide</span></div>
 
-      <button type="button" class="google-btn" id="btn-google-login">
+      <button type="button" class="google-noir-btn" id="btn-google-login">
         <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.2 14.7 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12S6.6 21.8 12 21.8c6.9 0 9.6-4.8 9.6-7.3 0-.5-.1-.9-.1-1.3H12z"/>
           <path fill="#34A853" d="M3.3 15.8l3.2-2.5c.9 2.6 3.1 4.5 5.5 4.5 1.9 0 3.4-.7 4.4-1.7l2.9 2.3C17.5 20.1 15 21.8 12 21.8c-4 0-7.4-2.4-8.7-6z"/>
           <path fill="#FBBC05" d="M3.3 8.2C2.6 9.3 2.2 10.6 2.2 12s.4 2.7 1.1 3.8l3.2-2.5c-.2-.4-.3-.9-.3-1.3s.1-.9.3-1.3L3.3 8.2z"/>
           <path fill="#4285F4" d="M21.5 13.2H12v-3h9.5c.1.4.2.9.2 1.5 0 2.1-.7 4.4-2.4 6l-2.9-2.3c.8-.6 1.4-1.5 1.7-2.2z"/>
         </svg>
-        <span id="google-login-label">Continuer avec Google / Gmail (ehuang@albertschool.com)</span>
+        <span>Continuer avec Google / Gmail (ehuang@albertschool.com)</span>
       </button>
 
       <button type="button" class="fb-setup-link" id="btn-login-open-fb">🔥 Configurer une connexion Firebase (Auth + Firestore)</button>
