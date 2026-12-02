@@ -9,10 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --ink: #1b1a18;
-    --soft: rgba(27, 26, 24, 0.62);
-    --hair: rgba(27, 26, 24, 0.16);
-    --page-bg: #231f1b;
+    --ink: #17181c;
+    --soft: rgba(23, 24, 28, 0.46);
+    --hair: rgba(23, 24, 28, 0.13);
+    --page-bg: #e9e9ec;
     --pop: #ff6445;
     --lilac: #a48aff;
     --gold: #c4b897;
@@ -84,14 +84,14 @@
   }
 
   /* =========================================================================
-     PROJECTED WALL INTERFACE (x 238–1320, y 76–624, calibrated to 3D Blender scene)
+     PROJECTED WALL INTERFACE (x 240–1265, y 62–640, cropped dynamically)
      ========================================================================= */
   #wall {
     position: absolute;
-    left: 238px;
-    top: 76px;
-    width: 1082px;
-    height: 548px;
+    left: 240px;
+    top: 62px;
+    width: 1025px;
+    height: 578px;
     overflow: hidden;
     color: var(--ink);
     z-index: 20;
@@ -203,7 +203,7 @@
     border: 1px solid rgba(23, 24, 28, 0.28);
     border-radius: 999px;
     overflow: hidden;
-    background: rgba(255, 252, 246, 0.45);
+    background: rgba(255, 255, 255, 0.35);
     backdrop-filter: blur(4px);
   }
 
@@ -447,9 +447,9 @@
     letter-spacing: 0.07em;
     padding: 4px 10px;
     border-radius: 999px;
-    border: 1px solid rgba(27, 26, 24, 0.18);
+    border: 1px solid rgba(23, 24, 28, 0.18);
     color: var(--soft);
-    background: rgba(255, 252, 246, 0.45);
+    background: rgba(255, 255, 255, 0.35);
     transition: all 0.2s var(--ease);
     white-space: nowrap;
   }
@@ -1913,12 +1913,12 @@
   .vt-ext-stage > * { position: relative; z-index: 2; }
 
   /* =========================================================================
-     THE SHELF: 44 SPINES ON THE WHITE 3D LED LEDGE (feet at y ≈ 637, x 407–1213)
+     THE SHELF: 44 SPINES ON THE WHITE LEDGE (feet at y ≈ 669, x 420–1226)
      ========================================================================= */
   #shelf {
     position: absolute;
-    left: 407px;
-    top: 520px;
+    left: 420px;
+    top: 552px;
     width: 806px;
     height: 120px;
     z-index: 30;
@@ -2317,11 +2317,11 @@
 <body>
   <div id="viewport">
     <div id="canvas">
-      <!-- Warm Spotlighted Minimalist Living-Room Photograph (1600x893, 16:9) -->
+      <!-- Minimalist Bright White Living-Room Photograph (2752x1536, 16:9) -->
       <img
         id="room-photo"
-        src="/room-bg.jpg"
-        alt="Warm spotlighted minimalist living room with glowing LED shelf"
+        src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_090202_4d0fafbd-23da-4c57-9c79-70ab572912b6.png&w=2400&q=88"
+        alt="Minimalist white living room with low vinyl shelf"
       />
 
       <!-- Projected Smart-Home Mediawan Signal Interface on White Wall -->
@@ -3977,7 +3977,7 @@
   /* =========================================================================
      5. RESPONSIVE 1600x893 CANVAS COVER SCALING & VISIBLE WALL CLAMPING
      ========================================================================= */
-  let currentWallRect = { left: 238, width: 1082 };
+  let currentWallRect = { left: 240, width: 1025 };
 
   function updateLayout() {
     const vw = window.innerWidth;
@@ -3989,9 +3989,9 @@
     const visLeft = 800 - vw / (2 * scale);
     const visRight = 800 + vw / (2 * scale);
 
-    // Wall area on 3D canvas is x 238..1320, y 76..624; clamp to visible with 8px inset
-    const wallLeft = Math.max(238, visLeft + 8);
-    const wallRight = Math.min(1320, visRight - 8);
+    // Wall area on canvas is x 240..1265, y 62..640; clamp to visible with 8px inset
+    const wallLeft = Math.max(240, visLeft + 8);
+    const wallRight = Math.min(1265, visRight - 8);
     const wallWidth = Math.max(260, wallRight - wallLeft);
     currentWallRect = { left: wallLeft, width: wallWidth };
 
@@ -3999,9 +3999,9 @@
     el.wall.style.width = `${wallWidth}px`;
     el.wall.classList.toggle('narrow', wallWidth < 700);
 
-    // 3D shelf ledge deck is x 407..1213; show only as many spines as fit (18.3px each)
-    const ledgeLeft = Math.max(407, visLeft + 6);
-    const ledgeRight = Math.min(1213, visRight - 6);
+    // Ledge is x 420..1226; show only as many spines as fit (18.3px each)
+    const ledgeLeft = Math.max(420, visLeft + 6);
+    const ledgeRight = Math.min(1226, visRight - 6);
     const availLedgeW = Math.max(18.3, ledgeRight - ledgeLeft);
     const fitCount = Math.min(44, Math.max(1, Math.floor(availLedgeW / 18.3)));
     state.visibleSpinesCount = fitCount;
@@ -4224,13 +4224,13 @@
         <span class="spine-glyph" aria-hidden="true"></span>`;
 
       const showTip = () => {
-        const shelfLeft = parseFloat(el.shelf.style.left) || 407;
+        const shelfLeft = parseFloat(el.shelf.style.left) || 420;
         const shiftX = parseFloat(btn.style.getPropertyValue('--shift-x')) || 0;
         const spineCenter = shelfLeft + idx * 18.3 + 8.7 + shiftX;
         const rowDrop = el.shelf.classList.contains('is-pulled')
           ? (el.shelf.classList.contains('hover-ready') ? 10 : 58)
           : 0;
-        const spineTop = 637 - item.spineHeight + rowDrop - 18;
+        const spineTop = 669 - item.spineHeight + rowDrop - 18;
         el.ttTitle.textContent = item.title;
         el.ttSub.textContent = `${item.artist} · ${item.score}/100`;
         el.tooltip.style.left = `${spineCenter}px`;
@@ -4301,12 +4301,12 @@
 
   function getSpineOffsetRelativeToSleeve(shelfIdx, extraShiftX = 0) {
     const item = SHELF_ITEMS[shelfIdx];
-    const shelfLeft = parseFloat(el.shelf.style.left) || 407;
+    const shelfLeft = parseFloat(el.shelf.style.left) || 420;
     const spineCenterX = shelfLeft + shelfIdx * 18.3 + 8.7 + extraShiftX;
-    const spineCenterY = 637 - item.spineHeight / 2;
+    const spineCenterY = 669 - item.spineHeight / 2;
 
     const sleeveCenterX = currentWallRect.left + currentWallRect.width / 2 - 30;
-    const sleeveCenterY = 76 + 82 + 130;
+    const sleeveCenterY = 62 + 82 + 130;
 
     return {
       dx: spineCenterX - sleeveCenterX,
