@@ -84,14 +84,14 @@
   }
 
   /* =========================================================================
-     PROJECTED WALL INTERFACE (x 152–1244, y 56–672, cropped dynamically)
+     PROJECTED WALL INTERFACE (x 238–1320, y 76–624, calibrated to 3D Blender scene)
      ========================================================================= */
   #wall {
     position: absolute;
-    left: 152px;
-    top: 56px;
-    width: 1092px;
-    height: 616px;
+    left: 238px;
+    top: 76px;
+    width: 1082px;
+    height: 548px;
     overflow: hidden;
     color: var(--ink);
     z-index: 20;
@@ -1913,12 +1913,12 @@
   .vt-ext-stage > * { position: relative; z-index: 2; }
 
   /* =========================================================================
-     THE SHELF: 44 SPINES ON THE WHITE LEDGE (feet at y ≈ 708, x 398–1204)
+     THE SHELF: 44 SPINES ON THE WHITE 3D LED LEDGE (feet at y ≈ 637, x 407–1213)
      ========================================================================= */
   #shelf {
     position: absolute;
-    left: 398px;
-    top: 591px;
+    left: 407px;
+    top: 520px;
     width: 806px;
     height: 120px;
     z-index: 30;
@@ -3977,7 +3977,7 @@
   /* =========================================================================
      5. RESPONSIVE 1600x893 CANVAS COVER SCALING & VISIBLE WALL CLAMPING
      ========================================================================= */
-  let currentWallRect = { left: 152, width: 1092 };
+  let currentWallRect = { left: 238, width: 1082 };
 
   function updateLayout() {
     const vw = window.innerWidth;
@@ -3989,9 +3989,9 @@
     const visLeft = 800 - vw / (2 * scale);
     const visRight = 800 + vw / (2 * scale);
 
-    // Wall area on canvas is x 152..1244, y 56..672; clamp to visible with 8px inset
-    const wallLeft = Math.max(152, visLeft + 8);
-    const wallRight = Math.min(1244, visRight - 8);
+    // Wall area on 3D canvas is x 238..1320, y 76..624; clamp to visible with 8px inset
+    const wallLeft = Math.max(238, visLeft + 8);
+    const wallRight = Math.min(1320, visRight - 8);
     const wallWidth = Math.max(260, wallRight - wallLeft);
     currentWallRect = { left: wallLeft, width: wallWidth };
 
@@ -3999,9 +3999,9 @@
     el.wall.style.width = `${wallWidth}px`;
     el.wall.classList.toggle('narrow', wallWidth < 700);
 
-    // Ledge is x 398..1204; show only as many spines as fit (18.3px each)
-    const ledgeLeft = Math.max(398, visLeft + 6);
-    const ledgeRight = Math.min(1204, visRight - 6);
+    // 3D shelf ledge deck is x 407..1213; show only as many spines as fit (18.3px each)
+    const ledgeLeft = Math.max(407, visLeft + 6);
+    const ledgeRight = Math.min(1213, visRight - 6);
     const availLedgeW = Math.max(18.3, ledgeRight - ledgeLeft);
     const fitCount = Math.min(44, Math.max(1, Math.floor(availLedgeW / 18.3)));
     state.visibleSpinesCount = fitCount;
@@ -4224,13 +4224,13 @@
         <span class="spine-glyph" aria-hidden="true"></span>`;
 
       const showTip = () => {
-        const shelfLeft = parseFloat(el.shelf.style.left) || 398;
+        const shelfLeft = parseFloat(el.shelf.style.left) || 407;
         const shiftX = parseFloat(btn.style.getPropertyValue('--shift-x')) || 0;
         const spineCenter = shelfLeft + idx * 18.3 + 8.7 + shiftX;
         const rowDrop = el.shelf.classList.contains('is-pulled')
           ? (el.shelf.classList.contains('hover-ready') ? 10 : 58)
           : 0;
-        const spineTop = 708 - item.spineHeight + rowDrop - 18;
+        const spineTop = 637 - item.spineHeight + rowDrop - 18;
         el.ttTitle.textContent = item.title;
         el.ttSub.textContent = `${item.artist} · ${item.score}/100`;
         el.tooltip.style.left = `${spineCenter}px`;
@@ -4301,12 +4301,12 @@
 
   function getSpineOffsetRelativeToSleeve(shelfIdx, extraShiftX = 0) {
     const item = SHELF_ITEMS[shelfIdx];
-    const shelfLeft = parseFloat(el.shelf.style.left) || 398;
+    const shelfLeft = parseFloat(el.shelf.style.left) || 407;
     const spineCenterX = shelfLeft + shelfIdx * 18.3 + 8.7 + extraShiftX;
-    const spineCenterY = 708 - item.spineHeight / 2;
+    const spineCenterY = 637 - item.spineHeight / 2;
 
     const sleeveCenterX = currentWallRect.left + currentWallRect.width / 2 - 30;
-    const sleeveCenterY = 56 + 82 + 130;
+    const sleeveCenterY = 76 + 82 + 130;
 
     return {
       dx: spineCenterX - sleeveCenterX,
