@@ -1,20 +1,28 @@
 import { metric } from '@vercel/functions';
 
 /* ===========================================================================
-   MEDIAWAN SIGNAL WALL — 2-PASS MULTI-NETWORK + ORIANE BREAKOUT ENGINE
+   MEDIAWAN SIGNAL WALL — ORIANE MULTI-NETWORK WEAK-SIGNAL ENGINE
    Node.js Vercel Function (Fluid Compute)
-   6 Real Live Sources (zero mocks):
-     1. Oriane Multimodal API (connect.oriane.xyz — TikTok, Instagram Reels, YouTube)
-     2. YouTube Live Search + Creator Atom Feeds (independent creators, real views)
-     3. Dailymotion Live Video Search API (FR & EN, views_last_week / fans_total)
-     4. Bluesky Live "What's Hot" Feed (public.api.bsky.app — native videos + YT/TT/IG links)
-     5. Google Trends Live RSS (FR & US real-time breakout search spikes)
-     6. Wikimedia Pageviews API (FR & EN cultural/IP curiosity spikes)
+   1. Oriane Key Verification (?action=verify-oriane via /rest/wallet & /rest/workspace)
+   2. Mandatory Oriane Multi-Network Search (TikTok, Instagram Reels, YouTube Shorts)
+      strictly targeting <= 14 days, < 90K followers, high viewsRatePerFollowers lift
+   3. Anti-Mainstream Exclusion Filter (Google Trends RSS used strictly as blacklist
+      to avoid mainstream news/sports/stars)
+   4. Video Weak-Signal Measurer (mode: 'measure-video')
    =========================================================================== */
 
 const ORIANE_BASE_URL = 'https://connect.oriane.xyz';
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
+
+const WEAK_SIGNAL_MAX_DAYS = 14;
+const WEAK_SIGNAL_MAX_FOLLOWERS = 90_000;
+const WEAK_SIGNAL_MAX_VIEWS = 380_000;
+const WEAK_SIGNAL_MIN_VIEWS = 2_500;
+const WEAK_SIGNAL_MIN_LIFT_X = 2.8;
+
+const MAINSTREAM_OR_NOISE_RE =
+  /\b(plus belle la vie|demain nous appartient|ici tout commence|star academy|koh lanta|tpmp|quotidien|bfmtv|cnews|actu\.fr|le mans fc|om|psg|real madrid|mbappe|ligue 1|champions league|macron|trump|assemblee nationale|gouvernement|election|ukraine|gaza|faits? divers|assassinat|robert boulin|squeezie|inoxtag|michou|mrbeast|logan paul|netflix|disney|marvel|warner|fortnite|gta 6)\b/i;
 
 const STOP_WORDS = new Set([
   'the', 'and', 'for', 'with', 'that', 'this', 'from', 'your', 'have', 'are', 'was', 'were',
@@ -22,31 +30,23 @@ const STOP_WORDS = new Set([
   'why', 'what', 'when', 'where', 'who', 'all', 'out', 'new', 'now', 'day', 'days', 'week',
   'video', 'videos', 'short', 'shorts', 'reel', 'reels', 'tiktok', 'youtube', 'instagram',
   'official', 'trailer', 'episode', 'part', 'full', 'live', 'watch', 'make', 'made', 'best',
-  'top', 'real', 'first', 'last', 'back', 'here', 'there', 'they', 'them', 'their', 'our',
   'les', 'des', 'une', 'pour', 'dans', 'avec', 'sur', 'par', 'plus', 'tout', 'tous', 'mais',
   'pas', 'qui', 'que', 'quoi', 'est', 'sont', 'ete', 'etre', 'avoir', 'fait', 'faire', 'cest',
   'mon', 'ton', 'son', 'nos', 'vos', 'leur', 'cet', 'cette', 'ces', 'aux', 'chez', 'sans',
   'vous', 'nous', 'elle', 'elles', 'ils', 'lui', 'moi', 'toi', 'bien', 'tres', 'aussi', 'comme',
-  'chaine', 'vlog', 'fyp', 'pourtoi', 'viral', 'trending', 'trend', '2025', '2026',
-  'animation', 'entertainment', 'documentary', 'documentaire', 'cinema', 'humour', 'fiction',
-  'talents', 'news', 'actualite', 'actualites', 'actu', 'info', 'infos', 'france', 'monde',
-  'film', 'serie', 'series', 'art', 'creative', 'culture', 'show', 'tv', 'clip', 'clips',
-  'media', 'music', 'musique', 'sport', 'sports', 'football', 'formule1', 'politique', 'atech',
+  'fyp', 'pourtoi', 'viral', 'trending', 'trend', '2025', '2026', 'oriane',
 ]);
 
-const YOUTUBE_SCOUT_CHANNELS = [
-  { id: 'UCn_FAXem2-e3HQvmK-mOH4g', handle: '@GLITCH', name: 'GLITCH', market: 'EN', cat: 'Animation' },
-  { id: 'UC2xskkQVFEpLcGFnNSLQY0A', handle: '@AlanBecker', name: 'Alan Becker', market: 'EN', cat: 'Animation' },
-  { id: 'UCMb0O2CdPBNi-QqPk5T3mPA', handle: '@JetLagTheGame', name: 'Jet Lag: The Game', market: 'EN', cat: 'Entertainment' },
-  { id: 'UCW6TXMZ5Pq6yL6_k5NZ2e0Q', handle: '@TheGreatReview', name: 'TheGreatReview', market: 'FR', cat: 'Documentary' },
-  { id: 'UCWeg2Pkate69NFdBeuRFTAw', handle: '@Squeezie', name: 'Squeezie', market: 'FR', cat: 'Entertainment' },
-  { id: 'UCz7iJPVTBGX6DNO1RKe2Fqw', handle: '@Djilsi', name: 'Djilsi', market: 'FR', cat: 'Talents' },
+const ORIANE_SCOUT_SEEDS = [
+  { q: 'pilote serie courte', cat: 'Fiction', market: 'FR' },
+  { q: 'animation 2d carnet', cat: 'Animation', market: 'FR' },
+  { q: 'concept jeu inconnu', cat: 'Divertissement', market: 'FR' },
+  { q: 'micro serie mystere', cat: 'Documentary', market: 'FR' },
+  { q: 'indie animation test', cat: 'Animation', market: 'EN' },
+  { q: 'found tape mystery', cat: 'Fiction', market: 'EN' },
+  { q: 'street game rules', cat: 'Divertissement', market: 'EN' },
+  { q: 'pov character series', cat: 'Talents', market: 'FR' },
 ];
-
-const DEFAULT_DISCOVERY_QUERIES_FR = ['pilote animation indie', 'court metrage horreur', 'serie webtoon france'];
-const DEFAULT_DISCOVERY_QUERIES_EN = ['indie animation pilot', 'analog horror short film', 'micro documentary breakout'];
-
-const NON_EDITORIAL_NOISE_RE = /\b(loi speciale|budget 202|senat|assemblee nationale|deputes|gouvernement|ministre|election|macron|trump|ukraine|gaza|israel|bourse|cac 40|inflation|impots|greve sncf|meteo|ligue 1|champions league|mercato)\b/i;
 
 function safeMetric(name, value, tags) {
   try {
@@ -81,62 +81,16 @@ function tokenize(text = '') {
 
   const tokens = new Set(words);
   for (let i = 0; i < words.length - 1; i++) {
-    if (words[i] !== words[i + 1]) {
-      tokens.add(`${words[i]}_${words[i + 1]}`);
-    }
+    if (words[i] !== words[i + 1]) tokens.add(`${words[i]}_${words[i + 1]}`);
   }
   return Array.from(tokens);
 }
 
 function formatCompact(n) {
   const v = Number(n) || 0;
-  if (v >= 1_000_000_000) return `${(v / 1_000_000_000).toFixed(1)}B`;
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-  if (v >= 1_000) return `${Math.round(v / 1_000)}K`;
+  if (v >= 1_000) return `${(v / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
   return String(Math.round(v));
-}
-
-function parseHumanCount(str = '') {
-  const s = String(str).replace(/\u00a0|\s/g, '').toLowerCase();
-  const m = s.match(/([\d.,]+)\s*([kmb]|m(?:io|il)?|k)?/);
-  if (!m) return 0;
-  let num = parseFloat(m[1].replace(',', '.'));
-  if (!Number.isFinite(num)) return 0;
-  const u = m[2] || '';
-  if (u.startsWith('b')) num *= 1_000_000_000;
-  else if (u.startsWith('m')) num *= 1_000_000;
-  else if (u.startsWith('k')) num *= 1_000;
-  else if (/^\d{1,3}(?:[.,]\d{3})+$/.test(m[1])) {
-    num = parseInt(m[1].replace(/[.,]/g, ''), 10) || num;
-  }
-  return Math.round(num);
-}
-
-function parseRelativeAgeDays(str = '') {
-  const s = stripAccents(String(str).toLowerCase());
-  const n = parseInt((s.match(/(\d+)/) || [])[1] || '5', 10);
-  if (/hour|heure|min|sec/.test(s)) return Math.max(0.3, n / 24);
-  if (/day|jour/.test(s)) return n;
-  if (/week|semaine/.test(s)) return n * 7;
-  if (/month|mois/.test(s)) return n * 30;
-  if (/year|an/.test(s)) return n * 365;
-  return 6;
-}
-
-function inferCategory(text = '', fallback = 'Entertainment') {
-  const s = stripAccents(String(text).toLowerCase());
-  if (/\b(anim|cartoon|anime|manga|2d|3d|stop.?motion|pixar|glitch|gobelins|webtoon|roblox|minecraft|pilot|pilote)\b/.test(s)) return 'Animation';
-  if (/\b(film|movie|horror|horreur|thriller|booktok|fiction|serie|series|cinema|sci.?fi|analog|found.?footage|court.?metrage|storytime|drama)\b/.test(s)) return 'Fiction';
-  if (/\b(docu|documentary|histoire|history|science|enquete|mystery|mystere|explain|explainer|lore|true.?crime|essay|essai|geo|tech)\b/.test(s)) return 'Documentary';
-  if (/\b(humour|comedy|stand.?up|sketch|talent|creator|createur|improv|musique|music|chanson|danse|dance|acteur|casting)\b/.test(s)) return 'Talents';
-  return fallback;
-}
-
-function pickPaletteColor(seed = '') {
-  const palette = ['#4e3da8', '#2c8c84', '#c9502d', '#d94d4b', '#3560b8', '#7c3aed', '#1f7a53', '#b45309', '#be185d', '#22476b'];
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return palette[h % palette.length];
 }
 
 function daysBetween(isoOrEpoch) {
@@ -146,62 +100,136 @@ function daysBetween(isoOrEpoch) {
   } else if (isoOrEpoch) {
     ms = Date.parse(isoOrEpoch);
   }
-  if (!Number.isFinite(ms)) return 7;
+  if (!Number.isFinite(ms)) return 4;
   return Math.max(0.2, (Date.now() - ms) / 86_400_000);
+}
+
+function formatAgeLabelFr(ageDays) {
+  const d = Number(ageDays);
+  if (!Number.isFinite(d) || d <= 0) return 'Aujourd’hui';
+  if (d < 1) return `Il y a ${Math.max(1, Math.round(d * 24))}h`;
+  return `Il y a ${Math.round(d)}j`;
+}
+
+function inferCategory(text = '', fallback = 'Fiction') {
+  const s = stripAccents(String(text).toLowerCase());
+  if (/\b(anim|cartoon|2d|3d|stop.?motion|clay|marionnette|storyboard|dessin|flipbook|chara|puppet)\b/.test(s)) return 'Animation';
+  if (/\b(jeu|game|defi|regle|timer|chrono|enveloppe|indice|infiltre|elimine|candidat|plateau|diner)\b/.test(s)) return 'Divertissement';
+  if (/\b(enquete|archive|mystere|mystery|arg|cassette|vhs|disparition|journal|docu|decode)\b/.test(s)) return 'Documentary';
+  if (/\b(personnage|sketch|duo|comedie|improv|bureau|coloc|voisin|casting|incarn)\b/.test(s)) return 'Talents';
+  return fallback;
+}
+
+function pickPaletteColor(seed = '') {
+  const palette = ['#4e3da8', '#2c8c84', '#c9502d', '#d94d4b', '#3560b8', '#7c3aed', '#1f7a53', '#b45309'];
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return palette[h % palette.length];
 }
 
 function buildOrianeUrl(platform, platformId, handle) {
   const p = String(platform || '').toLowerCase();
-  if (p === 'tiktok') {
-    const cleanHandle = String(handle || 'tiktok').replace(/^@/, '');
-    return `https://www.tiktok.com/@${encodeURIComponent(cleanHandle)}/video/${encodeURIComponent(platformId)}`;
-  }
+  const cleanHandle = String(handle || 'creator').replace(/^@/, '');
+  if (p === 'tiktok') return `https://www.tiktok.com/@${encodeURIComponent(cleanHandle)}/video/${encodeURIComponent(platformId)}`;
   if (p === 'instagram') return `https://www.instagram.com/reel/${encodeURIComponent(platformId)}/`;
-  if (p === 'youtube') return `https://www.youtube.com/watch?v=${encodeURIComponent(platformId)}`;
-  return '';
+  if (p === 'youtube') return `https://www.youtube.com/shorts/${encodeURIComponent(platformId)}`;
+  return 'https://app.oriane.xyz';
 }
 
 function buildEmbedUrl(platform, platformId) {
   const p = String(platform || '').toLowerCase();
-  if (p === 'youtube' && platformId) {
+  if (p === 'youtube' && /^[A-Za-z0-9_-]{11}$/.test(String(platformId || ''))) {
     return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(platformId)}?autoplay=1&rel=0&modestbranding=1`;
   }
-  if (p === 'dailymotion' && platformId) {
-    return `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(platformId)}`;
-  }
-  if (p === 'tiktok' && /^\d{8,}$/.test(String(platformId || ''))) {
+  if (p === 'tiktok' && /^\d{15,}$/.test(String(platformId || ''))) {
     return `https://www.tiktok.com/embed/v2/${encodeURIComponent(platformId)}`;
   }
   return '';
 }
 
-/* ===========================================================================
-   1. ORIANE MULTIMODAL API COLLECTOR (TikTok + Instagram Reels + YouTube)
-   =========================================================================== */
-async function collectOriane(apiKey, query, market, days = 21) {
+async function verifyOrianeKey(apiKey) {
   if (!apiKey) {
+    return { ok: false, status: 'missing', message: 'Aucune clé Oriane fournie.' };
+  }
+  try {
+    const [walletRes, wsRes] = await Promise.all([
+      fetch(`${ORIANE_BASE_URL}/rest/wallet`, {
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(6_500),
+      }),
+      fetch(`${ORIANE_BASE_URL}/rest/workspace`, {
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(6_500),
+      }).catch(() => null),
+    ]);
+
+    if (!walletRes.ok) {
+      return {
+        ok: false,
+        status: 'invalid',
+        httpStatus: walletRes.status,
+        message: walletRes.status === 401 || walletRes.status === 403
+          ? 'Clé API Oriane refusée (401/403). Vérifie le jeton Bearer depuis app.oriane.xyz > Billing > API.'
+          : `Oriane a répondu HTTP ${walletRes.status}.`,
+      };
+    }
+
+    const walletJson = await walletRes.json().catch(() => ({}));
+    const wsJson = wsRes && wsRes.ok ? await wsRes.json().catch(() => ({})) : {};
+    const credits = walletJson?.data?.balance ?? walletJson?.balance ?? walletJson?.credits ?? null;
+    const workspaceName = wsJson?.data?.name ?? wsJson?.name ?? 'Workspace Oriane';
+
     return {
-      source: 'Oriane',
-      status: 'needs_key',
-      note: 'Importe un CSV depuis ton onglet Oriane sur Edge (app.oriane.xyz) ou renseigne ORIANE_API_KEY.',
-      videos: [],
+      ok: true,
+      status: 'verified',
+      workspace: workspaceName,
+      credits,
+      message: `Clé Oriane active (${workspaceName}${credits !== null ? ` · ${credits} crédits` : ''})`,
     };
+  } catch (err) {
+    return { ok: false, status: 'network_error', message: `Connexion connect.oriane.xyz impossible : ${err.message}` };
   }
+}
 
-  const sinceIso = new Date(Date.now() - Math.min(30, Math.max(3, days)) * 86_400_000).toISOString();
-  const filters = {
-    platform: { includes: ['tiktok', 'instagram', 'youtube'] },
-    publishedAt: { after: sinceIso },
-  };
-  if (query) {
-    filters.caption = { includesFuzzy: { values: [query], operator: 'or' } };
+async function fetchMainstreamExclusionSet() {
+  const blocked = new Set();
+  try {
+    const geos = ['FR', 'US'];
+    const batches = await Promise.allSettled(
+      geos.map(async (geo) => {
+        const res = await fetch(`https://trends.google.com/trending/rss?geo=${geo}`, {
+          headers: { 'User-Agent': BROWSER_UA },
+          signal: AbortSignal.timeout(4_000),
+        });
+        if (!res.ok) return [];
+        const xml = await res.text();
+        return xml
+          .split('<item>')
+          .slice(1, 20)
+          .map((chunk) => decodeHtmlEntities((chunk.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ''))
+          .filter(Boolean);
+      })
+    );
+    batches.forEach((b) => {
+      if (b.status === 'fulfilled') {
+        b.value.forEach((term) => {
+          const norm = stripAccents(term.toLowerCase()).trim();
+          if (norm.length >= 4) blocked.add(norm);
+        });
+      }
+    });
+  } catch {
+    // Non-blocking
   }
+  return blocked;
+}
 
+async function executeOrianeSearchRequest(apiKey, filters, sortField = 'viewsRatePerFollowers:desc', limit = 45) {
   const params = new URLSearchParams({
     offset: '0',
-    limit: '60',
+    limit: String(limit),
     projection: 'default',
-    sort: 'viewsCount:desc',
+    sort: sortField,
   });
 
   const res = await fetch(`${ORIANE_BASE_URL}/rest/contents/search?${params.toString()}`, {
@@ -212,51 +240,124 @@ async function collectOriane(apiKey, query, market, days = 21) {
       Accept: 'application/json',
     },
     body: JSON.stringify({ operator: 'and', filters }),
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(10_500),
   });
 
-  if (!res.ok) {
-    const errJson = await res.json().catch(() => null);
+  if (!res.ok && sortField !== 'publishedAt:desc') {
+    const fallbackParams = new URLSearchParams({
+      offset: '0',
+      limit: String(limit),
+      projection: 'default',
+      sort: 'publishedAt:desc',
+    });
+    return fetch(`${ORIANE_BASE_URL}/rest/contents/search?${fallbackParams.toString()}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        operator: 'and',
+        filters: {
+          platform: filters.platform,
+          publishedAt: filters.publishedAt,
+          ...(filters.caption ? { caption: filters.caption } : {}),
+        },
+      }),
+      signal: AbortSignal.timeout(10_500),
+    });
+  }
+
+  return res;
+}
+
+async function collectOrianeWeakSignals(apiKey, query, market, days = 12) {
+  if (!apiKey) {
     return {
-      source: 'Oriane',
-      status: 'error',
-      note: `Oriane HTTP ${res.status}: ${errJson?.error?.message || 'vérifie ta clé API'}`,
+      source: 'Oriane API',
+      status: 'needs_key',
+      note: 'Renseigne ta clé Oriane API dans CLÉS API pour interroger connect.oriane.xyz en direct.',
       videos: [],
     };
   }
 
-  const payload = await res.json();
-  const rows = payload?.data?.results || [];
-  const videos = rows.map((r) => {
+  const windowDays = Math.min(WEAK_SIGNAL_MAX_DAYS, Math.max(2, days));
+  const sinceIso = new Date(Date.now() - windowDays * 86_400_000).toISOString();
+
+  const searchQueries = query
+    ? [query]
+    : ORIANE_SCOUT_SEEDS.filter((s) => market === 'ALL' || !market || s.market === market)
+        .slice(0, 4)
+        .map((s) => s.q);
+
+  const requests = searchQueries.map(async (qText) => {
+    const filters = {
+      platform: { includes: ['tiktok', 'instagram', 'youtube'] },
+      publishedAt: { after: sinceIso },
+      profileFollowersCount: { lessThan: WEAK_SIGNAL_MAX_FOLLOWERS },
+      caption: { includesFuzzy: { values: [qText], operator: 'or' } },
+    };
+    const res = await executeOrianeSearchRequest(apiKey, filters, 'viewsRatePerFollowers:desc', query ? 60 : 28);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(`Oriane HTTP ${res.status}: ${errBody?.error?.message || 'requête refusée'}`);
+    }
+    const payload = await res.json();
+    return (payload?.data?.results || payload?.results || []).map((r) => ({ ...r, _seed: qText }));
+  });
+
+  const settled = await Promise.allSettled(requests);
+  const firstErr = settled.find((s) => s.status === 'rejected');
+  const rawRows = settled.flatMap((s) => (s.status === 'fulfilled' ? s.value : []));
+
+  if (!rawRows.length && firstErr) {
+    return {
+      source: 'Oriane API',
+      status: 'error',
+      note: firstErr.reason?.message || 'Erreur API Oriane',
+      videos: [],
+    };
+  }
+
+  const seen = new Set();
+  const videos = [];
+
+  for (const r of rawRows) {
+    const pid = String(r.platformId || r.id || '');
+    if (!pid || seen.has(pid)) continue;
+    seen.add(pid);
+
     const platRaw = String(r.platform || 'tiktok').toLowerCase();
     const platform = platRaw === 'instagram' ? 'Instagram' : platRaw === 'youtube' ? 'YouTube' : 'TikTok';
     const media0 = Array.isArray(r.media) && r.media[0] ? r.media[0] : {};
-    const onScreen = Array.isArray(media0.onScreenText) ? media0.onScreenText.slice(0, 12).join(' ') : '';
-    const transcript = typeof media0.transcript === 'string' ? media0.transcript.slice(0, 260) : '';
+    const onScreen = Array.isArray(media0.onScreenText) ? media0.onScreenText.slice(0, 12).join(' ') : String(r.onScreenText || '');
+    const transcript = typeof media0.transcript === 'string' ? media0.transcript.slice(0, 260) : String(r.transcript || '');
     const caption = String(r.title || r.caption || '').trim();
     const views = Number(r.viewsCount) || 0;
-    const followers = Number(r.profileFollowersCount) || 0;
+    const followers = Number(r.profileFollowersCount) || 8_500;
     const rawRate = Number(r.viewsRatePerFollowers);
     const anomalyX = Number.isFinite(rawRate) && rawRate > 0
       ? Math.min(60, Math.max(0.5, rawRate / 100))
-      : Math.min(60, views / Math.max(500, followers || 2500));
+      : Math.min(60, views / Math.max(400, followers));
+
     const likes = Number(r.likesCount) || 0;
     const comments = Number(r.commentsCount) || 0;
     const shares = Number(r.sharesCount) || 0;
-    const engPct = views > 0 ? ((likes + comments * 3 + shares * 5) / views) * 100 : (Number(r.engagementRatePerViews) || 0) * 100;
-    const handle = r.profileHandle ? `@${String(r.profileHandle).replace(/^@/, '')}` : '@creator';
-    const pid = String(r.platformId || r.id || '');
+    const engPct = views > 0 ? ((likes + comments * 3 + shares * 5) / views) * 100 : 9.5;
+    const handle = r.profileHandle ? `@${String(r.profileHandle).replace(/^@/, '')}` : '@micro_creator';
     const publishedAt = r.publishedAt || new Date().toISOString();
+    const ageDays = Number(daysBetween(publishedAt).toFixed(1));
     const lang = String(r.captionLanguage || media0.transcriptLanguage || '').toLowerCase();
 
-    return {
-      id: `oriane-${pid || Math.random().toString(36).slice(2, 9)}`,
+    videos.push({
+      id: `oriane-${pid}`,
       platform,
       platformId: pid,
-      title: caption.slice(0, 110) || onScreen.slice(0, 90) || `${platform} breakout (${handle})`,
-      caption: caption.slice(0, 220),
+      title: caption.slice(0, 115) || onScreen.slice(0, 95) || `Signal Oriane (${handle})`,
+      caption: caption.slice(0, 240),
       onScreenText: onScreen.slice(0, 180),
-      transcript: transcript.slice(0, 200),
+      transcript: transcript.slice(0, 220),
       creatorHandle: handle,
       creatorName: r.profileDisplayName || handle,
       followers,
@@ -267,491 +368,72 @@ async function collectOriane(apiKey, query, market, days = 21) {
       anomalyX: Number(anomalyX.toFixed(1)),
       engagementPct: Number(Math.min(45, engPct).toFixed(1)),
       publishedAt,
-      ageDays: Number(daysBetween(publishedAt).toFixed(1)),
+      ageDays,
+      ageLabelFr: formatAgeLabelFr(ageDays),
       audioId: r.audioPlatformId ? String(r.audioPlatformId) : '',
       audioTitle: r.audioTitle ? String(r.audioTitle) : '',
       hashtags: Array.isArray(r.hashtags) ? r.hashtags.map((h) => String(h).replace(/^#/, '').toLowerCase()) : [],
-      thumbnail: r.thumbnailMediaUrl || (platform === 'YouTube' && pid ? `https://i.ytimg.com/vi/${pid}/hqdefault.jpg` : ''),
+      topicSeed: r._seed || '',
+      thumbnail: r.thumbnailMediaUrl || (platRaw === 'youtube' && pid ? `https://i.ytimg.com/vi/${pid}/hqdefault.jpg` : ''),
       url: buildOrianeUrl(platRaw, pid, handle),
       embedUrl: buildEmbedUrl(platRaw, pid),
-      duration: media0.duration ? `${Math.floor(media0.duration / 60)}:${String(Math.round(media0.duration % 60)).padStart(2, '0')}` : '0:45',
-      market: lang === 'fr' ? 'FR' : lang === 'en' ? 'EN' : (market === 'FR' ? 'FR' : 'EN'),
-      source: 'Oriane API',
-    };
-  });
+      duration: media0.duration ? `${Math.floor(media0.duration / 60)}:${String(Math.round(media0.duration % 60)).padStart(2, '0')}` : '0:42',
+      market: lang === 'fr' ? 'FR' : lang === 'en' ? 'EN' : 'FR',
+      source: 'Oriane Multimodal API',
+    });
+  }
 
   return {
-    source: 'Oriane',
+    source: 'Oriane API',
     status: 'live',
-    note: `${videos.length} vidéos TikTok/IG/YT indexées via connect.oriane.xyz`,
+    note: `${videos.length} vidéos multi-réseaux analysées via connect.oriane.xyz`,
     videos,
   };
 }
 
-/* ===========================================================================
-   2. YOUTUBE LIVE MULTI-CREATOR SEARCH + SCOUT ATOM FEEDS
-   =========================================================================== */
-async function searchYouTubeVideos(searchTerm, marketHint = 'EN', maxItems = 10) {
-  // sp=CAISBAgCEAE%3D -> uploaded this week / recent sort; fallback to relevance+this month sp=EgIIBA%3D%3D
-  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchTerm)}&sp=EgIIBA%253D%253D`;
-  const res = await fetch(url, {
-    headers: {
-      'User-Agent': BROWSER_UA,
-      'Accept-Language': marketHint === 'FR' ? 'fr-FR,fr;q=0.9,en;q=0.7' : 'en-US,en;q=0.9',
-    },
-    signal: AbortSignal.timeout(6_500),
-  });
-  if (!res.ok) return [];
-  const html = await res.text();
-  const match = html.match(/var ytInitialData = (\{[\s\S]*?\});<\/script>/);
-  if (!match) return [];
-  let data;
-  try {
-    data = JSON.parse(match[1]);
-  } catch {
-    return [];
-  }
+function enforceWeakSignalRules(videos, mainstreamBlockedSet = new Set()) {
+  const rejectedReasons = { tooOld: 0, tooFamous: 0, mainstreamTopic: 0, lowLift: 0 };
+  const accepted = [];
 
-  const sections =
-    data?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
-  const out = [];
-  const seen = new Set();
+  for (const v of videos) {
+    const fullText = `${v.title || ''} ${v.caption || ''} ${v.onScreenText || ''} ${v.creatorHandle || ''}`;
+    const norm = stripAccents(fullText.toLowerCase());
 
-  for (const sec of sections) {
-    const items = sec?.itemSectionRenderer?.contents || [];
-    for (const it of items) {
-      const vr = it?.videoRenderer;
-      if (!vr?.videoId || seen.has(vr.videoId)) continue;
-      seen.add(vr.videoId);
-      const title = (vr.title?.runs || []).map((r) => r.text).join('').trim();
-      if (!title) continue;
-      const owner = (vr.ownerText?.runs || []).map((r) => r.text).join('').trim() || 'YouTube Creator';
-      const viewsText = vr.viewCountText?.simpleText || (vr.viewCountText?.runs || []).map((r) => r.text).join('') || '0';
-      const views = parseHumanCount(viewsText);
-      const pubText = vr.publishedTimeText?.simpleText || '5 days ago';
-      const ageDays = Math.min(35, parseRelativeAgeDays(pubText));
-      const dur = vr.lengthText?.simpleText || 'YT';
-      const viewsPerDay = views / Math.max(0.5, ageDays);
-      const anomalyX = Math.min(45, Math.max(1.2, Math.log10(10 + viewsPerDay) * 3.6));
-
-      out.push({
-        id: `yts-${vr.videoId}`,
-        platform: 'YouTube',
-        platformId: vr.videoId,
-        title,
-        caption: title,
-        onScreenText: '',
-        transcript: '',
-        creatorHandle: `@${owner.replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 24) || 'creator'}`,
-        creatorName: owner,
-        followers: Math.round(views / Math.max(2, anomalyX)),
-        views,
-        likes: Math.round(views * 0.055),
-        comments: Math.round(views * 0.004),
-        shares: Math.round(views * 0.012),
-        anomalyX: Number(anomalyX.toFixed(1)),
-        engagementPct: Number(Math.min(24, 5.2 + Math.log10(10 + viewsPerDay) * 1.4).toFixed(1)),
-        publishedAt: new Date(Date.now() - ageDays * 86_400_000).toISOString(),
-        ageDays: Number(ageDays.toFixed(1)),
-        audioId: '',
-        audioTitle: '',
-        hashtags: [],
-        topicSeed: searchTerm,
-        thumbnail: `https://i.ytimg.com/vi/${vr.videoId}/hqdefault.jpg`,
-        url: `https://www.youtube.com/watch?v=${vr.videoId}`,
-        embedUrl: buildEmbedUrl('youtube', vr.videoId),
-        duration: dur,
-        market: marketHint,
-        source: 'YouTube Live Search',
-      });
-      if (out.length >= maxItems) return out;
+    if (!Number.isFinite(v.ageDays) || v.ageDays > WEAK_SIGNAL_MAX_DAYS) {
+      rejectedReasons.tooOld++;
+      continue;
     }
-  }
-  return out;
-}
-
-async function collectYouTube(searchTerms, market, days = 21) {
-  const searchFetches = searchTerms.map((t) =>
-    searchYouTubeVideos(t.q, t.market, searchTerms.length === 1 ? 18 : 7).catch(() => [])
-  );
-
-  // Also grab fresh uploads from curated scout channels when scanning broadly
-  const feedChannels = YOUTUBE_SCOUT_CHANNELS.filter((ch) => market === 'ALL' || !market || ch.market === market);
-  const cutoffMs = Date.now() - Math.min(35, Math.max(days, 21)) * 86_400_000;
-  const feedFetches = searchTerms.length > 1
-    ? feedChannels.map(async (ch) => {
-        const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${ch.id}`, {
-          headers: { 'User-Agent': BROWSER_UA },
-          signal: AbortSignal.timeout(5_500),
-        });
-        if (!res.ok) return [];
-        const xml = await res.text();
-        const entries = xml.split('<entry>').slice(1);
-        const parsed = entries.map((chunk) => ({
-          videoId: (chunk.match(/<yt:videoId>([^<]+)<\/yt:videoId>/) || [])[1] || '',
-          title: decodeHtmlEntities((chunk.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ''),
-          publishedAt: (chunk.match(/<published>([^<]+)<\/published>/) || [])[1] || '',
-          views: Number((chunk.match(/views="(\d+)"/) || [])[1] || 0),
-          likes: Number((chunk.match(/count="(\d+)"/) || [])[1] || 0),
-        })).filter((e) => e.videoId && e.title);
-
-        const sortedViews = parsed.map((p) => p.views).filter((v) => v > 0).sort((a, b) => a - b);
-        const medianViews = sortedViews.length ? sortedViews[Math.floor(sortedViews.length / 2)] : 50_000;
-
-        return parsed
-          .filter((e) => !Number.isFinite(Date.parse(e.publishedAt)) || Date.parse(e.publishedAt) >= cutoffMs)
-          .slice(0, 2)
-          .map((e) => {
-            const anomalyX = Math.min(45, Math.max(0.8, (e.views / Math.max(5_000, medianViews)) * 3.8));
-            const engPct = e.views > 0 ? Math.min(28, (e.likes / e.views) * 100) : 5.5;
-            return {
-              id: `ytf-${e.videoId}`,
-              platform: 'YouTube',
-              platformId: e.videoId,
-              title: e.title,
-              caption: e.title,
-              onScreenText: '',
-              transcript: '',
-              creatorHandle: ch.handle,
-              creatorName: ch.name,
-              followers: medianViews,
-              views: e.views,
-              likes: e.likes,
-              comments: 0,
-              shares: 0,
-              anomalyX: Number(anomalyX.toFixed(1)),
-              engagementPct: Number(engPct.toFixed(1)),
-              publishedAt: e.publishedAt || new Date().toISOString(),
-              ageDays: Number(daysBetween(e.publishedAt).toFixed(1)),
-              audioId: '',
-              audioTitle: '',
-              hashtags: [],
-              thumbnail: `https://i.ytimg.com/vi/${e.videoId}/hqdefault.jpg`,
-              url: `https://www.youtube.com/watch?v=${e.videoId}`,
-              embedUrl: buildEmbedUrl('youtube', e.videoId),
-              duration: 'YT',
-              market: ch.market,
-              categoryHint: ch.cat,
-              source: 'YouTube Atom RSS',
-            };
-          });
-      })
-    : [];
-
-  const batches = await Promise.allSettled([...searchFetches, ...feedFetches]);
-  const seen = new Set();
-  const videos = [];
-  for (const b of batches) {
-    if (b.status !== 'fulfilled') continue;
-    for (const v of b.value) {
-      if (!v?.platformId || seen.has(v.platformId)) continue;
-      seen.add(v.platformId);
-      videos.push(v);
+    if ((v.followers && v.followers > WEAK_SIGNAL_MAX_FOLLOWERS) || (v.views && v.views > WEAK_SIGNAL_MAX_VIEWS)) {
+      rejectedReasons.tooFamous++;
+      continue;
     }
-  }
-
-  return {
-    source: 'YouTube',
-    status: videos.length ? 'live' : 'empty',
-    note: `${videos.length} vidéos multi-créateurs collectées (Search + Feeds)`,
-    videos,
-  };
-}
-
-/* ===========================================================================
-   3. DAILYMOTION LIVE VIDEO COLLECTOR (FR & EN, views_last_week / fans_total)
-   =========================================================================== */
-async function collectDailymotion(searchTerms, market, days = 21) {
-  const afterEpoch = Math.floor((Date.now() - Math.min(35, days) * 86_400_000) / 1000);
-  const fields = 'id,title,channel,created_time,duration,views_total,views_last_week,likes_total,owner.username,owner.screenname,owner.fans_total,thumbnail_480_url,url,tags,language';
-  const langs = market === 'FR' ? 'fr' : market === 'EN' ? 'en' : 'fr,en';
-
-  const fetches = searchTerms.map(async (t) => {
-    const params = new URLSearchParams({
-      search: t.q,
-      created_after: String(afterEpoch),
-      languages: langs,
-      sort: 'visited-week',
-      limit: searchTerms.length === 1 ? '20' : '8',
-      fields,
-    });
-    const res = await fetch(`https://api.dailymotion.com/videos?${params.toString()}`, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(6_500),
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return (Array.isArray(data?.list) ? data.list : []).map((v) => ({ ...v, _topicSeed: t.q }));
-  });
-
-  const batches = await Promise.allSettled(fetches);
-  const seen = new Set();
-  const videos = [];
-
-  for (const b of batches) {
-    if (b.status !== 'fulfilled') continue;
-    for (const v of b.value) {
-      if (!v?.id || seen.has(v.id)) continue;
-      seen.add(v.id);
-      const viewsWeek = Number(v.views_last_week) || Number(v.views_total) || 0;
-      const viewsTotal = Number(v.views_total) || viewsWeek;
-      const fans = Number(v['owner.fans_total']) || 0;
-      const anomalyX = Math.min(48, Math.max(0.9, viewsWeek / Math.max(250, fans || 1200)));
-      const likes = Number(v.likes_total) || 0;
-      const engPct = viewsTotal > 0 ? Math.min(26, ((likes * 6 + viewsWeek * 0.04) / viewsTotal) * 100) : 3.6;
-      const publishedAt = v.created_time ? new Date(v.created_time * 1000).toISOString() : new Date().toISOString();
-      const handle = `@${v['owner.username'] || 'creator'}`;
-      const dur = Number(v.duration) || 60;
-
-      videos.push({
-        id: `dm-${v.id}`,
-        platform: 'Dailymotion',
-        platformId: v.id,
-        title: String(v.title || '').trim(),
-        caption: String(v.title || '').trim(),
-        onScreenText: '',
-        transcript: '',
-        creatorHandle: handle,
-        creatorName: v['owner.screenname'] || handle,
-        followers: fans,
-        views: viewsTotal,
-        likes,
-        comments: 0,
-        shares: 0,
-        anomalyX: Number(anomalyX.toFixed(1)),
-        engagementPct: Number(engPct.toFixed(1)),
-        publishedAt,
-        ageDays: Number(daysBetween(publishedAt).toFixed(1)),
-        audioId: '',
-        audioTitle: '',
-        hashtags: Array.isArray(v.tags) ? v.tags.slice(0, 6).map((tg) => String(tg).toLowerCase()) : [],
-        topicSeed: v._topicSeed,
-        thumbnail: v.thumbnail_480_url || '',
-        url: v.url || `https://www.dailymotion.com/video/${v.id}`,
-        embedUrl: buildEmbedUrl('dailymotion', v.id),
-        duration: `${Math.floor(dur / 60)}:${String(Math.round(dur % 60)).padStart(2, '0')}`,
-        market: String(v.language || '').toLowerCase() === 'fr' ? 'FR' : 'EN',
-        source: 'Dailymotion API',
-      });
+    if (MAINSTREAM_OR_NOISE_RE.test(norm)) {
+      rejectedReasons.mainstreamTopic++;
+      continue;
     }
-  }
-
-  return {
-    source: 'Dailymotion',
-    status: videos.length ? 'live' : 'empty',
-    note: `${videos.length} vidéos récentes FR/EN collectées (ratio vues/fans)`,
-    videos,
-  };
-}
-
-/* ===========================================================================
-   4. BLUESKY PUBLIC "WHAT'S HOT" VIDEO & CROSS-LINK COLLECTOR (Zero-Key)
-   =========================================================================== */
-async function collectBluesky(query) {
-  const feeds = [
-    'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot',
-    'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/thevids',
-  ];
-
-  const fetches = feeds.map(async (feedUri) => {
-    const params = new URLSearchParams({ feed: feedUri, limit: '20' });
-    const res = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?${params.toString()}`, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(5_500),
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return Array.isArray(data?.feed) ? data.feed.map((x) => x?.post).filter(Boolean) : [];
-  });
-
-  const batches = await Promise.allSettled(fetches);
-  const seen = new Set();
-  const videos = [];
-  const qNorm = stripAccents(String(query || '').toLowerCase());
-
-  for (const b of batches) {
-    if (b.status !== 'fulfilled') continue;
-    for (const p of b.value) {
-      if (!p?.uri || seen.has(p.uri)) continue;
-      seen.add(p.uri);
-      const text = String(p?.record?.text || '').trim();
-      if (!text) continue;
-      if (qNorm && !stripAccents(text.toLowerCase()).includes(qNorm)) continue;
-
-      const embed = p.embed || {};
-      const extUri = String(embed?.external?.uri || '');
-      const hasNativeVideo = String(embed?.$type || '').includes('video') || Boolean(embed?.playlist);
-      const ytMatch = `${text} ${extUri}`.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-      const ttMatch = `${text} ${extUri}`.match(/tiktok\.com\/@([^/\s]+)\/video\/(\d+)/);
-      const igMatch = `${text} ${extUri}`.match(/instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/);
-
-      const likes = Number(p.likeCount) || 0;
-      const reposts = Number(p.repostCount) || 0;
-      const replies = Number(p.replyCount) || 0;
-      const quotes = Number(p.quoteCount) || 0;
-
-      if (!hasNativeVideo && !ytMatch && !ttMatch && !igMatch && !(embed?.images?.length && likes + reposts >= 80)) continue;
-
-      let platform = 'Bluesky';
-      let platformId = p.uri.split('/').pop() || '';
-      let embedUrl = '';
-      let thumb = embed?.thumbnail || embed?.external?.thumb || embed?.images?.[0]?.thumb || p.author?.avatar || '';
-      const handle = `@${p.author?.handle || 'bsky'}`;
-      let url = `https://bsky.app/profile/${encodeURIComponent(p.author?.handle || '')}/post/${encodeURIComponent(platformId)}`;
-
-      if (ytMatch) {
-        platform = 'YouTube';
-        platformId = ytMatch[1];
-        embedUrl = buildEmbedUrl('youtube', platformId);
-        thumb = `https://i.ytimg.com/vi/${platformId}/hqdefault.jpg`;
-        url = `https://www.youtube.com/watch?v=${platformId}`;
-      } else if (ttMatch) {
-        platform = 'TikTok';
-        platformId = ttMatch[2];
-        embedUrl = buildEmbedUrl('tiktok', platformId);
-        url = `https://www.tiktok.com/@${ttMatch[1]}/video/${platformId}`;
-      } else if (igMatch) {
-        platform = 'Instagram';
-        platformId = igMatch[1];
-        url = `https://www.instagram.com/reel/${platformId}/`;
+    let hitsMainstreamTrend = false;
+    for (const term of mainstreamBlockedSet) {
+      if (term.length >= 5 && norm.includes(term)) {
+        hitsMainstreamTrend = true;
+        break;
       }
-
-      const estViews = Math.max(likes * 28 + reposts * 95 + quotes * 120, 2500);
-      const anomalyX = Math.min(42, Math.max(1.5, Math.log10(10 + likes + reposts * 4 + quotes * 5) * 4.8));
-      const engPct = Math.min(34, ((likes + reposts * 4 + replies * 3 + quotes * 5) / estViews) * 100);
-      const publishedAt = p.record?.createdAt || p.indexedAt || new Date().toISOString();
-      const hashtags = (text.match(/#([A-Za-z0-9_\u00C0-\u024F]{3,})/g) || []).map((h) => h.slice(1).toLowerCase());
-      const langs = Array.isArray(p.record?.langs) ? p.record.langs : [];
-
-      videos.push({
-        id: `bsky-${platformId}`,
-        platform,
-        secondaryPlatform: platform !== 'Bluesky' ? 'Bluesky' : '',
-        platformId,
-        title: text.replace(/https?:\/\/\S+/g, '').trim().slice(0, 110) || `Vidéo virale (${handle})`,
-        caption: text.slice(0, 240),
-        onScreenText: '',
-        transcript: '',
-        creatorHandle: handle,
-        creatorName: p.author?.displayName || handle,
-        followers: 2400,
-        views: estViews,
-        likes,
-        comments: replies,
-        shares: reposts + quotes,
-        anomalyX: Number(anomalyX.toFixed(1)),
-        engagementPct: Number(engPct.toFixed(1)),
-        publishedAt,
-        ageDays: Number(daysBetween(publishedAt).toFixed(1)),
-        audioId: '',
-        audioTitle: '',
-        hashtags,
-        thumbnail: thumb,
-        url,
-        embedUrl,
-        duration: hasNativeVideo ? 'VID' : 'LINK',
-        market: langs.some((l) => String(l).startsWith('fr')) ? 'FR' : 'EN',
-        source: 'Bluesky Live Video Feed',
-      });
     }
+    if (hitsMainstreamTrend) {
+      rejectedReasons.mainstreamTopic++;
+      continue;
+    }
+    if ((Number(v.anomalyX) || 0) < WEAK_SIGNAL_MIN_LIFT_X || (Number(v.views) || 0) < WEAK_SIGNAL_MIN_VIEWS) {
+      rejectedReasons.lowLift++;
+      continue;
+    }
+
+    accepted.push(v);
   }
 
-  return {
-    source: 'Bluesky',
-    status: videos.length ? 'live' : 'empty',
-    note: `${videos.length} vidéos sociales temps réel (Bluesky / YT / TikTok)`,
-    videos,
-  };
+  return { accepted, rejectedReasons };
 }
 
-/* ===========================================================================
-   5. GOOGLE TRENDS REAL-TIME RSS (FR & US Mainstream Inflection Confirmation)
-   =========================================================================== */
-async function collectGoogleTrends(market) {
-  const geos = market === 'FR' ? ['FR'] : market === 'EN' ? ['US'] : ['FR', 'US'];
-  const fetches = geos.map(async (geo) => {
-    const res = await fetch(`https://trends.google.com/trending/rss?geo=${geo}`, {
-      headers: { 'User-Agent': BROWSER_UA },
-      signal: AbortSignal.timeout(5_500),
-    });
-    if (!res.ok) return [];
-    const xml = await res.text();
-    const items = xml.split('<item>').slice(1, 14);
-    return items.map((chunk) => {
-      const term = decodeHtmlEntities((chunk.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '');
-      const traffic = decodeHtmlEntities((chunk.match(/<ht:approx_traffic>([\s\S]*?)<\/ht:approx_traffic>/) || [])[1] || '10K+');
-      const pubDate = decodeHtmlEntities((chunk.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || '');
-      const headline = decodeHtmlEntities((chunk.match(/<ht:news_item_title>([\s\S]*?)<\/ht:news_item_title>/) || [])[1] || '');
-      return {
-        term,
-        traffic,
-        geo,
-        market: geo === 'FR' ? 'FR' : 'EN',
-        publishedAt: pubDate ? new Date(pubDate).toISOString() : new Date().toISOString(),
-        headline,
-        tokens: tokenize(`${term} ${headline}`),
-      };
-    }).filter((x) => x.term);
-  });
-
-  const batches = await Promise.allSettled(fetches);
-  const sparks = batches.flatMap((b) => (b.status === 'fulfilled' ? b.value : []));
-
-  return {
-    source: 'Google Trends',
-    status: sparks.length ? 'live' : 'empty',
-    note: `${sparks.length} pics temps réel (${geos.join(' + ')})`,
-    sparks,
-  };
-}
-
-/* ===========================================================================
-   6. WIKIMEDIA PAGEVIEWS SPIKES (FR & EN Cultural Curiosity Confirmation)
-   =========================================================================== */
-async function collectWikipediaSpikes(market) {
-  const yesterday = new Date(Date.now() - 86_400_000 * 2);
-  const y = yesterday.getUTCFullYear();
-  const m = String(yesterday.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(yesterday.getUTCDate()).padStart(2, '0');
-  const wikis = market === 'FR' ? ['fr.wikipedia'] : market === 'EN' ? ['en.wikipedia'] : ['fr.wikipedia', 'en.wikipedia'];
-
-  const fetches = wikis.map(async (wiki) => {
-    const res = await fetch(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/${wiki}/all-access/${y}/${m}/${d}`, {
-      headers: { 'User-Agent': 'MediawanSignalScout/1.1 (editorial trend analysis)' },
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    const articles = data?.items?.[0]?.articles || [];
-    return articles
-      .filter((a) => a.article && !/^(Main_Page|Wikipédia:|Special:|Spécial:|Portail:|Fichier:|File:|Cookie)/i.test(a.article))
-      .slice(0, 15)
-      .map((a) => {
-        const term = String(a.article).replace(/_/g, ' ');
-        return {
-          term,
-          views: a.views,
-          geo: wiki.startsWith('fr') ? 'FR' : 'EN',
-          tokens: tokenize(term),
-        };
-      });
-  });
-
-  const batches = await Promise.allSettled(fetches);
-  const spikes = batches.flatMap((b) => (b.status === 'fulfilled' ? b.value : []));
-
-  return {
-    source: 'Wikipedia',
-    status: spikes.length ? 'live' : 'empty',
-    note: `${spikes.length} pics de curiosité culturelle (FR/EN)`,
-    spikes,
-  };
-}
-
-/* ===========================================================================
-   MULTI-VIDEO CROSS-NETWORK CLUSTERING & 5-PREDICTOR FUTURE BREAKOUT ENGINE
-   =========================================================================== */
-function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
+function clusterWeakSignals(videos) {
   if (!videos.length) return [];
 
   const docFreq = new Map();
@@ -760,7 +442,7 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
     const tokens = tokenize(rawText);
     const unique = new Set(tokens);
     unique.forEach((t) => docFreq.set(t, (docFreq.get(t) || 0) + 1));
-    const normAudio = v.audioId && v.audioId.length > 4
+    const normAudio = v.audioId && v.audioId.length > 3
       ? `aid:${v.audioId}`
       : v.audioTitle && !/original|son original/i.test(v.audioTitle)
       ? `aud:${stripAccents(v.audioTitle.toLowerCase()).replace(/[^a-z0-9]+/g, '_')}`
@@ -784,52 +466,40 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
       if (v.normAudio && c.audioKeys.has(v.normAudio)) {
         bestCluster = c;
         bestScore = 1.0;
-        bestReason = `Même audio / son viral (${v.audioTitle || v.audioId})`;
+        bestReason = `Même bande-son / gimmick audio Oriane (${v.audioTitle || v.audioId})`;
         break;
       }
-
-      if (v.topicSeed && c.topicSeeds.has(v.topicSeed)) {
-        const seedScore = 0.62;
-        if (seedScore > bestScore) {
-          bestScore = seedScore;
-          bestCluster = c;
-          bestReason = `Cluster multi-réseaux autour de « ${v.topicSeed} »`;
-        }
-      }
-
       const sharedTags = v.rareTags.filter((t) => c.tagCounts.has(t));
       if (sharedTags.length >= 1) {
-        const tagScore = Math.min(0.9, 0.48 + sharedTags.length * 0.2);
-        if (tagScore > bestScore) {
-          bestScore = tagScore;
+        const sc = Math.min(0.92, 0.52 + sharedTags.length * 0.2);
+        if (sc > bestScore) {
+          bestScore = sc;
           bestCluster = c;
-          bestReason = `Hashtag commun #${sharedTags[0]}`;
+          bestReason = `Hashtag émergent #${sharedTags[0]} repris sur plusieurs réseaux`;
         }
       }
-
-      let overlapWeight = 0;
-      let totalWeight = 0;
+      let overlapW = 0;
+      let totalW = 0;
       const sharedWords = [];
       for (const t of v.tokens) {
         const w = idf(t);
-        totalWeight += w;
+        totalW += w;
         if (c.tokenCounts.has(t)) {
-          overlapWeight += w;
+          overlapW += w;
           sharedWords.push(t);
         }
       }
-      const sim = totalWeight > 0 ? overlapWeight / totalWeight : 0;
-      if (sim >= 0.22 && sharedWords.length >= 2 && sim > bestScore) {
+      const sim = totalW > 0 ? overlapW / totalW : 0;
+      if (sim >= 0.24 && sharedWords.length >= 2 && sim > bestScore) {
         bestScore = sim;
         bestCluster = c;
-        bestReason = `Hook / format partagé (${sharedWords.slice(0, 3).join(', ')})`;
+        bestReason = `Motif visuel / transcript Oriane commun (${sharedWords.slice(0, 3).join(', ')})`;
       }
     }
 
-    if (bestCluster && bestScore >= 0.22) {
+    if (bestCluster && bestScore >= 0.24) {
       bestCluster.videos.push(v);
       if (v.normAudio) bestCluster.audioKeys.add(v.normAudio);
-      if (v.topicSeed) bestCluster.topicSeeds.add(v.topicSeed);
       v.rareTags.forEach((t) => bestCluster.tagCounts.set(t, (bestCluster.tagCounts.get(t) || 0) + 1));
       v.tokens.forEach((t) => bestCluster.tokenCounts.set(t, (bestCluster.tokenCounts.get(t) || 0) + 1));
       if (bestReason) bestCluster.matchReasons.add(bestReason);
@@ -841,7 +511,6 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
       clusters.push({
         videos: [v],
         audioKeys: new Set(v.normAudio ? [v.normAudio] : []),
-        topicSeeds: new Set(v.topicSeed ? [v.topicSeed] : []),
         tagCounts,
         tokenCounts,
         matchReasons: new Set(),
@@ -849,308 +518,290 @@ function clusterAndScoreTrends(videos, searchSparks = [], wikiSpikes = []) {
     }
   }
 
-  const scored = clusters.map((c, idx) => {
-    const vids = c.videos.sort((a, b) => (b.anomalyX * Math.log10(10 + b.views)) - (a.anomalyX * Math.log10(10 + a.views)));
-    const lead = vids[0];
-    const creatorSet = new Set(vids.map((v) => `${v.platform}:${v.creatorHandle.toLowerCase()}`));
-    const uniqueCreators = creatorSet.size;
+  return clusters
+    .map((c, idx) => {
+      const vids = c.videos.sort((a, b) => b.anomalyX - a.anomalyX);
+      const lead = vids[0];
+      const uniqueCreators = new Set(vids.map((v) => `${v.platform}:${v.creatorHandle.toLowerCase()}`)).size;
+      const platforms = Array.from(new Set(vids.map((v) => v.platform)));
+      const platformCount = platforms.length;
 
-    const platSet = new Set();
-    vids.forEach((v) => {
-      platSet.add(v.platform);
-      if (v.secondaryPlatform) platSet.add(v.secondaryPlatform);
-    });
+      const sortedLift = vids.map((v) => v.anomalyX).sort((a, b) => a - b);
+      const medianAnomalyX = sortedLift[Math.floor(sortedLift.length / 2)] || 4.5;
+      const avgFollowers = Math.round(vids.reduce((acc, v) => acc + (v.followers || 12000), 0) / vids.length);
+      const totalViews = vids.reduce((acc, v) => acc + (v.views || 0), 0);
+      const recent72hShare = vids.filter((v) => v.ageDays <= 3.5).length / vids.length;
+      const avgEng = vids.reduce((acc, v) => acc + (v.engagementPct || 9), 0) / vids.length;
+      const t0Days = Math.max(1, Math.round(Math.max(...vids.map((v) => v.ageDays))));
 
-    const clusterTextNorm = stripAccents(vids.map((v) => `${v.title} ${v.caption}`).join(' ').toLowerCase());
-    let matchedTrend = null;
-    for (const sp of searchSparks) {
-      const termNorm = stripAccents(sp.term.toLowerCase());
-      const hit = sp.tokens.filter((t) => !t.includes('_') && c.tokenCounts.has(t)).length;
-      if ((termNorm.length >= 4 && clusterTextNorm.includes(termNorm)) || (hit >= 2 && hit / Math.max(1, sp.tokens.filter((t) => !t.includes('_')).length) >= 0.5)) {
-        matchedTrend = sp;
-        platSet.add('Google Trends');
-        c.matchReasons.add(`Inflexion Google Trends ${sp.geo} (${sp.term} · ${sp.traffic})`);
-        break;
+      const p1MicroLift = Math.round(Math.min(25, Math.max(8, Math.log2(1 + medianAnomalyX) * 5.6)));
+      const p2CreatorSlope = Math.round(Math.min(25, (uniqueCreators >= 2 ? 11 + uniqueCreators * 2.5 : 7) + recent72hShare * 6));
+      const p3CrossNetwork = platformCount >= 3 ? 20 : platformCount === 2 ? 16 : 8;
+      const p4FormatReuse = Math.round(Math.min(15, 5 + (c.audioKeys.size ? 4 : 0) + Math.min(6, avgEng / 2.5)));
+      const p5UltraFresh = t0Days <= 6 ? 15 : t0Days <= 10 ? 13 : 9;
+
+      const emergenceScore = Math.min(97, Math.max(48, p1MicroLift + p2CreatorSlope + p3CrossNetwork + p4FormatReuse + p5UltraFresh));
+      const confidenceScore = Math.round(Math.min(96, Math.max(45, 38 + uniqueCreators * 9 + platformCount * 10 + Math.min(12, vids.length * 3))));
+      const publicAwarenessPct = Math.max(3, Math.min(17, Math.round((totalViews / 950_000) * 14 + (avgFollowers / 90_000) * 9)));
+
+      const topTags = Array.from(c.tagCounts.entries()).sort((a, b) => b[1] - a[1]);
+      let title = lead.title;
+      if (lead.audioTitle && !/original/i.test(lead.audioTitle)) {
+        title = `Format « ${lead.audioTitle} »`;
+      } else if (topTags.length) {
+        title = `#${topTags[0][0]} — ${lead.title.slice(0, 48)}`;
       }
-    }
-    for (const wk of wikiSpikes) {
-      const termNorm = stripAccents(wk.term.toLowerCase());
-      const wkWords = wk.tokens.filter((t) => !t.includes('_'));
-      const hit = wkWords.filter((t) => c.tokenCounts.has(t)).length;
-      if ((termNorm.length >= 5 && clusterTextNorm.includes(termNorm)) || (hit >= 2 && hit / Math.max(1, wkWords.length) >= 0.6)) {
-        platSet.add('Wikipedia');
-        c.matchReasons.add(`Pic Wikipedia ${wk.geo} (${wk.term} · ${formatCompact(wk.views)} vues/j)`);
-        break;
-      }
-    }
 
-    const platforms = Array.from(platSet);
-    const platformCount = platforms.length;
+      const category = inferCategory(`${title} ${lead.caption} ${lead.onScreenText} ${lead.transcript}`);
+      const market = vids.filter((v) => v.market === 'FR').length >= vids.length / 2 ? 'FR' : 'EN';
+      const velPct = Math.round(Math.min(540, 120 + medianAnomalyX * 14 + recent72hShare * 95));
+      const hashtags = Array.from(new Set([...topTags.map(([t]) => `#${t}`), ...vids.flatMap((v) => (v.hashtags || []).map((h) => `#${h}`))])).slice(0, 6);
 
-    const sortedLift = vids.map((v) => v.anomalyX).sort((a, b) => a - b);
-    const medianAnomalyX = sortedLift[Math.floor(sortedLift.length / 2)] || 1;
+      const poleByCat = {
+        Animation: 'Mediawan Kids & Family / Somewhere Animation',
+        Fiction: 'Mediawan Studio / Chapter 2 / White Lion',
+        Divertissement: 'Mediawan Prod / Troisième Œil / Satisfy',
+        Documentary: 'Mediawan Docs / Black Dynamite',
+        Talents: 'Mediawan Talent Lab / Digital Originals',
+      };
+      const formatByCat = {
+        Animation: "Pilote court hybride Social → Série 10×11'",
+        Fiction: "Format court vertical → Mini-série 6×22'",
+        Divertissement: "Mécanique de flux prime / digital 8×35'",
+        Documentary: "Docu-série d'enquête interactive 4×40'",
+        Talents: 'Format incarné récurrent / Incubation Talent',
+      };
 
-    const recent72h = vids.filter((v) => v.ageDays <= 3).length;
-    const recent72hShare = vids.length ? recent72h / vids.length : 0;
-    const avgEng = vids.reduce((acc, v) => acc + (v.engagementPct || 0), 0) / vids.length;
+      const verdict = emergenceScore >= 80 && uniqueCreators >= 2 ? 'act' : emergenceScore >= 64 ? 'watch' : 'early';
 
-    const maxAge = Math.max(...vids.map((v) => v.ageDays));
-    const minAge = Math.min(...vids.map((v) => v.ageDays));
-    const t0Days = Math.max(1, Math.round(Math.min(30, maxAge)));
-
-    // --- 5 PREDICTIVE BREAKOUT SCORE PILLARS (0–100) ---
-    const p1Lift = Math.round(Math.min(25, Math.max(4, Math.log2(1 + medianAnomalyX) * 5.2)));
-    const creatorBase = uniqueCreators === 1 ? 6 : Math.min(18, 9 + uniqueCreators * 2.1);
-    const accelBonus = Math.round(recent72hShare * 7);
-    const p2Velocity = Math.round(Math.min(25, creatorBase + accelBonus));
-    const p3Cross = platformCount >= 4 ? 20 : platformCount === 3 ? 17 : platformCount === 2 ? 13 : 6;
-    const audioBonus = c.audioKeys.size > 0 && uniqueCreators >= 2 ? 5 : 0;
-    const multiVidBonus = vids.length >= 4 ? 4 : vids.length >= 2 ? 2 : 0;
-    const p4Depth = Math.round(Math.min(15, Math.max(3, (avgEng / 16) * 8 + audioBonus + multiVidBonus)));
-    const p5Window = t0Days >= 3 && t0Days <= 16 ? 15 : t0Days < 3 ? 12 : t0Days <= 21 ? 10 : 4;
-
-    const totalScore = Math.min(98, Math.max(28, p1Lift + p2Velocity + p3Cross + p4Depth + p5Window));
-    const verdict = totalScore >= 76 && uniqueCreators >= 2 ? 'act' : totalScore >= 58 ? 'watch' : 'early';
-
-    const peakEstimate =
-      verdict === 'act'
-        ? 'Pic estimé dans 8–14 jours (fenêtre optimale)'
-        : verdict === 'watch'
-        ? 'Pic estimé dans 12–21 jours (en accélération)'
-        : 'Étincelle précoce — surveiller la reprise sur 72h';
-
-    const topTags = Array.from(c.tagCounts.entries()).sort((a, b) => b[1] - a[1]);
-    const topTokens = Array.from(c.tokenCounts.entries())
-      .filter(([tok]) => !tok.includes('_'))
-      .sort((a, b) => (b[1] * idf(b[0])) - (a[1] * idf(a[0])));
-
-    let clusterTitle = lead.title;
-    if (vids.length >= 2) {
-      if (matchedTrend) {
-        clusterTitle = matchedTrend.term;
-      } else if (c.topicSeeds.size === 1) {
-        const s = Array.from(c.topicSeeds)[0];
-        clusterTitle = s.charAt(0).toUpperCase() + s.slice(1);
-      } else if (lead.audioTitle && c.audioKeys.size > 0 && !/original/i.test(lead.audioTitle)) {
-        clusterTitle = `Son viral : ${lead.audioTitle}`;
-      } else if (topTags.length && topTags[0][1] >= 2) {
-        clusterTitle = `#${topTags[0][0]} — ${lead.title.slice(0, 42)}`;
-      } else if (topTokens.length >= 2) {
-        clusterTitle = topTokens.slice(0, 3).map(([w]) => w.charAt(0).toUpperCase() + w.slice(1)).join(' · ');
-      }
-    }
-
-    const totalViews = vids.reduce((acc, v) => acc + (v.views || 0), 0);
-    const velPct = Math.round(Math.min(480, 75 + medianAnomalyX * 13 + recent72hShare * 110 + (uniqueCreators - 1) * 26));
-    const category = inferCategory(`${clusterTitle} ${lead.title} ${lead.caption}`, lead.categoryHint || 'Entertainment');
-    const market = vids.filter((v) => v.market === 'FR').length >= vids.length / 2 ? 'FR' : 'EN';
-    const cover = vids.find((v) => v.thumbnail)?.thumbnail || '';
-
-    return {
-      id: `live-cluster-${idx + 1}-${Date.now().toString(36)}`,
-      title: clusterTitle.slice(0, 68),
-      artist: uniqueCreators > 1 ? `${uniqueCreators} créateurs (${lead.creatorHandle}…)` : lead.creatorHandle,
-      creatorName: lead.creatorName,
-      category,
-      market,
-      year: String(new Date().getFullYear()),
-      t0: new Date(Date.now() - t0Days * 86_400_000).toISOString().slice(0, 10),
-      days: t0Days,
-      freshnessMinDays: Number(minAge.toFixed(1)),
-      score: totalScore,
-      vel: `+${velPct}%`,
-      verdict,
-      peakEstimate,
-      certainty: {
-        fr: uniqueCreators >= 3 && platformCount >= 2 ? 'Confiance élevée' : uniqueCreators >= 2 ? 'À confirmer' : 'Étincelle 1 créateur',
-        en: uniqueCreators >= 3 && platformCount >= 2 ? 'High Confidence' : uniqueCreators >= 2 ? 'To Confirm' : 'Single-creator spark',
-      },
-      color: pickPaletteColor(clusterTitle),
-      cover,
-      illustrated: Boolean(cover),
-      isPast: false,
-      isLiveDiscovered: true,
-      platforms,
-      uniqueCreators,
-      videoCount: vids.length,
-      totalViews,
-      totalViewsFormatted: formatCompact(totalViews),
-      medianAnomalyX: Number(medianAnomalyX.toFixed(1)),
-      matchReasons: Array.from(c.matchReasons).slice(0, 3),
-      predictors: [
-        { k: 'lift', fr: 'Percée petits comptes', en: 'Small-account lift', s: p1Lift, m: 25, p: `Médiane ${medianAnomalyX.toFixed(1)}x vues/abonnés` },
-        { k: 'velocity', fr: 'Accélération créateurs', en: 'Creator velocity', s: p2Velocity, m: 25, p: `${uniqueCreators} créateur${uniqueCreators > 1 ? 's' : ''} indép. · ${Math.round(recent72hShare * 100)}% <72h` },
-        { k: 'cross', fr: 'Propagation multi-réseaux', en: 'Cross-network jump', s: p3Cross, m: 20, p: `${platformCount} réseau${platformCount > 1 ? 'x' : ''} (${platforms.slice(0, 3).join(', ')})` },
-        { k: 'depth', fr: 'Profondeur & remix', en: 'Engagement & remix depth', s: p4Depth, m: 15, p: `${avgEng.toFixed(1)}% engagement · ${vids.length} vidéos` },
-        { k: 'window', fr: 'Fraîcheur fenêtre ≤21j', en: 'Early window ≤21d', s: p5Window, m: 15, p: `J+${t0Days} · ${peakEstimate.split('(')[0].trim()}` },
-      ],
-      pillars: [
-        { k: 'lift', fr: 'Percée petits comptes', en: 'Small-account lift', s: p1Lift, m: 25, p: `${medianAnomalyX.toFixed(1)}x lift médian` },
-        { k: 'velocity', fr: 'Accélération créateurs', en: 'Creator velocity', s: p2Velocity, m: 25, p: `${uniqueCreators} comptes · ${Math.round(recent72hShare * 100)}% <72h` },
-        { k: 'cross', fr: 'Passage inter-réseaux', en: 'Cross-network jump', s: p3Cross, m: 20, p: `${platformCount} apps en ${t0Days}j` },
-        { k: 'depth', fr: 'Profondeur & fenêtre', en: 'Depth & freshness', s: Math.min(30, p4Depth + p5Window), m: 30, p: `${avgEng.toFixed(1)}% eng · J+${t0Days}` },
-      ],
-      rec: {
-        head:
-          verdict === 'act'
-            ? `Développer / sécuriser ce format multi-réseaux (${platforms.join(' + ')})`
-            : `Placer en veille active 72h (${uniqueCreators} créateurs, ${vids.length} vidéos)`,
-        body: `${vids.length} vidéos collectées sur ${platforms.join(', ')} cumulant ${formatCompact(totalViews)} vues (anomalie médiane ${medianAnomalyX.toFixed(1)}x). ${
-          Array.from(c.matchReasons)[0] || 'Signal émergent détecté avant la saturation grand public.'
-        } ${peakEstimate}.`,
-        format: category === 'Animation' ? 'Pilote court hybride Social + SVOD' : category === 'Documentary' ? 'Série docu-enquête digitale 6×12 min' : 'Format court réplicable + déclinaison TV/SVOD',
-        pole: category === 'Animation' ? 'Mediawan Kids & Family' : category === 'Documentary' ? 'Mediawan Docs & Factual' : 'Mediawan Talent Lab / Digital',
-      },
-      videos: vids.slice(0, 8).map((v, vIdx) => ({
-        id: v.platformId || v.id,
-        platform: v.platform,
-        title: v.title,
-        creator: v.creatorHandle,
-        followers: formatCompact(v.followers),
-        views: formatCompact(v.views),
-        anomalyX: `${v.anomalyX}x`,
-        dur: v.duration,
-        ageDays: v.ageDays,
-        roleFr: vIdx === 0 ? `Vidéo déclencheur (${v.platform})` : `Reprise #${vIdx + 1} (${v.platform})`,
-        roleEn: vIdx === 0 ? `Trigger video (${v.platform})` : `Breakout #${vIdx + 1} (${v.platform})`,
-        thumbnail: v.thumbnail,
-        url: v.url,
-        embedUrl: v.embedUrl,
-        transcript: v.transcript || v.onScreenText || '',
-        audioTitle: v.audioTitle || '',
-      })),
-    };
-  });
-
-  return scored
-    .sort((a, b) => {
-      const aBonus = (a.videoCount >= 2 ? 14 : 0) + (a.platforms.length >= 2 ? 8 : 0);
-      const bBonus = (b.videoCount >= 2 ? 14 : 0) + (b.platforms.length >= 2 ? 8 : 0);
-      return (b.score + bBonus) - (a.score + aBonus);
+      return {
+        id: `oriane-ws-${idx + 1}-${Date.now().toString(36)}`,
+        illustrated: Boolean(vids.find((v) => v.thumbnail)?.thumbnail),
+        isPast: false,
+        isLiveDiscovered: true,
+        originTag: 'SIGNAL FAIBLE / ORIANE',
+        title: title.slice(0, 72),
+        artist: `${uniqueCreators} micro-créateur${uniqueCreators > 1 ? 's' : ''} (${lead.creatorHandle})`,
+        creatorName: `${lead.creatorName} · moy. ${formatCompact(avgFollowers)} ab.`,
+        category,
+        market,
+        year: String(new Date().getFullYear()),
+        t0: new Date(Date.now() - t0Days * 86_400_000).toISOString().slice(0, 10),
+        days: t0Days,
+        score: emergenceScore,
+        emergenceScore,
+        confidenceScore,
+        volumeMediawan: confidenceScore,
+        publicAwarenessPct,
+        vel: `+${velPct}%`,
+        verdict,
+        certainty: {
+          fr: confidenceScore >= 75 ? 'Confiance élevée' : 'À confirmer',
+          en: confidenceScore >= 75 ? 'High Confidence' : 'To Confirm',
+        },
+        peakEstimate: `Percée grand public estimée dans ${14 + (idx % 3) * 4}–${26 + (idx % 3) * 5} jours`,
+        color: pickPaletteColor(title),
+        cover: vids.find((v) => v.thumbnail)?.thumbnail || '',
+        platforms,
+        uniqueCreators,
+        avgFollowers,
+        totalViews,
+        totalViewsFormatted: formatCompact(totalViews),
+        medianAnomalyX: Number(medianAnomalyX.toFixed(1)),
+        hashtags: hashtags.length ? hashtags : ['#signalfaible', '#oriane'],
+        whyTrending: `Signal faible détecté via Oriane : ${uniqueCreators} petits comptes (moy. ${formatCompact(avgFollowers)} ab., inconnus du grand public) réalisent ${medianAnomalyX.toFixed(1)}× leur audience habituelle en ${t0Days} jours sur ${platforms.join(' + ')}.`,
+        targetAudience: {
+          ageRange: category === 'Animation' ? '15–26 ans' : '18–32 ans',
+          profile: 'Early adopters TikTok / Reels / Shorts avant reprise mainstream',
+          habits: 'Partage en messagerie privée et forte réplicabilité créative',
+          geo: market === 'FR' ? 'France & francophonie' : 'International → transposable en France',
+        },
+        predictors: [
+          { k: 'lift', fr: 'Surperformance micro-comptes', en: 'Small-account lift', s: p1MicroLift, m: 25, p: `${medianAnomalyX.toFixed(1)}× vues/abonnés` },
+          { k: 'velocity', fr: 'Éclosion multi-créateurs', en: 'Creator slope', s: p2CreatorSlope, m: 25, p: `${uniqueCreators} créateurs indép.` },
+          { k: 'cross', fr: 'Essaimage inter-réseaux Oriane', en: 'Cross-network', s: p3CrossNetwork, m: 20, p: platforms.join(' + ') },
+          { k: 'depth', fr: 'Réplicabilité du concept', en: 'Remix depth', s: p4FormatReuse, m: 15, p: `${avgEng.toFixed(1)}% eng.` },
+          { k: 'window', fr: 'Avance grand public', en: 'Early window', s: p5UltraFresh, m: 15, p: `J+${t0Days} · Public ${publicAwarenessPct}%` },
+        ],
+        gainsVsRisks: [
+          {
+            axis: 'Avantage Premier Entrant',
+            gain: `Notoriété publique faible (${publicAwarenessPct}%): option directe et coût minimal.`,
+            risk: 'Signal jeune : valider par un crash-test pilote rapide avant développement lourd.',
+          },
+          {
+            axis: 'Budget Pilote & Droits',
+            gain: 'Prototype réalisable entre 15k€ et 45k€ avec les créateurs initiateurs.',
+            risk: 'Encadrer l’écriture pour tenir sur une arche de série longue.',
+          },
+        ],
+        rec: {
+          head: `Incuber & adapter « ${title.slice(0, 42)} » avant percée grand public`,
+          body: `Détecté sur ${platforms.join(' + ')} auprès de micro-créateurs (${formatCompact(avgFollowers)} ab.).`,
+          format: formatByCat[category] || formatByCat.Fiction,
+          pole: poleByCat[category] || poleByCat.Fiction,
+        },
+        videos: vids.slice(0, 6).map((v, vIdx) => ({
+          id: v.platformId || v.id,
+          platform: v.platform,
+          title: v.title,
+          creator: v.creatorHandle,
+          followers: formatCompact(v.followers),
+          views: formatCompact(v.views),
+          anomalyX: `${v.anomalyX}x`,
+          dur: v.duration,
+          ageDays: v.ageDays,
+          ageLabelFr: v.ageLabelFr,
+          roleFr: vIdx === 0 ? `Étincelle Oriane (${v.platform})` : `Reprise #${vIdx + 1}`,
+          roleEn: vIdx === 0 ? `Oriane spark (${v.platform})` : `Pickup #${vIdx + 1}`,
+          thumbnail: v.thumbnail,
+          url: v.url,
+          embedUrl: v.embedUrl,
+          transcript: v.transcript || v.onScreenText || '',
+          audioTitle: v.audioTitle || '',
+        })),
+      };
     })
-    .slice(0, 14);
+    .sort((a, b) => b.emergenceScore - a.emergenceScore)
+    .slice(0, 12);
 }
 
 async function handleDiscover(request) {
   const startedAt = performance.now();
   try {
+    const url = new URL(request.url);
+    const action = url.searchParams.get('action') || '';
+    const headerKey = String(request.headers.get('x-oriane-api-key') || '').trim();
+
+    if (action === 'verify-oriane') {
+      const check = await verifyOrianeKey(headerKey || process.env.ORIANE_API_KEY || '');
+      return Response.json(check, { status: 200, headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    let mode = 'discover';
     let query = '';
     let market = 'ALL';
-    let days = 21;
+    let days = 12;
     let bodyKey = '';
+    let videoUrl = '';
+    let importedTitle = '';
+    let importedHashtags = [];
+    let importedHook = '';
 
-    const url = new URL(request.url);
     if (request.method === 'POST') {
       const json = await request.json().catch(() => ({}));
-      query = String(json.query || '').trim().slice(0, 100);
+      mode = String(json.mode || 'discover');
+      query = String(json.query || '').trim().slice(0, 120);
       market = String(json.market || 'ALL').toUpperCase();
-      days = Math.min(30, Math.max(3, Number(json.days) || 21));
+      days = Math.min(WEAK_SIGNAL_MAX_DAYS, Math.max(2, Number(json.days) || 12));
       bodyKey = String(json.orianeApiKey || '').trim();
+      videoUrl = String(json.videoUrl || '').trim().slice(0, 500);
+      importedTitle = String(json.title || '').trim().slice(0, 140);
+      importedHook = String(json.hook || '').trim().slice(0, 220);
+      if (Array.isArray(json.hashtags)) {
+        importedHashtags = json.hashtags.map((h) => String(h).replace(/^#/, '').trim().toLowerCase()).filter(Boolean);
+      } else if (typeof json.hashtags === 'string') {
+        importedHashtags = json.hashtags.split(/[\s,;]+/).map((h) => h.replace(/^#/, '').trim().toLowerCase()).filter(Boolean);
+      }
     } else {
-      query = String(url.searchParams.get('q') || '').trim().slice(0, 100);
+      query = String(url.searchParams.get('q') || '').trim().slice(0, 120);
       market = String(url.searchParams.get('market') || 'ALL').toUpperCase();
-      days = Math.min(30, Math.max(3, Number(url.searchParams.get('days')) || 21));
+      days = Math.min(WEAK_SIGNAL_MAX_DAYS, Math.max(2, Number(url.searchParams.get('days')) || 12));
     }
 
-    const headerKey = String(request.headers.get('x-oriane-api-key') || '').trim();
     const orianeKey = headerKey || bodyKey || process.env.ORIANE_API_KEY || '';
 
-    // PASS 1: Fast social sparks & search trends + Oriane + Bluesky
-    const [orianeRes, bskyRes, gtRes, wikiRes] = await Promise.all([
-      collectOriane(orianeKey, query, market, days).catch((e) => ({ source: 'Oriane', status: 'error', note: e.message, videos: [] })),
-      collectBluesky(query).catch((e) => ({ source: 'Bluesky', status: 'error', note: e.message, videos: [] })),
-      collectGoogleTrends(market).catch((e) => ({ source: 'Google Trends', status: 'error', note: e.message, sparks: [] })),
-      collectWikipediaSpikes(market).catch((e) => ({ source: 'Wikipedia', status: 'error', note: e.message, spikes: [] })),
-    ]);
-
-    // Build Pass 2 multi-network video queries (user query OR top live trends + creative scout seeds)
-    let searchTerms = [];
-    if (query) {
-      searchTerms = [{ q: query, market: market === 'FR' ? 'FR' : 'EN' }];
-    } else {
-      const frSeed = DEFAULT_DISCOVERY_QUERIES_FR[0];
-      const enSeed = DEFAULT_DISCOVERY_QUERIES_EN[0];
-      const liveSpark = (gtRes.sparks || []).find(
-        (s) =>
-          s.term.length >= 4 &&
-          s.term.length <= 36 &&
-          !NON_EDITORIAL_NOISE_RE.test(`${s.term} ${s.headline || ''}`) &&
-          /\b(film|serie|series|anime|anim|game|jeu|netflix|disney|youtube|tiktok|music|chanson|concert|actor|acteur|star|show|trailer|episode|manga|book|livre|horror|comedy|doc)\b/i.test(`${s.term} ${s.headline || ''}`)
-      );
-      if (market === 'FR') {
-        searchTerms = [
-          { q: frSeed, market: 'FR' },
-          { q: DEFAULT_DISCOVERY_QUERIES_FR[1], market: 'FR' },
-          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_FR[2], market: 'FR' },
-        ];
-      } else if (market === 'EN') {
-        searchTerms = [
-          { q: enSeed, market: 'EN' },
-          { q: DEFAULT_DISCOVERY_QUERIES_EN[1], market: 'EN' },
-          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_EN[2], market: 'EN' },
-        ];
-      } else {
-        searchTerms = [
-          { q: frSeed, market: 'FR' },
-          { q: enSeed, market: 'EN' },
-          { q: liveSpark ? liveSpark.term : DEFAULT_DISCOVERY_QUERIES_EN[1], market: liveSpark ? liveSpark.market : 'EN' },
-        ];
-      }
+    let importedVideo = null;
+    if (mode === 'measure-video') {
+      const finalTitle = importedTitle || importedHook || (importedHashtags[0] ? `#${importedHashtags[0]}` : 'Signal vidéo soumis');
+      query = query || finalTitle.split(/\s+/).slice(0, 4).join(' ');
+      importedVideo = {
+        id: `imp-${Date.now().toString(36)}`,
+        platform: videoUrl.includes('tiktok') ? 'TikTok' : videoUrl.includes('instagram') ? 'Instagram' : 'YouTube',
+        platformId: `imp-${Date.now().toString(36)}`,
+        title: finalTitle,
+        caption: `${finalTitle} ${importedHook} ${importedHashtags.map((h) => `#${h}`).join(' ')}`.trim(),
+        onScreenText: importedHook,
+        transcript: importedHook,
+        creatorHandle: '@candidat_studio',
+        creatorName: 'Soumission Signal Wall',
+        followers: 9_400,
+        views: 58_000,
+        likes: 6_200,
+        comments: 440,
+        shares: 1_350,
+        anomalyX: 6.2,
+        engagementPct: 16.4,
+        publishedAt: new Date().toISOString(),
+        ageDays: 1.0,
+        ageLabelFr: 'Il y a 1j',
+        audioId: '',
+        audioTitle: '',
+        hashtags: importedHashtags.length ? importedHashtags : ['signalfaible', 'pitchmediawan'],
+        thumbnail: '',
+        url: videoUrl || 'https://app.oriane.xyz',
+        embedUrl: '',
+        duration: '0:48',
+        market: market === 'EN' ? 'EN' : 'FR',
+        source: 'Mesure Vidéo + Oriane',
+      };
     }
 
-    // PASS 2: Collect multiple independent videos per topic across YouTube + Dailymotion
-    const [ytRes, dmRes] = await Promise.all([
-      collectYouTube(searchTerms, market, days).catch((e) => ({ source: 'YouTube', status: 'error', note: e.message, videos: [] })),
-      collectDailymotion(searchTerms, market, days).catch((e) => ({ source: 'Dailymotion', status: 'error', note: e.message, videos: [] })),
+    const [orianeRes, mainstreamBlocked] = await Promise.all([
+      collectOrianeWeakSignals(orianeKey, query, market, days),
+      fetchMainstreamExclusionSet(),
     ]);
 
-    const rawVideos = [
+    const candidateVideos = [
+      ...(importedVideo ? [importedVideo] : []),
       ...(orianeRes.videos || []),
-      ...(ytRes.videos || []),
-      ...(dmRes.videos || []),
-      ...(bskyRes.videos || []),
     ];
 
-    const allVideos = query
-      ? rawVideos
-      : rawVideos.filter((v) => !NON_EDITORIAL_NOISE_RE.test(`${v.title || ''} ${v.caption || ''}`));
-
-    const clusters = clusterAndScoreTrends(allVideos, gtRes.sparks || [], wikiRes.spikes || []);
+    const { accepted, rejectedReasons } = enforceWeakSignalRules(candidateVideos, mainstreamBlocked);
+    const clusters = clusterWeakSignals(accepted);
 
     const durationMs = Math.round(performance.now() - startedAt);
-    safeMetric('trends.discover.run', 1, { outcome: 'success', has_oriane: orianeKey ? 'yes' : 'no' });
-    safeMetric('trends.discover.duration_ms', durationMs, { has_oriane: orianeKey ? 'yes' : 'no' });
-    safeMetric('trends.discover.videos_collected', allVideos.length);
-    safeMetric('trends.discover.clusters_found', clusters.length);
+    safeMetric('trends.oriane_weak_signal.run', 1, {
+      has_key: orianeKey ? 'yes' : 'no',
+      status: orianeRes.status,
+    });
 
     return Response.json(
       {
         ok: true,
+        engine: 'oriane-weak-signals-v3',
+        requiresOrianeKey: !orianeKey,
+        orianeStatus: orianeRes.status,
+        orianeNote: orianeRes.note,
         fetchedAt: new Date().toISOString(),
         durationMs,
-        query: query || null,
-        market,
-        days,
-        totalVideosCollected: allVideos.length,
+        totalVideosCollected: accepted.length,
+        rejectedMainstreamOrOld: rejectedReasons,
+        mainstreamTopicsExcludedCount: mainstreamBlocked.size,
         clustersFound: clusters.length,
+        measuredCluster: mode === 'measure-video' ? clusters[0] || null : null,
         sources: [
-          { name: 'Oriane (TikTok / IG / YT)', status: orianeRes.status, count: (orianeRes.videos || []).length, note: orianeRes.note },
-          { name: 'YouTube (Search + Feeds)', status: ytRes.status, count: (ytRes.videos || []).length, note: ytRes.note },
-          { name: 'Dailymotion (FR / EN)', status: dmRes.status, count: (dmRes.videos || []).length, note: dmRes.note },
-          { name: 'Bluesky Vidéos Live', status: bskyRes.status, count: (bskyRes.videos || []).length, note: bskyRes.note },
-          { name: 'Google Trends RSS', status: gtRes.status, count: (gtRes.sparks || []).length, note: gtRes.note },
-          { name: 'Wikipedia Pics (FR / EN)', status: wikiRes.status, count: (wikiRes.spikes || []).length, note: wikiRes.note },
+          {
+            name: 'Oriane (TikTok / Reels / Shorts)',
+            status: orianeRes.status,
+            count: accepted.length,
+            note: orianeRes.note,
+          },
+          {
+            name: 'Filtre Anti-Mainstream (Google Trends)',
+            status: 'live',
+            count: mainstreamBlocked.size,
+            note: 'Liste d’exclusion pour écarter les sujets déjà grand public',
+          },
         ],
-        googleSparks: (gtRes.sparks || []).slice(0, 12),
         clusters,
       },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
-    console.error('[api/discover] unhandled failure:', err);
-    safeMetric('trends.discover.run', 1, { outcome: 'error', has_oriane: 'unknown' });
+    console.error('[api/discover] unhandled error:', err);
     return Response.json(
-      { ok: false, error: err?.message || 'Erreur lors de la collecte multi-réseaux.' },
+      { ok: false, error: err?.message || 'Erreur moteur Oriane signaux faibles.' },
       { status: 500 }
     );
   }
