@@ -27,6 +27,27 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    const ext = path.extname(reqUrl.pathname).toLowerCase();
+    const mimeMap = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.svg': 'image/svg+xml',
+    };
+    if (mimeMap[ext]) {
+      const rel = reqUrl.pathname.replace(/^\/+/, '');
+      const filePath = path.resolve(__dirname, rel);
+      if (filePath.startsWith(path.resolve(__dirname) + path.sep) && fs.existsSync(filePath)) {
+        res.writeHead(200, { 'Content-Type': mimeMap[ext], 'Cache-Control': 'public, max-age=300' });
+        res.end(fs.readFileSync(filePath));
+        return;
+      }
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(fs.readFileSync(HTML_PATH));
   } catch (err) {
