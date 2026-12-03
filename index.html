@@ -1302,8 +1302,9 @@
   #lens-login-wrap {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: flex-end;
-    padding: 24px 9vw 24px 24px;
-    perspective: 1700px;
+    padding: 24px 8vw 24px 24px;
+    perspective: 1100px;
+    perspective-origin: 30% 45%; /* point de fuite côté objectif : la carte pivote vers lui (photo) */
     pointer-events: none;
   }
   .login-card {
@@ -1317,9 +1318,14 @@
     backdrop-filter: blur(16px) saturate(1.15);
     -webkit-backdrop-filter: blur(16px) saturate(1.15);
     transform-origin: 100% 50%;
-    animation: lensCardIn 1.1s cubic-bezier(.2, .8, .2, 1) 1.3s backwards;
+    /* à l'arrivée sur le site, la carte de connexion glisse depuis la droite et se pose à sa place */
+    animation: lensCardIn 1.2s cubic-bezier(.16, 1, .3, 1) 1.1s backwards;
   }
-  @keyframes lensCardIn { from { opacity: 0; translate: 0 26px; filter: blur(12px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+  @keyframes lensCardIn {
+    from { opacity: 0; translate: min(180px, 32vw) 0; filter: blur(10px); }
+    55% { opacity: 1; }
+    to { opacity: 1; translate: 0 0; filter: blur(0); }
+  }
   /* le recul 3D de la carte est piloté image par image par lens-intro.js */
   #login-gate.lens-transition .login-card { pointer-events: none; animation: none; will-change: transform, opacity; }
   .lg-brand { text-align: center; font-size: 28px; font-weight: 300; letter-spacing: 0.34em; padding-left: 0.34em; color: #f6f0e8; }
@@ -1367,6 +1373,11 @@
     box-shadow: 0 0 0 2px rgba(255, 214, 150, 0.9), 0 0 22px 8px rgba(255, 200, 120, 0.9), 0 0 70px 26px rgba(255, 168, 70, 0.55), 0 0 160px 60px rgba(255, 150, 60, 0.22),
       inset 0 0 0 2px rgba(255, 214, 150, 0.9), inset 0 0 26px 8px rgba(255, 206, 140, 0.75), inset 0 0 140px 50px rgba(8, 5, 2, 0.5);
   }
+  /* éclair d'exposition à la traversée (opacité pilotée par lens-intro.js) */
+  #lens-flash {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0; will-change: opacity;
+    background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(255, 244, 222, 0.95), rgba(255, 206, 140, 0.55) 45%, rgba(255, 170, 90, 0.12) 80%, rgba(255, 160, 80, 0) 100%);
+  }
   #lens-skip {
     position: absolute; right: 28px; bottom: 26px; z-index: 4;
     height: 34px; padding: 0 16px; border-radius: 17px;
@@ -1379,7 +1390,7 @@
     .login-card { width: min(440px, 48vw); }
   }
   @media (max-width: 560px), (max-aspect-ratio: 21/20) {
-    #lens-login-wrap { justify-content: center; align-items: flex-end; padding: 24px 16px 6vh; }
+    #lens-login-wrap { justify-content: center; align-items: flex-end; padding: 24px 16px 6vh; perspective: 1700px; perspective-origin: 50% 50%; }
     .login-card { padding: 34px 26px 26px; }
     .lg-brand { font-size: 26px; }
     .lg-sub { margin-bottom: 26px; }
@@ -1406,13 +1417,13 @@
   #wall.mw-preproject .portrait-card,
   #wall.mw-preproject .radar-actions-row { opacity: 0.001; } /* invisible mais déjà peint : pas de rendu tardif à la projection */
   #wall.mw-projecting { animation: mwProject 1.15s linear both; }
+  /* chaque élément est DÉVOILÉ PAR la ligne néon : la découpe descend exactement à sa vitesse et à sa position
+     (délai --wd et durée --wt calculés par lens-intro.js à partir de la géométrie réelle), puis l'élément se pose */
   #wall.mw-projecting > .wall-header, #wall.mw-projecting > .api-float-card,
-  #wall.mw-projecting .portrait-card, #wall.mw-projecting .radar-actions-row { will-change: opacity, translate, scale; }
-  #wall.mw-projecting > .wall-header { animation: mwRise 0.75s cubic-bezier(.2, .8, .2, 1) 0.1s backwards; }
-  #wall.mw-projecting > .api-float-card { animation: mwSlide 0.8s cubic-bezier(.2, .8, .2, 1) 0.25s backwards; }
-  #wall.mw-projecting .portrait-card { animation: mwCard 0.85s cubic-bezier(.2, .8, .2, 1) 0.5s backwards; }
-  /* les délais réels sont calés par lens-intro.js sur le passage de la ligne de scan */
-  #wall.mw-projecting .radar-actions-row { animation: mwRise 0.7s cubic-bezier(.2, .8, .2, 1) 1.1s backwards; }
+  #wall.mw-projecting .portrait-card, #wall.mw-projecting .radar-actions-row {
+    will-change: clip-path, opacity, translate;
+    animation: mwWipe var(--wt, 0.3s) linear var(--wd, 0s) backwards, mwSettle 0.7s cubic-bezier(.2, .8, .2, 1) var(--wd, 0s) backwards;
+  }
   /* scintillement de projecteur : uniquement de l'opacité (animée par le GPU) */
   @keyframes mwProject {
     0% { opacity: 0.55; }
@@ -1423,9 +1434,10 @@
     63% { opacity: 1; }
     100% { opacity: 1; }
   }
-  @keyframes mwRise { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
-  @keyframes mwSlide { from { opacity: 0; translate: -36px 0; } to { opacity: 1; translate: 0 0; } }
-  @keyframes mwCard { from { opacity: 0; translate: 0 24px; scale: 0.88; } to { opacity: 1; translate: 0 0; scale: 1; } }
+  /* marges de 60 px : les ombres portées sont dévoilées avec l'élément (pas d'apparition tardive à la fin) */
+  @keyframes mwWipe { from { clip-path: inset(-60px -60px calc(100% + 60px) -60px); } to { clip-path: inset(-60px -60px -60px -60px); } }
+  /* juste sous la ligne, l'image « s'imprime » : un peu transparente, puis se pose de quelques pixels */
+  @keyframes mwSettle { 0% { opacity: 0.45; translate: 0 -5px; } 35% { opacity: 0.92; } 100% { opacity: 1; translate: 0 0; } }
   #mw-scan {
     position: absolute; left: 153px; top: 50px; width: 1232px; height: 3px;
     z-index: 60; pointer-events: none; opacity: 0; will-change: translate, opacity;
@@ -1692,6 +1704,7 @@
       </div>
     </div>
     <div id="lens-ring" aria-hidden="true"></div>
+    <div id="lens-flash" aria-hidden="true"></div>
     <button type="button" id="lens-skip" hidden>Passer l’intro ›</button>
   </div>
 

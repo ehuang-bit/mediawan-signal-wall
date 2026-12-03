@@ -34,6 +34,8 @@
     'power3.out': (u) => 1 - Math.pow(1 - u, 3),
     'power3.in': (u) => u * u * u,
     'power4.in': (u) => u * u * u * u,
+    // approche de l'objectif : démarre tout doucement, file, puis se pose sans à-coup (vitesse nulle à l'arrivée)
+    approach: (u) => { const s = u * u * (3 - 2 * u); return Math.pow(s, 1.5); },
   };
   function kf(T, keys) {
     if (T <= keys[0][0]) return keys[0][1];
@@ -76,6 +78,14 @@
   let running = false;
   let mode = 'idle'; // idle | ambient | transition
   let tStart = 0, tTrans = 0, lastNow = 0;
+  let Tcur = 3.9, sceneT = 0; // temps de la timeline et temps de la scène, intégrés image par image (rampe de vitesse)
+  /* Rampe de vitesse (« speed ramp ») : un seul mouvement direct du clic au cercle noir (l'iris ouvert) —
+     départ lent, un peu plus rapide au milieu, puis on ralentit en arrivant sur le cercle ; ensuite on reprend
+     de la vitesse dans la plongée jusqu'au site, et retour à la vitesse normale pour la projection (animations
+     CSS en temps réel). Tout ralentit ensemble : timeline ET mouvements ambiants. */
+  function speedAt(T) {
+    return kf(T, [[3.9, 1.05], [6.6, 1.55, 'sine.inOut'], [9.1, 0.75, 'sine.inOut'], [9.25, 0.75], [10.15, 1.8, 'power2.in'], [10.65, 1.8], [11.05, 1, 'power2.out']]);
+  }
   const dbg = { scale: 1, freeze: null, fullTx: false }; // réglage manuel depuis la console (MWLensIntro._dbg)
   let onDoneCb = null;
   let projected = false;
@@ -325,7 +335,6 @@
     };
     const texGlow = glowTex([[0, 'rgba(255,244,220,1)'], [0.1, 'rgba(255,210,140,0.9)'], [0.38, 'rgba(255,160,70,0.3)'], [1, 'rgba(255,120,40,0)']]);
     const texDot = glowTex([[0, 'rgba(255,244,225,1)'], [0.28, 'rgba(255,214,160,0.6)'], [1, 'rgba(255,180,100,0)']]);
-    const texBokeh = glowTex([[0, 'rgba(255,210,150,0.5)'], [0.72, 'rgba(255,200,140,0.42)'], [0.88, 'rgba(255,214,166,0.62)'], [1, 'rgba(255,200,140,0)']]);
 
     // matériaux
     const chrome = new THREE.MeshStandardMaterial({ color: 0xd9d0c4, metalness: 1, roughness: 0.16, envMapIntensity: 1.35 });
@@ -336,13 +345,14 @@
     // fakeOp = opacité du verre léger, réglée par pièce pour garder le même rendu à l'œil.
     const glassMats = [];
     const glass = (o) => {
-      const { fakeOp = 0.3, fakeGlow = 0.3, fakeTint = [0.07, 0.04, 0.016], ...rest } = o || {};
+      const { fakeOp = 0.3, fakeGlow = 0.3, fakeTint = [0.07, 0.04, 0.016], fakeDepth = false, fakeEnv = 0.55, fakeCoat = null, ...rest } = o || {};
       const m = new THREE.MeshPhysicalMaterial(Object.assign({
         color: 0xffffff, metalness: 0, roughness: 0.035, transmission: 1, thickness: 0.35, ior: 1.5,
         envMapIntensity: 1.8, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1,
         attenuationColor: new THREE.Color(0xffc68a), attenuationDistance: 2.2,
       }, rest));
-      m.userData.irid = m.iridescence; m.userData.fakeOp = fakeOp; m.userData.fakeGlow = fakeGlow; m.userData.fakeTint = fakeTint; m.userData.color = m.color.clone();
+      m.userData.irid = m.iridescence; m.userData.fakeOp = fakeOp; m.userData.fakeGlow = fakeGlow; m.userData.fakeTint = fakeTint; m.userData.fakeDepth = fakeDepth; m.userData.color = m.color.clone();
+      m.userData.fakeEnv = fakeEnv; m.userData.coat = m.clearcoat; m.userData.fakeCoat = fakeCoat == null ? m.clearcoat : fakeCoat;
       glassMats.push(m);
       return m;
     };
@@ -399,11 +409,11 @@
       return pts;
     };
     const smoke = glass({
-      // verre fumé gris foncé (photo) : très peu de brun, les reflets chauds viennent de l'éclairage
-      fakeOp: 0.55, fakeGlow: 0.08, fakeTint: [0.035, 0.034, 0.033], thickness: 0.32, roughness: 0.05, envMapIntensity: 1.0, color: 0x948e87,
-      attenuationColor: new THREE.Color(0x2e2b28), attenuationDistance: 0.3,
+      // verre noir fumé (photo) : anneaux épais presque noirs, seules les arêtes polies et les reflets chauds ressortent
+      fakeOp: 0.82, fakeGlow: 0.0, fakeTint: [0.012, 0.011, 0.01], fakeDepth: true, fakeEnv: 0.25, fakeCoat: 0.25, thickness: 0.32, roughness: 0.04, envMapIntensity: 0.7, color: 0x3a3631,
+      attenuationColor: new THREE.Color(0x0e0d0c), attenuationDistance: 0.18,
     });
-    const rimMat = fresnel(0xffdcae, 4.2, 0.62, 0.004); // arêtes polies qui accrochent la lumière
+    const rimMat = fresnel(0xffe2b8, 5.5, 0.3, 0.0); // arêtes polies : un liseré fin, sinon l'objectif paraît blanc
     const glassRing = (Ri, Ro, z0, z1, c) => {
       const prof = ringProfile(Ri, Ro, z0, z1, c);
       lathe(prof, smoke, 160);
@@ -418,14 +428,14 @@
     [[0.98, 1.2, -0.68, -0.98], [0.97, 1.23, -1.02, -1.34], [0.96, 1.17, -1.38, -1.68],
       [0.94, 1.2, -1.72, -2.02], [0.92, 1.13, -2.06, -2.34], [0.9, 1.08, -2.38, -2.62]]
       .forEach((d) => glassRing(d[0], d[1], d[2], d[3], 0.055));
-    // bague moletée dorée entre l'avant et le fût
-    const knurlMat = new THREE.MeshStandardMaterial({ color: 0xc89a55, metalness: 1, roughness: 0.32, emissive: 0x2a1606, envMapIntensity: 1.4 });
+    // bague moletée noire (photo) entre l'avant et le fût : les crans accrochent juste un peu de lumière
+    const knurlMat = new THREE.MeshStandardMaterial({ color: 0x2a2622, metalness: 0.9, roughness: 0.34, envMapIntensity: 1.0 });
     ridged(1.19, -0.33, -0.64, 0.035, 150, knurlMat);
-    body.add(ring(1.2, 0.012, -0.33, gold));
-    body.add(ring(1.2, 0.012, -0.645, gold));
-    // cœur sombre du fût (donne au verre son aspect fumé) + reflets chromés internes vus au travers
+    body.add(ring(1.2, 0.012, -0.33, darkChrome));
+    body.add(ring(1.2, 0.012, -0.645, darkChrome));
+    // cœur noir du fût (corps de l'appareil noir, photo) + quelques reflets internes
     tube(0.89, -0.3, -2.62, blackMetal.clone(), 128);
-    [-0.98, -1.36, -1.7, -2.04, -2.36].forEach((z) => body.add(ring(0.93, 0.012, z, chrome)));
+    [-0.98, -1.7, -2.36].forEach((z) => body.add(ring(0.93, 0.01, z, darkChrome)));
     // monture arrière sombre
     lathe([[0.88, -2.64], [0.95, -2.68], [0.95, -2.86], [0.86, -2.9], [0.66, -2.9]], darkChrome);
     // alésage noir + chicanes concentriques (vue "dans le fût" du plan 03)
@@ -443,9 +453,10 @@
     const capR = 1.45, capA = Math.asin(0.71 / capR);
     const capGeo = new THREE.SphereGeometry(capR, 120, 28, 0, Math.PI * 2, 0, capA);
     capGeo.rotateX(Math.PI / 2);
-    const front = new THREE.Mesh(capGeo, glass({ fakeOp: 0.16, fakeGlow: 1.25, fakeTint: [0.12, 0.05, 0.01], thickness: 0.12, iridescence: 0.15, iridescenceIOR: 1.5, roughness: 0.02, attenuationColor: new THREE.Color(0xffa04a), attenuationDistance: 1.2 }));
+    // lentille frontale presque invisible (photo : on voit les anneaux internes et le cœur, pas un dôme laiteux)
+    const front = new THREE.Mesh(capGeo, glass({ fakeOp: 0.06, fakeGlow: 0.3, fakeTint: [0.1, 0.05, 0.015], thickness: 0.08, iridescence: 0.04, iridescenceIOR: 1.5, roughness: 0.015, envMapIntensity: 1.0, attenuationColor: new THREE.Color(0xffb060), attenuationDistance: 3 }));
     front.position.z = -0.12 - capR; lens.add(front);
-    const frontFres = new THREE.Mesh(capGeo, fresnel(0xffc27a, 2.4, 0.7)); frontFres.position.copy(front.position); lens.add(frontFres);
+    const frontFres = new THREE.Mesh(capGeo, fresnel(0xffc27a, 2.8, 0.32)); frontFres.position.copy(front.position); lens.add(frontFres);
     // iris à 9 lamelles
     const blades = [];
     {
@@ -455,6 +466,7 @@
       const bg = new THREE.ShapeGeometry(sh, 16);
       const bm = new THREE.MeshStandardMaterial({ color: 0x14110e, metalness: 0.8, roughness: 0.36, side: THREE.DoubleSide, envMapIntensity: 1.2 });
       const irisG = new THREE.Group(); irisG.position.z = -0.3; irisG.scale.setScalar(BORE / 0.745); body.add(irisG);
+      irisG.visible = false; // pas de lamelles visibles sur les photos de référence : alésage dégagé jusqu'au cœur
       for (let i = 0; i < 9; i++) {
         const phi = (i / 9) * Math.PI * 2;
         const piv = new THREE.Group(); piv.position.set(Math.cos(phi) * 0.74, Math.sin(phi) * 0.74, i * 0.0025); piv.rotation.z = phi;
@@ -465,8 +477,8 @@
     const coreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.7, 1.0) });
     const coreDisc = new THREE.Mesh(new THREE.CircleGeometry(0.34, 64), coreMat); coreDisc.position.z = -1.7; body.add(coreDisc);
     // halos du cœur : dessinés par-dessus la lentille frontale (sinon masqués par le verre)
-    const core1 = new THREE.Sprite(spriteMat(texGlow, { color: new THREE.Color(1.45, 0.74, 0.26), depthTest: false })); core1.position.z = -0.95; core1.renderOrder = 8; lens.add(core1);
-    const core2 = new THREE.Sprite(spriteMat(texGlow, { color: new THREE.Color(1.9, 1.3, 0.68), depthTest: false })); core2.position.z = -0.6; core2.scale.set(0.55, 0.55, 1); core2.renderOrder = 9; lens.add(core2);
+    const core1 = new THREE.Sprite(spriteMat(texGlow, { color: new THREE.Color(1.55, 0.66, 0.15), depthTest: false })); core1.position.z = -0.95; core1.renderOrder = 8; lens.add(core1);
+    const core2 = new THREE.Sprite(spriteMat(texGlow, { color: new THREE.Color(1.9, 1.18, 0.46), depthTest: false })); core2.position.z = -0.6; core2.scale.set(0.55, 0.55, 1); core2.renderOrder = 9; lens.add(core2);
     const coreLight = new THREE.PointLight(0xff9a40, 1.4, 4.5, 2); coreLight.position.z = -0.4; lens.add(coreLight);
 
     /* ---------------- ANNEAUX DORÉS (plan 02) ---------------- */
@@ -476,12 +488,17 @@
     const frontRing = ring(1.42, 0.011, 0, ringMat(new THREE.Color(3.2, 1.85, 0.6))); ringsG.add(frontRing);
     const orbit = [];
     [[1.62, 0.005, Math.PI * 2, 0.3], [1.86, 0.004, 4.6, -0.2], [2.15, 0.006, Math.PI * 2, 0.14], [2.55, 0.004, 3.4, -0.1], [3.0, 0.005, Math.PI * 2, 0.07]]
-      .forEach((d, i) => { const m = ring(d[0], d[1], 0, ringMat(new THREE.Color(2.3, 1.3, 0.42)), d[2]); ringsG.add(m); orbit.push({ m, r: d[0], speed: d[3], delay: i * 0.16 }); });
+      .forEach((d, i) => { const m = ring(d[0], d[1], 0, ringMat(new THREE.Color(2.3, 1.3, 0.42)), d[2]); ringsG.add(m); orbit.push({ m, r: d[0], speed: d[3], delay: i * 0.16, arc: d[2] }); });
+    // reflets spéculaires des anneaux : comme un vrai reflet, ils restent face à la lumière (haut-gauche) au lieu de
+    // tourner avec l'anneau ; un trait de lumière fin allongé le long de l'anneau, plus un reflet faible à l'opposé.
+    // Ils s'éteignent quand l'ouverture d'un anneau incomplet passe devant.
     const sparkles = [];
-    for (let i = 0; i < 12; i++) {
-      const s = new THREE.Sprite(spriteMat(texDot, { opacity: 0, color: new THREE.Color(3, 2.4, 1.6) })); s.scale.set(0.14, 0.14, 1);
-      ringsG.add(s); sparkles.push({ s, ring: i % 5, ph: rng() * 6.28, sp: 0.35 + rng() * 0.5 });
-    }
+    [[-1, 2.3, 1.0], [-1, -0.85, 0.3], [0, 2.42, 0.75], [1, 2.25, 0.6], [2, 2.38, 0.7], [2, -0.8, 0.22], [3, 2.3, 0.45], [4, 2.36, 0.4]]
+      .forEach(([ringI, ang, k]) => {
+        const s = new THREE.Sprite(spriteMat(texDot, { opacity: 0, color: new THREE.Color(2.6, 2.0, 1.35), rotation: ang + Math.PI / 2 }));
+        s.scale.set(0.36 * (ringI < 0 ? 1.3 : 1), 0.045, 1);
+        ringsG.add(s); sparkles.push({ s, ring: ringI, ang, k });
+      });
 
     /* ---------------- PELLICULES ---------------- */
     function filmTexture(seed) {
@@ -591,26 +608,27 @@
       fragmentShader: 'uniform vec3 uColor;uniform float uK,uOp;varying vec2 vP;varying vec3 vN;varying vec3 vV;void main(){float bottom=pow(clamp(0.5-0.5*vP.y,0.,1.),3.2);float edge=pow(clamp(max(abs(vP.x),abs(vP.y)),0.,1.),8.);float d=abs(dot(normalize(vN),normalize(vV)));float g=(0.03+1.1*bottom+0.45*edge)*(0.4+0.6*d);vec3 c=mix(uColor*vec3(1.,1.12,1.3),uColor,bottom);gl_FragColor=vec4(c*g*uK*uOp,1.);}',
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     });
-    const slabGlass = glass({ fakeOp: 0.3, fakeGlow: 0.08, fakeTint: [0.05, 0.045, 0.04], thickness: 0.7, attenuationColor: new THREE.Color(0xffc080), attenuationDistance: 1.6, roughness: 0.035, envMapIntensity: 2.3 });
+    const slabGlass = glass({ fakeOp: 0.26, fakeGlow: 0.08, fakeTint: [0.05, 0.04, 0.03], thickness: 0.7, attenuationColor: new THREE.Color(0xffb870), attenuationDistance: 1.4, roughness: 0.035, envMapIntensity: 1.0 });
     const cubesG = new THREE.Group(); scene.add(cubesG);
     const cubes = [];
-    // [x, y, z, largeur, phase]  — positions calées sur la planche (01/02) + 2 blocs qui frôlent la caméra en plongée
-    [[-1.55, -1.25, 1.9, 0.95, 0.4], [1.6, 0.95, 0.9, 0.75, 1.7], [-2.45, 1.35, -1.2, 0.52, 3.1], [2.35, -1.45, -1.6, 0.5, 4.4],
-      [0.2, 2.05, -3.2, 0.56, 5.2], [0.95, -0.62, 3.3, 0.42, 2.2], [-0.85, 0.72, 4.7, 0.36, 0.9]]
+    // [x, y, z au repos (écran de connexion, photo 2), x, y, z pendant le pivot/la plongée, largeur, phase]
+    // deux blocs visibles à la connexion (haut-droite de l'objectif, grand bloc bas-gauche) + deux hors champ qui frôlent la caméra en plongée
+    [[-0.86, 1.03, -2.5, 1.6, 0.95, 0.9, 0.72, 1.7], [-2.56, -0.98, 3.0, -1.55, -1.25, 1.9, 0.95, 0.4],
+      [-3.6, 0.9, 4.0, -0.85, 0.72, 4.7, 0.36, 0.9], [3.2, -2.2, 3.5, 0.95, -0.62, 3.3, 0.42, 2.2]]
       .forEach((d) => {
         const g = new THREE.Group();
-        const s = d[3];
+        const s = d[6];
         const geo = roundedBox(s, s * 1.22, s * 0.46, s * 0.08, 5);
         const outer = new THREE.Mesh(geo, slabGlass);
-        const core = new THREE.Mesh(roundedBox(s * 0.88, s * 1.1, s * 0.36, s * 0.06, 3), innerGlow(s * 0.44, s * 0.55, new THREE.Color(1.5, 0.74, 0.24), 0.6));
+        const core = new THREE.Mesh(roundedBox(s * 0.88, s * 1.1, s * 0.36, s * 0.06, 3), innerGlow(s * 0.44, s * 0.55, new THREE.Color(1.6, 0.7, 0.18), 0.7));
         // dans la liste opaque (mais additif, sans écriture de profondeur) : la lueur est capturée par la passe
         // de transmission et vue À TRAVERS le verre, au lieu d'être masquée par sa profondeur
         core.material.transparent = false;
-        const edge = new THREE.Mesh(geo, fresnel(0xffefd8, 3.4, 2.0, 0.01)); edge.renderOrder = 4;
-        const glow = new THREE.Sprite(spriteMat(texGlow, { opacity: 0.12, color: new THREE.Color(1.2, 0.8, 0.45) })); glow.scale.set(s * 1.5, s * 1.5, 1);
+        const edge = new THREE.Mesh(geo, fresnel(0xffd09a, 3.4, 1.15, 0.006)); edge.renderOrder = 4;
+        const glow = new THREE.Sprite(spriteMat(texGlow, { opacity: 0.045, color: new THREE.Color(1.2, 0.8, 0.45) })); glow.scale.set(s * 1.3, s * 1.3, 1);
         g.add(core, outer, edge, glow);
         cubesG.add(g);
-        cubes.push({ g, base: new THREE.Vector3(d[0], d[1], d[2]), ph: d[4] });
+        cubes.push({ g, rest: new THREE.Vector3(d[0], d[1], d[2]), end: new THREE.Vector3(d[3], d[4], d[5]), base: new THREE.Vector3(), ph: d[7] });
       });
 
     /* ---------------- FAISCEAUX DE LUMIÈRE + POUSSIÈRE ---------------- */
@@ -636,25 +654,79 @@
     addBeam(14, 0.6, -8.5, 4.6, 1.2, -0.46, 0.07);
     const beamR = addBeam(15, 2.2, 10, 6.5, -5, Math.PI + 0.55, 0.0, new THREE.Color(1.0, 0.75, 0.45)); // faisceau droit (plan 02)
 
-    const DN = 600;
-    const dPos = new Float32Array(DN * 3);
-    const dBase = [];
-    for (let i = 0; i < DN; i++) dBase.push([rng() * 16 - 8, rng() * 9 - 4.5, rng() * 11 - 7, rng() * 6.28, 0.2 + rng() * 0.6]);
-    const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-    const dustMat = new THREE.PointsMaterial({ map: texDot, size: 0.04, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(1.6, 1.25, 0.8), opacity: 0.9 });
-    scene.add(new THREE.Points(dGeo, dustMat));
-    // poussière lumineuse dans les faisceaux
-    const MN = 160, mPos = new Float32Array(MN * 3), mBase = [];
-    for (let i = 0; i < MN; i++) { const t = rng(); mBase.push([-8 + t * 9 + (rng() - 0.5) * 1.6, 5.2 - t * 4.6 + (rng() - 0.5) * 1.4, -4 + rng() * 3, rng() * 6.28]); }
-    const mGeo = new THREE.BufferGeometry(); mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
-    const moteMat = new THREE.PointsMaterial({ map: texDot, size: 0.075, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(2.6, 1.9, 1.1), opacity: 0.8 });
-    scene.add(new THREE.Points(mGeo, moteMat));
+    /* Poussière de faisceau, comme filmée : tailles très inégales (beaucoup de grains minuscules, de rares flocons),
+       éclairée surtout DANS les faisceaux (presque invisible ailleurs), floue hors du plan de netteté (petit disque pâle),
+       dérive lente et irrégulière, et seuls quelques flocons renvoient brièvement la lumière en tournant — pas de
+       scintillement régulier de tous les points. Animation entièrement calculée par le GPU. */
+    const dustU = { uTime: { value: 0 }, uScale: { value: 800 }, uFocus: { value: 9.5 }, uOp: { value: 1 }, uBeamR: { value: 0 } };
+    const DUST_VS = `attribute vec2 aAux;
+      uniform float uTime,uScale,uFocus,uOp,uGain,uBeamR;
+      varying float vA;varying float vSoft;
+      float beam(vec2 p,vec2 o,vec2 d,float w,float len){vec2 q=p-o;float a=dot(q,d);float c=q.x*d.y-q.y*d.x;
+        return exp(-c*c/(w*w))*smoothstep(0.,2.5,a)*(1.-smoothstep(len*0.4,len,a));}
+      void main(){
+        float s=aAux.x;vec3 p=position;float t=uTime;
+        p.x+=sin(t*0.13+s*31.)*0.3+sin(t*0.047+s*17.)*0.45;
+        p.y=mod(p.y+t*(0.02+0.045*s)+4.5,9.)-4.5;
+        p.z+=cos(t*0.11+s*23.)*0.22;
+        vec4 mv=modelViewMatrix*vec4(p,1.);float dep=max(0.05,-mv.z);
+        float lit=beam(p.xy,vec2(-9.5,6.4),vec2(0.878,-0.479),1.15,19.)+0.55*beam(p.xy,vec2(-10.5,7.8),vec2(0.825,-0.565),1.7,18.)
+          +uBeamR*beam(p.xy,vec2(10.,6.5),vec2(-0.852,-0.523),1.1,15.);
+        float glint=pow(max(0.,sin(t*(0.31+s*0.8)+s*213.)),120.)*step(0.72,fract(s*7.31))*4.;
+        float flick=0.82+0.18*sin(t*(0.5+s)+s*50.);
+        float coc=clamp(abs(dep-uFocus)*0.003,0.,0.018);
+        float sz=aAux.y+coc;float px=sz*uScale/dep;
+        gl_PointSize=max(px,1.4);
+        float e=aAux.y/sz;
+        vA=uOp*uGain*(0.02+lit)*(flick+glint*lit)*mix(1.,e*e,0.95)*min(1.,px*px/1.96)*smoothstep(1.,3.,dep);
+        vSoft=clamp(coc*35.,0.,1.);
+        gl_Position=projectionMatrix*mv;}`;
+    const DUST_FS = `uniform vec3 uColor;varying float vA;varying float vSoft;
+      void main(){vec2 c=gl_PointCoord*2.-1.;float r2=dot(c,c);if(r2>1.)discard;float r=sqrt(r2);
+        float core=exp(-r2*5.5);float disc=(1.-smoothstep(0.74,1.,r))*(0.72+0.28*smoothstep(0.45,0.95,r));
+        gl_FragColor=vec4(uColor*mix(core,disc*0.55,vSoft)*vA,1.);}`;
+    const dustCloud = (count, gen, color, gain, big) => {
+      const pos = new Float32Array(count * 3), aux = new Float32Array(count * 2);
+      for (let i = 0; i < count; i++) {
+        pos.set(gen(), i * 3);
+        aux[i * 2] = rng(); aux[i * 2 + 1] = 0.005 + big * Math.pow(rng(), 7); // loi de puissance : surtout des grains fins
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('aAux', new THREE.BufferAttribute(aux, 2));
+      const m = new THREE.ShaderMaterial({
+        uniforms: Object.assign({ uColor: { value: color }, uGain: { value: gain } }, dustU),
+        vertexShader: DUST_VS, fragmentShader: DUST_FS,
+        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts);
+      return g;
+    };
+    // peu de grains, presque tous minuscules : de la vraie poussière dans la lumière, pas une pluie de points ronds
+    const DN = 380, MN = 150;
+    const dGeo = dustCloud(DN, () => [rng() * 20 - 10, rng() * 9 - 4.5, rng() * 13 - 8.5], new THREE.Color(1.5, 1.2, 0.85), 1.3, 0.022);
+    // grains supplémentaires concentrés dans le faisceau principal
+    const mGeo = dustCloud(MN, () => { const t = rng() * 13 + 1; return [-9.5 + t * 0.878 + (rng() - 0.5) * 1.2, 6.4 - t * 0.479 + (rng() - 0.5) * 2.2, -6 + rng() * 6]; },
+      new THREE.Color(1.7, 1.3, 0.85), 1.5, 0.028);
+    // bokeh : rares disques flous d'ouverture (7 lamelles), près des sources de lumière, très discrets
+    const texBokeh = (() => {
+      const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+      const x = c.getContext('2d');
+      if ('filter' in x) x.filter = 'blur(2.5px)';
+      x.beginPath();
+      for (let i = 0; i <= 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.3; const r = N * 0.43; x[i ? 'lineTo' : 'moveTo'](N / 2 + Math.cos(a) * r, N / 2 + Math.sin(a) * r); }
+      x.closePath();
+      const g = x.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N * 0.45);
+      g.addColorStop(0, 'rgba(255,214,166,0.34)'); g.addColorStop(0.8, 'rgba(255,214,166,0.42)'); g.addColorStop(1, 'rgba(255,226,190,0.6)');
+      x.fillStyle = g; x.fill();
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+    })();
+    // seulement quatre disques, à peine perceptibles, loin derrière (comme un vrai objectif ouvert)
     const bokeh = [];
-    for (let i = 0; i < 28; i++) {
-      const s = new THREE.Sprite(spriteMat(texBokeh, { opacity: 0.015 + rng() * 0.04, color: 0xffcf90 }));
-      const sc = 0.4 + rng() * 1.3; s.scale.set(sc, sc, 1);
-      s.position.set(rng() * 22 - 11, rng() * 12 - 6, -8 - rng() * 8); scene.add(s); bokeh.push(s);
-    }
+    [[-8.5, 4.6, -13, 1.5, 0.016], [-4.2, -3.6, -11, 1.1, 0.012], [7.6, 1.8, -14, 1.7, 0.014], [9.2, -3.2, -12, 1.2, 0.01]].forEach(([x, y, z, sc, op]) => {
+      const s = new THREE.Sprite(spriteMat(texBokeh, { opacity: op, color: 0xffd2a0, rotation: rng() * 6.28 }));
+      s.scale.set(sc, sc, 1); s.position.set(x, y, z); scene.add(s); bokeh.push(s);
+    });
     // objectif fantôme flou en arrière-plan, en haut à droite (référence)
     const ghost = (() => {
       const N = 512, C = N / 2;
@@ -701,10 +773,25 @@
       ovScene.add(m); ov.rings.push(m);
     });
     {
-      const SN = 90, sp = new Float32Array(SN * 3);
-      for (let i = 0; i < SN; i++) { const a = rng() * 6.28, r = 0.3 + rng() * 2.8; sp[i * 3] = Math.cos(a) * r * 1.6; sp[i * 3 + 1] = Math.sin(a) * r * 0.9; sp[i * 3 + 2] = rng() * 2 - 1; }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-      ov.sparks = new THREE.Points(g, new THREE.PointsMaterial({ map: texDot, size: 0.07, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffd9a0, opacity: 0 }));
+      // éclats qui traversent le mur : peu nombreux, tailles et intensités très inégales (pas une pluie de points identiques)
+      const SN = 16, sp = new Float32Array(SN * 3), aux = new Float32Array(SN * 2);
+      for (let i = 0; i < SN; i++) {
+        const a = rng() * 6.28, r = 0.5 + rng() * 2.6;
+        sp[i * 3] = Math.cos(a) * r * 1.6; sp[i * 3 + 1] = Math.sin(a) * r * 0.9; sp[i * 3 + 2] = rng() * 2 - 1;
+        aux[i * 2] = rng(); aux[i * 2 + 1] = 0.008 + 0.05 * Math.pow(rng(), 5);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(sp, 3)); g.setAttribute('aAux', new THREE.BufferAttribute(aux, 2));
+      ov.sparks = new THREE.Points(g, new THREE.ShaderMaterial({
+        uniforms: { uOp: { value: 0 }, uScale: { value: 800 }, uTime: { value: 0 } },
+        vertexShader: `attribute vec2 aAux;uniform float uOp,uScale,uTime;varying float vA;
+          void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float dep=max(0.1,-mv.z);float px=aAux.y*uScale/dep;
+            gl_PointSize=max(px,1.4);float tw=0.7+0.3*sin(uTime*(1.+aAux.x*2.)+aAux.x*40.);
+            vA=uOp*(0.25+0.75*aAux.x*aAux.x)*tw*min(1.,px*px/1.96);gl_Position=projectionMatrix*mv;}`,
+        fragmentShader: `varying float vA;void main(){vec2 c=gl_PointCoord*2.-1.;float r2=dot(c,c);if(r2>1.)discard;
+          gl_FragColor=vec4(vec3(1.,0.86,0.62)*exp(-r2*5.)*vA,1.);}`,
+      }));
+      ov.sparks.frustumCulled = false;
       ovScene.add(ov.sparks);
     }
     // La surimpression est composée par le navigateur au-dessus du mur. Le mélange additif standard écrit
@@ -721,8 +808,8 @@
     });
 
     return {
-      THREE, renderer, post, scene, camera, lens, body, blades, core1, core2, coreMat, coreLight, glint,
-      frontRing, orbit, sparkles, ribbons, ribbonsG, cubesG, cubes, beams, beamR, dPos, dBase, dGeo, DN, mPos, mBase, mGeo, MN,
+      THREE, renderer, post, scene, camera, lens, body, blades, core1, core2, coreMat, coreLight, glint, rimMat,
+      frontRing, orbit, sparkles, ribbons, ribbonsG, cubesG, cubes, beams, beamR, dustU, dGeo, DN, mGeo, MN,
       ovScene, ovCam, ov, glassMats, bokeh, ghost,
       v1: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), v4: new THREE.Vector3(),
       w: 0, h: 0, pr: 1, prMax: 1.5, cost: 0, heavy: 0, probeIn: 90, px: new Uint8Array(4),
@@ -816,19 +903,22 @@
       if (u.env == null) u.env = m.envMapIntensity;
       if (c.tx) {
         m.transmission = 1; m.transparent = false; m.opacity = 1; m.depthWrite = true; m.color.copy(u.color);
-        m.emissive.setRGB(0, 0, 0); m.envMapIntensity = u.env;
+        m.emissive.setRGB(0, 0, 0); m.envMapIntensity = u.env; m.clearcoat = u.coat;
       } else {
         // sans réfraction, les reflets des couches empilées s'additionnent : on les modère (sinon verre laiteux)
-        m.envMapIntensity = u.env * 0.55;
+        m.envMapIntensity = u.env * u.fakeEnv; m.clearcoat = u.fakeCoat;
         // verre léger : teinte sombre, reflets (env + vernis), et une lueur ambrée qui remplace
         // la lumière que la vraie réfraction ferait passer à travers le verre
-        m.transmission = 0; m.transparent = true; m.opacity = u.fakeOp; m.depthWrite = false;
+        // fakeDepth : le verre masque les arêtes polies situées derrière lui (sinon pile d'anneaux laiteuse)
+        m.transmission = 0; m.transparent = true; m.opacity = u.fakeOp; m.depthWrite = !!u.fakeDepth;
         m.color.setRGB(u.fakeTint[0], u.fakeTint[1], u.fakeTint[2]);
         m.emissive.setRGB(1.0, 0.55, 0.2).multiplyScalar(u.fakeGlow);
       }
       m.iridescence = c.irid ? u.irid : 0;
       m.needsUpdate = true;
     });
+    // sans réfraction, toutes les arêtes de la pile restent visibles : on les atténue pour garder des anneaux nets
+    S.rimMat.uniforms.uInt.value = c.tx ? 0.3 : 0.24;
     S.post.setSamples(c.samples); S.post.setDof(c.dof > 0); S.post.setTaps(c.taps);
     S.dGeo.setDrawRange(0, Math.round(S.DN * c.fx));
     S.mGeo.setDrawRange(0, Math.round(S.MN * c.fx));
@@ -877,28 +967,30 @@
     const narrow = aspect < 1.05 || w <= 560;
     const intro = sstep(0.1, 2.2, tr);
 
-    const halfW = 9.5 * Math.tan((15 * Math.PI) / 180) * aspect;
-    const restX = narrow ? 0.2 : clamp(-0.32 * halfW, -2.4, -1.2);
-    const restY = narrow ? 2.5 : 0.0;
-    const restZ = narrow ? -7 : 0;
-    const yaw = narrow ? 0.45 : 0.62;
+    // écran de connexion (photo) : objectif plus loin, à gauche, vu de trois quarts (face avant tournée vers le haut-droite)
+    const restZ = narrow ? -7 : -4.2;
+    const halfW = (9.5 - restZ) * Math.tan((15 * Math.PI) / 180) * aspect;
+    const restX = narrow ? 0.2 : clamp(-0.42 * halfW, -3.4, -1.6);
+    const restY = narrow ? 2.5 : 0.5;
+    const yaw = narrow ? 0.45 : 0.74;
+    const pitch = narrow ? -0.2 : -0.48;
 
     const k = sstep(T_CLICK, T_CLICK + 0.6, T);
     pointer.sx += (pointer.x - pointer.sx) * 0.05;
     pointer.sy += (pointer.y - pointer.sy) * 0.05;
     const px = pointer.sx * (1 - k), py = pointer.sy * (1 - k);
 
-    // caméra : légère poussée à l'ouverture, dolly au pivot, plongée power4.in
-    const cp = kf(T, [[3.9, [0, 0, 9.5]], [4.4, [0, 0.02, 9.35], 'sine.inOut'], [7.9, [0, 0, 6.6]], [9.4, [0, 0, 4.0]], [11.1, [0, 0, 0.12], 'power4.in']]);
+    // caméra : une seule approche continue du clic jusqu'au cercle noir (pas d'arrêt au milieu), puis plongée power4.in
+    const cp = kf(T, [[3.9, [0, 0, 9.5]], [9.4, [0, 0, 4.0], 'approach'], [11.1, [0, 0, 0.12], 'power4.in']]);
     const introPush = (1 - EASE['power3.out'](clamp(tr / 2.6, 0, 1))) * 1.1 * (1 - k);
     S.camera.position.set(cp[0] + px * 0.35 + Math.sin(tr * 0.21) * 0.06 * (1 - k), cp[1] - py * 0.22 + Math.sin(tr * 0.17) * 0.04 * (1 - k), cp[2] + introPush);
     S.camera.lookAt(px * 0.12, -py * 0.08, 0);
     S.camera.updateMatrixWorld();
 
-    const lp = kf(T, [[4.4, [restX, restY, restZ]], [7.8, [0, 0, 0]]]);
+    const lp = kf(T, [[3.9, [restX, restY, restZ]], [7.8, [0, 0, 0]]]);
     S.lens.position.set(lp[0], lp[1], lp[2]);
     const sway = (1 - k) * Math.sin(tr * 0.33) * 0.06;
-    const lr = kf(T, [[3.9, [0.1, yaw, 0.06]], [4.4, [0.1, yaw - 0.02, 0.06], 'sine.inOut'], [7.6, [0.03, 0.12, 0]], [9.0, [0, 0, 0]]]);
+    const lr = kf(T, [[3.9, [pitch, yaw, 0]], [9.0, [0, 0, 0]]]); // pivot d'un seul tenant jusqu'à la vue de face
     S.lens.rotation.set(lr[0] + sway * 0.4, lr[1] + sway, lr[2]);
     S.body.rotation.z = tr * 0.05 + kf(T, [[4.4, 0], [9.2, 1.0]]);
 
@@ -908,40 +1000,49 @@
 
     const rp = kf(T, [[4.9, 0], [7.3, 1, 'power3.out']]);
     const shot3 = kf(T, [[8.4, 0], [9.4, 1, 'power2.out']]);
-    // écran de connexion : anneau doré net + anneaux fins discrets (référence) ; plan 02 : ils s'intensifient et s'ouvrent
-    S.frontRing.material.opacity = (0.8 + 0.2 * Math.max(rp, shot3)) * intro;
+    // écran de connexion : pas d'anneaux (photo 2) ; au clic l'anneau doré s'allume puis les anneaux fins s'ouvrent (photo 1)
+    const ringIn = kf(T, [[4.0, 0], [5.3, 1, 'power2.out']]);
+    S.frontRing.material.opacity = (0.8 + 0.2 * Math.max(rp, shot3)) * intro * ringIn;
     S.frontRing.scale.setScalar(1 + 0.012 * Math.sin(tr * 2) + 0.06 * rp);
     S.orbit.forEach((o, i) => {
       const p = clamp((rp * 2.4 - o.delay * 2.4) / 1.2, 0, 1);
       const pe = EASE['power3.out'](p);
-      const base = 0.34 * (1 - i * 0.13) * intro;
+      const base = 0.34 * (1 - i * 0.13) * intro * ringIn;
       o.m.material.opacity = base + ((0.9 - i * 0.1) - base) * pe;
       o.m.scale.setScalar(1 + 0.1 * pe);
       o.m.rotation.z = tr * o.speed + i;
       o.m.rotation.x = Math.sin(tr * 0.4 + i) * 0.05 * (1 - shot3);
     });
     S.sparkles.forEach((sp) => {
-      const o = S.orbit[sp.ring];
-      const a = sp.ph + tr * sp.sp + o.m.rotation.z;
+      const o = sp.ring < 0 ? { m: S.frontRing, r: 1.42, arc: Math.PI * 2 } : S.orbit[sp.ring];
       const R = o.r * o.m.scale.x;
-      sp.s.position.set(Math.cos(a) * R, Math.sin(a) * R, 0);
-      sp.s.material.opacity = o.m.material.opacity * (0.55 + 0.45 * Math.sin(tr * 5 + sp.ph));
+      sp.s.position.set(Math.cos(sp.ang) * R, Math.sin(sp.ang) * R, 0.01);
+      // présence de matière sous le reflet (anneaux incomplets) : angle dans le repère de l'anneau
+      let on = 1;
+      if (o.arc < 6.2) {
+        const la = (((sp.ang - o.m.rotation.z) % 6.2832) + 6.2832) % 6.2832;
+        on = sstep(0, 0.25, la) * (1 - sstep(o.arc - 0.25, o.arc, la));
+      }
+      // le reflet respire légèrement avec l'oscillation de l'anneau (sa normale bouge par rapport à la lumière)
+      const wob = 0.8 + 0.2 * Math.cos(o.m.rotation.x * 30 + sp.ang);
+      sp.s.material.opacity = clamp(o.m.material.opacity * sp.k * on * wob, 0, 1);
     });
 
     const iris = kf(T, [[8.7, 0], [9.55, 1, 'power2.out']]);
-    const ap = 0.34 + 0.66 * iris;
-    S.blades.forEach((b) => { b.rotation.z = -0.05 - ap * 1.12; });
-    const coreI = intro * kf(T, [[3.9, 1.0], [4.2, 1.0], [6.6, 1.5], [8.6, 1.9], [9.6, 1.2]]) * (0.92 + 0.08 * Math.sin(tr * 1.7));
-    S.core1.material.opacity = clamp(coreI * 0.7, 0, 1);
-    S.core1.scale.setScalar(1.5 + coreI * 0.5);
-    S.core2.material.opacity = clamp(coreI * 0.55, 0, 1);
-    S.coreMat.color.setRGB(3.4 * coreI, 1.52 * coreI, 0.42 * coreI);
+    // cœur : ambre profond au repos (photo 2), or orangé intense pendant le pivot (photo 1)
+    const coreI = intro * kf(T, [[3.9, 0.8], [4.2, 0.85], [6.6, 1.5], [8.6, 1.9], [9.6, 1.2]]) * (0.92 + 0.08 * Math.sin(tr * 1.7));
+    S.core1.material.opacity = clamp(coreI * 0.62, 0, 1);
+    S.core1.scale.setScalar(1.2 + coreI * 0.6);
+    S.core2.material.opacity = clamp(coreI * 0.45, 0, 1);
+    S.coreMat.color.setRGB(3.3 * coreI, 1.3 * coreI, 0.26 * coreI);
     S.coreLight.intensity = 0.4 + coreI * 0.8;
 
     S.ribbons.forEach((r) => r.update(tr));
     S.ribbonsG.rotation.z = tr * 0.03;
-    S.cubesG.position.copy(S.lens.position).multiplyScalar(0.85);
+    // blocs : composition de la photo au repos, puis glissement vers leurs positions de plongée pendant le pivot
+    const cubeM = narrow ? 1 : kf(T, [[4.4, 0], [7.8, 1]]);
     S.cubes.forEach((c) => {
+      c.base.lerpVectors(c.rest, c.end, cubeM);
       c.g.position.set(c.base.x, c.base.y + Math.sin(tr * 0.5 + c.ph) * 0.08, c.base.z);
       c.g.rotation.set(0.35 + Math.sin(tr * 0.21 + c.ph) * 0.35, 0.5 + tr * 0.12 + c.ph * 0.7, 0.15 + Math.sin(tr * 0.17 + c.ph) * 0.2);
     });
@@ -949,20 +1050,13 @@
     S.beams.forEach((b) => { b.material.uniforms.uTime.value = tr; b.material.uniforms.uK.value = beamK * (0.9 + 0.1 * Math.sin(tr * 0.7 + b.position.y)); });
     S.beamR.material.uniforms.uOp.value = 0.2 + 0.15 * sstep(4.6, 6.6, T);
     S.ghost.material.opacity = 0.34 * intro * (1 - shot3);
-    for (let i = 0; i < S.DN; i++) {
-      const d = S.dBase[i];
-      S.dPos[i * 3] = d[0] + Math.sin(tr * 0.3 * d[4] + d[3]) * 0.25;
-      S.dPos[i * 3 + 1] = ((d[1] + tr * 0.05 * d[4] + 4.5) % 9) - 4.5;
-      S.dPos[i * 3 + 2] = d[2] + Math.cos(tr * 0.25 + d[3]) * 0.2;
-    }
-    S.dGeo.attributes.position.needsUpdate = true;
-    for (let i = 0; i < S.MN; i++) {
-      const d = S.mBase[i];
-      S.mPos[i * 3] = d[0] + Math.sin(tr * 0.22 + d[3]) * 0.3;
-      S.mPos[i * 3 + 1] = d[1] + Math.sin(tr * 0.17 + d[3] * 1.3) * 0.25;
-      S.mPos[i * 3 + 2] = d[2];
-    }
-    S.mGeo.attributes.position.needsUpdate = true;
+    // poussière (GPU) : temps, netteté calée sur l'objectif, taille des points en pixels du rendu
+    const DU = S.dustU;
+    DU.uTime.value = tr;
+    DU.uFocus.value = S.camera.position.distanceTo(S.lens.position);
+    DU.uScale.value = (h * S.pr * 0.5) / Math.tan((15 * Math.PI) / 180);
+    DU.uOp.value = intro * (1 - 0.5 * shot3);
+    DU.uBeamR.value = 0.35 + 0.4 * sstep(4.6, 6.6, T);
 
     // post-production
     const U = S.post.u;
@@ -1024,7 +1118,9 @@
       m.scale.set(s, s, s); m.rotation.z = tr * (0.3 - i * 0.5);
       m.material.opacity = fade * (0.6 - i * 0.2);
     });
-    S.ov.sparks.material.opacity = fade * 0.9;
+    const SU = S.ov.sparks.material.uniforms;
+    SU.uOp.value = fade * 0.9; SU.uTime.value = tr;
+    SU.uScale.value = (S.h * S.pr * 0.5) / Math.tan((16 * Math.PI) / 180);
     S.ov.sparks.scale.setScalar(0.8 + e * 0.9);
     S.post.renderOver(S.ovScene, S.ovCam);
   }
@@ -1033,22 +1129,37 @@
   function applyDomTimeline(T) {
     const vp = $('viewport');
     if (vp && mode === 'transition') {
-      const s = kf(T, [[9.4, 1.6], [11.05, 1.07, 'power3.in'], [12.45, 1.0, 'power2.out']]);
-      vp.style.transform = `scale(${s})`;
+      // arrivée sur le mur : la plongée le dépasse légèrement (0,985) puis il se pose, avec une petite secousse amortie
+      const s = kf(T, [[9.4, 1.6], [11.05, 1.06, 'power3.in'], [11.5, 0.986, 'power2.out'], [12.35, 1.0, 'sine.inOut']]);
+      const u = T - T_GATE_OFF;
+      const shake = u > 0 ? Math.exp(-u * 8) * Math.sin(u * 52) * 3.2 : 0;
+      vp.style.transform = `translate3d(0, ${shake.toFixed(2)}px, 0) scale(${s})`;
       const dim = $('lens-dim');
       if (dim) dim.style.opacity = String(kf(T, [[9.7, 0.2], [11.2, 0, 'power2.inOut']]));
+      // éclair chaud au passage de la lentille (exposition qui sature une fraction de seconde)
+      const flash = $('lens-flash');
+      if (flash) flash.style.opacity = String(kf(T, [[10.85, 0], [11.12, 0.78, 'power2.in'], [11.8, 0, 'power2.out']]));
     }
     // plan 02 : la carte recule en perspective et reste visible, puis s'efface avant la plongée
     const card = document.querySelector('#login-gate .login-card');
     if (card && mode === 'transition') {
       const narrow = window.innerWidth / Math.max(1, window.innerHeight) < 1.05 || window.innerWidth <= 560;
-      const u = kf(T, [[4.45, 0], [7.6, 1, 'power3.inOut']]);
+      const u = narrow ? kf(T, [[4.45, 0], [7.6, 1, 'power3.inOut']]) : kf(T, [[4.0, 0], [6.4, 1, 'power2.inOut']]);
       if (narrow) {
         card.style.transform = `translate3d(0, ${460 * u}px, ${-520 * u}px) rotateX(${32 * u}deg)`;
         card.style.opacity = String(1 - kf(T, [[4.5, 0], [6.1, 1, 'power2.in']]));
       } else {
-        card.style.transform = `translate3d(${170 * u}px, 0, ${-380 * u}px) rotateY(${-36 * u}deg)`;
-        card.style.opacity = String((1 - 0.45 * u) * (1 - kf(T, [[8.5, 0], [9.3, 1, 'power2.in']])));
+        // photo 1 : la carte pivote autour de son bord gauche (face tournée vers l'objectif, côté droit qui fuit),
+        // puis, sans s'arrêter, elle accélère et sort par la droite de l'écran en s'effaçant : elle a disparu
+        // avant que l'objectif soit de face (plus de carte qui traîne pendant la plongée).
+        // a = pivot (ralentit) ; b = sortie (démarre doucement pendant que le pivot finit) → vitesse continue
+        const a = kf(T, [[4.0, 0], [5.6, 1, 'power2.inOut']]);
+        const b = kf(T, [[5.1, 0], [6.9, 1, 'power3.in']]);
+        card.style.transformOrigin = '0% 50%';
+        card.style.transform = `translate3d(${(7 * a + 68 * b).toFixed(3)}vw, ${(-1.2 * a).toFixed(3)}vh, ${(-40 * a - 90 * b).toFixed(1)}px) rotateX(${(6 * a).toFixed(2)}deg) rotateY(${(36 * a + 24 * b).toFixed(2)}deg) rotateZ(${(-1.5 * a).toFixed(2)}deg)`;
+        const blur = 1.6 * a + 4 * b;
+        card.style.filter = blur > 0.02 ? `blur(${blur.toFixed(2)}px)` : '';
+        card.style.opacity = String(1 - kf(T, [[5.5, 0], [6.85, 1, 'power2.in']]));
       }
       card.style.visibility = parseFloat(card.style.opacity) <= 0.01 ? 'hidden' : '';
     }
@@ -1072,10 +1183,14 @@
     if (!running) return;
     rafId = requestAnimationFrame(loop);
     const dt = lastNow ? now - lastNow : 16; lastNow = now;
-    const tr = (now - tStart) / 1000;
+    const dts = Math.min(dt, 100) / 1000; // un onglet en pause ne fait pas sauter la timeline
+    const spd = mode === 'transition' ? speedAt(Tcur) : 1;
+    sceneT += dts * spd;
+    const tr = sceneT;
     let T = T_CLICK;
     if (mode === 'transition') {
-      T = dbg.freeze != null ? dbg.freeze : T_CLICK + (now - tTrans) / 1000 * dbg.scale;
+      if (dbg.freeze == null) Tcur += dts * dbg.scale * spd;
+      T = dbg.freeze != null ? dbg.freeze : Tcur;
       if (T >= T_GATE_OFF && !$('login-gate').classList.contains('lens-overlay')) gateOff();
       if (T >= T_PROJECT && !projected) project();
       if (T >= T_END) { finish(); return; }
@@ -1111,16 +1226,19 @@
     wall.classList.remove('mw-preproject');
     let scan = $('mw-scan');
     if (!scan && canvas) { scan = document.createElement('div'); scan.id = 'mw-scan'; canvas.appendChild(scan); }
-    // chaque élément apparaît au moment exact où la ligne néon passe sur son bord haut
-    const SCAN_Y0 = 50, SCAN_DY = 654, SCAN_TRAVEL = 1.2; // mêmes valeurs que #mw-scan dans index.html
+    // chaque élément est dévoilé PAR la ligne néon : la découpe commence quand la ligne atteint son bord haut
+    // (moins la marge d'ombre de 60 px) et descend à la même vitesse qu'elle → le bord du contenu colle à la ligne
+    const SCAN_Y0 = 50, SCAN_DY = 654, SCAN_TRAVEL = 1.36 * 0.88; // mêmes valeurs que #mw-scan dans index.html
+    const SPEED = SCAN_DY / SCAN_TRAVEL, PAD = 60; // px (repère du canvas 1600×893) par seconde
     const targets = wall.querySelectorAll(':scope > .wall-header, :scope > .api-float-card, .portrait-card, .radar-actions-row');
     if (canvas) {
       const cRect = canvas.getBoundingClientRect();
       const k = cRect.height / 893 || 1;
       targets.forEach((el) => {
-        const y = (el.getBoundingClientRect().top - cRect.top) / k;
-        const f = clamp((y - SCAN_Y0) / SCAN_DY, 0, 1);
-        el.style.animationDelay = (f * SCAN_TRAVEL).toFixed(3) + 's';
+        const r = el.getBoundingClientRect();
+        const top = (r.top - cRect.top) / k - PAD, hh = r.height / k + PAD * 2;
+        el.style.setProperty('--wd', ((top - SCAN_Y0) / SPEED).toFixed(3) + 's');
+        el.style.setProperty('--wt', Math.max(0.05, hh / SPEED).toFixed(3) + 's');
       });
     }
     wall.classList.remove('mw-projecting'); void wall.offsetWidth;
@@ -1129,7 +1247,7 @@
     // nettoyage groupé une fois toutes les animations terminées : un seul re-rendu, hors mouvement
     setTimeout(() => {
       wall.classList.remove('mw-projecting');
-      targets.forEach((el) => { el.style.animationDelay = ''; });
+      targets.forEach((el) => { el.style.removeProperty('--wd'); el.style.removeProperty('--wt'); });
       const vp = $('viewport');
       if (vp && mode !== 'transition' && mode !== 'ambient') vp.style.willChange = '';
     }, 3200);
@@ -1150,6 +1268,7 @@
     // le calque du mur reste promu jusqu'au nettoyage de project() : pas de re-rendu complet à la dernière image
     const vp = $('viewport');
     if (vp) vp.style.transform = '';
+    const fl = $('lens-flash'); if (fl) fl.style.opacity = '0';
     const wasProjected = projected;
     if (!projected) project();
     mode = 'idle';
@@ -1166,7 +1285,7 @@
   function startLoop() {
     if (running) return;
     running = true;
-    tStart = performance.now(); lastNow = 0;
+    tStart = performance.now(); lastNow = 0; sceneT = 0;
     rafId = requestAnimationFrame(loop);
   }
 
@@ -1180,8 +1299,9 @@
     if (stage) { stage.style.webkitMaskImage = 'none'; stage.style.maskImage = 'none'; }
     const ring = $('lens-ring'); if (ring) ring.style.opacity = 0;
     const sweep = $('lens-sweep'); if (sweep) sweep.style.opacity = '0';
+    const fl = $('lens-flash'); if (fl) fl.style.opacity = '0';
     const card = document.querySelector('#login-gate .login-card');
-    if (card) { card.style.transform = ''; card.style.opacity = ''; card.style.visibility = ''; }
+    if (card) { card.style.transform = ''; card.style.transformOrigin = ''; card.style.filter = ''; card.style.opacity = ''; card.style.visibility = ''; }
     if (vp) vp.style.willChange = '';
     $('wall')?.classList.remove('mw-preproject', 'mw-projecting');
     projected = false;
@@ -1277,7 +1397,7 @@
       const vpl = $('viewport'); if (vpl && vpl.style.willChange !== 'transform') { vpl.style.willChange = 'transform'; vpl.style.transform = 'scale(1.6)'; }
       $('wall')?.classList.add('mw-preproject');
       const skip = $('lens-skip'); if (skip) skip.removeAttribute('hidden');
-      tTrans = performance.now();
+      tTrans = performance.now(); Tcur = T_CLICK;
       startLoop();
     },
     skip() {
