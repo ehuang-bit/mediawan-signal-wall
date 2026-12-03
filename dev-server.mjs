@@ -34,12 +34,15 @@ const server = http.createServer(async (req, res) => {
       '.png': 'image/png',
       '.webp': 'image/webp',
       '.svg': 'image/svg+xml',
+      '.js': 'text/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
     };
     if (mimeMap[ext]) {
       const rel = reqUrl.pathname.replace(/^\/+/, '');
       const filePath = path.resolve(__dirname, rel);
       if (filePath.startsWith(path.resolve(__dirname) + path.sep) && fs.existsSync(filePath)) {
-        res.writeHead(200, { 'Content-Type': mimeMap[ext], 'Cache-Control': 'public, max-age=300' });
+        const cache = ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=300';
+        res.writeHead(200, { 'Content-Type': mimeMap[ext], 'Cache-Control': cache });
         res.end(fs.readFileSync(filePath));
         return;
       }
