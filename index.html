@@ -1257,35 +1257,25 @@
       radial-gradient(ellipse 45% 40% at 78% 10%, rgba(90, 58, 28, 0.32), transparent 70%),
       #060403;
   }
-  #lens-gl, #lens-bloom1, #lens-bloom2 {
+  /* rendu 3D + post-production (bloom, profondeur de champ, grain…) dans un seul canvas : lens-intro.js */
+  #lens-gl {
     position: absolute; left: 0; top: 0; width: 100%; height: 100%;
     opacity: 0; transition: opacity 1.1s var(--ease);
   }
   #login-gate.lens-ready #lens-gl { opacity: 1; }
-  #login-gate.lens-ready #lens-bloom1 { opacity: 0.5; }
-  #login-gate.lens-ready #lens-bloom2 { opacity: 0.8; }
-  /* le flou du bloom est calculé dans les petits canvas (lens-intro.js), pas en CSS plein écran */
-  #lens-bloom1, #lens-bloom2 { mix-blend-mode: screen; pointer-events: none; will-change: opacity; }
-  #lens-rays { position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; overflow: hidden; }
-  .lens-ray {
-    position: absolute;
-    left: -8vw;
-    top: -20vh;
-    width: 150vw;
-    transform-origin: 0% 50%;
-    background: linear-gradient(90deg, rgba(255, 214, 150, 0) 0%, rgba(255, 200, 130, 0.42) 9%, rgba(255, 178, 96, 0.18) 38%, rgba(255, 160, 80, 0) 78%);
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 62%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 62%, transparent 100%);
-    will-change: translate;
-    animation: lensRaySway 9s ease-in-out infinite alternate;
+  /* plan 04 : le canvas devient une surimpression transparente (verre + anneaux) au-dessus du mur */
+  #login-gate.lens-overlay { pointer-events: none; }
+  #login-gate.lens-overlay #lens-stage { background: transparent; }
+  #login-gate.lens-overlay #lens-login-wrap,
+  #login-gate.lens-overlay #lens-lang,
+  #login-gate.lens-overlay #lens-streaks,
+  #login-gate.lens-overlay #lens-dim,
+  #login-gate.lens-overlay #lens-ring { display: none; }
+  #lens-sweep {
+    position: absolute; top: -20%; left: 25%; width: 50%; height: 140%;
+    pointer-events: none; opacity: 0; mix-blend-mode: screen; will-change: transform, opacity;
+    background: linear-gradient(90deg, rgba(255, 200, 130, 0) 0%, rgba(255, 206, 140, 0.16) 35%, rgba(255, 236, 200, 0.34) 50%, rgba(255, 206, 140, 0.16) 65%, rgba(255, 200, 130, 0) 100%);
   }
-  .lens-ray.r2 {
-    left: auto; right: -8vw; transform-origin: 100% 50%;
-    background: linear-gradient(270deg, rgba(255, 214, 150, 0) 0%, rgba(255, 200, 130, 0.3) 9%, rgba(255, 178, 96, 0.12) 40%, rgba(255, 160, 80, 0) 80%);
-    opacity: 0; transition: opacity 3s ease;
-  }
-  #login-gate.lens-transition .lens-ray.r2 { opacity: 0.75; }
-  @keyframes lensRaySway { from { translate: 0 0; } to { translate: 0 1.5vh; } }
   #lens-streaks {
     position: absolute; left: 50%; top: 50%;
     width: 130vmax; height: 130vmax;
@@ -1296,10 +1286,6 @@
       rgba(255, 210, 150, 0) 2.7deg, rgba(255, 210, 150, 0) 5.2deg, rgba(255, 230, 190, 0.28) 5.45deg, rgba(255, 210, 150, 0) 5.8deg);
     -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0, transparent 21%, #000 51%, #000 74%, transparent 92%);
     mask-image: radial-gradient(circle at 50% 50%, transparent 0, transparent 21%, #000 51%, #000 74%, transparent 92%);
-  }
-  #lens-vignette {
-    position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.62) 100%);
   }
   #lens-lang {
     position: absolute; right: 3.4vw; top: 40px; z-index: 3;
@@ -1320,21 +1306,21 @@
   }
   .login-card {
     pointer-events: auto;
-    width: min(440px, 100%);
-    padding: 46px 44px 34px;
-    border-radius: 18px;
-    background: linear-gradient(160deg, rgba(42, 36, 31, 0.62), rgba(14, 12, 10, 0.74));
-    border: 1px solid rgba(255, 238, 214, 0.16);
-    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(18px) saturate(1.2);
-    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    width: min(400px, 100%);
+    padding: 42px 38px 30px;
+    border-radius: 16px;
+    background: linear-gradient(165deg, rgba(36, 31, 27, 0.66), rgba(10, 8, 7, 0.8));
+    border: 1px solid rgba(255, 238, 214, 0.14);
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 220, 170, 0.03);
+    backdrop-filter: blur(16px) saturate(1.15);
+    -webkit-backdrop-filter: blur(16px) saturate(1.15);
     transform-origin: 100% 50%;
-    animation: lensCardIn 0.9s cubic-bezier(.2, .8, .2, 1) 0.6s backwards;
+    animation: lensCardIn 1.1s cubic-bezier(.2, .8, .2, 1) 1.3s backwards;
   }
   @keyframes lensCardIn { from { opacity: 0; translate: 0 26px; filter: blur(12px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
   /* le recul 3D de la carte est piloté image par image par lens-intro.js */
   #login-gate.lens-transition .login-card { pointer-events: none; animation: none; will-change: transform, opacity; }
-  .lg-brand { text-align: center; font-size: 32px; font-weight: 400; letter-spacing: 0.34em; padding-left: 0.34em; color: #f6f0e8; }
+  .lg-brand { text-align: center; font-size: 28px; font-weight: 300; letter-spacing: 0.34em; padding-left: 0.34em; color: #f6f0e8; }
   .lg-sub { text-align: center; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.26em; color: rgba(230, 194, 122, 0.9); margin: 10px 0 38px; text-transform: uppercase; }
   .lg-label { display: block; font-size: 13px; color: rgba(243, 236, 228, 0.66); margin-bottom: 9px; }
   .lg-input {
@@ -1375,9 +1361,9 @@
     width: 600px; height: 600px; transform-origin: 0 0;
     will-change: transform, opacity;
     border-radius: 50%; pointer-events: none; opacity: 0;
-    border: 4px solid #ffe2ac;
-    box-shadow: 0 0 26px 6px rgba(255, 196, 110, 0.85), 0 0 90px 24px rgba(255, 170, 70, 0.45),
-      inset 0 0 22px 4px rgba(255, 210, 140, 0.65), inset 0 0 120px 40px rgba(10, 6, 2, 0.55);
+    border: 6px solid #fff4dc;
+    box-shadow: 0 0 0 2px rgba(255, 214, 150, 0.9), 0 0 22px 8px rgba(255, 200, 120, 0.9), 0 0 70px 26px rgba(255, 168, 70, 0.55), 0 0 160px 60px rgba(255, 150, 60, 0.22),
+      inset 0 0 0 2px rgba(255, 214, 150, 0.9), inset 0 0 26px 8px rgba(255, 206, 140, 0.75), inset 0 0 140px 50px rgba(8, 5, 2, 0.5);
   }
   #lens-skip {
     position: absolute; right: 28px; bottom: 26px; z-index: 4;
@@ -1680,18 +1666,8 @@
     <div id="lens-dim" aria-hidden="true"></div>
     <div id="lens-stage">
       <canvas id="lens-gl" aria-hidden="true"></canvas>
-      <canvas id="lens-bloom1" aria-hidden="true"></canvas>
-      <canvas id="lens-bloom2" aria-hidden="true"></canvas>
-      <div id="lens-rays" aria-hidden="true">
-        <div class="lens-ray" style="height:24vh;rotate:24deg;opacity:.85"></div>
-        <div class="lens-ray" style="height:11vh;rotate:31deg;opacity:.7;animation-delay:-3s"></div>
-        <div class="lens-ray" style="height:31vh;rotate:38deg;opacity:.6;animation-delay:-5s"></div>
-        <div class="lens-ray" style="height:6.5vh;rotate:17deg;opacity:.75;animation-delay:-2s"></div>
-        <div class="lens-ray r2" style="height:20vh;rotate:-28deg"></div>
-        <div class="lens-ray r2" style="height:8vh;rotate:-36deg"></div>
-      </div>
       <div id="lens-streaks" aria-hidden="true"></div>
-      <div id="lens-vignette" aria-hidden="true"></div>
+      <div id="lens-sweep" aria-hidden="true"></div>
       <div id="lens-lang" role="group" aria-label="Langue">
         <button type="button" id="lens-lang-fr" class="active">FR</button><span>|</span><button type="button" id="lens-lang-en">EN</button>
       </div>
