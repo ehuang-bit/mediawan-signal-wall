@@ -1442,6 +1442,195 @@
     .login-card, .lens-ray, #wall.mw-projecting, #wall.mw-projecting * { animation: none !important; }
     #mw-scan.run { animation: none; }
   }
+
+  /* =========================================================================
+     FONCTIONNALITÉS AJOUTÉES : fiche tendance, classement, import vidéo,
+     votes & commentaires, rafraîchissement, connexion Firebase
+     ========================================================================= */
+  .refresh-btn {
+    display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px;
+    border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.18);
+    font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-muted); letter-spacing: 0.04em;
+    transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: #fff; }
+  .refresh-btn svg { transition: transform 0.4s var(--ease); }
+  .refresh-btn.busy svg { animation: mwSpin 0.9s linear infinite; }
+  @keyframes mwSpin { to { transform: rotate(360deg); } }
+
+  .card-rank {
+    position: absolute; top: 9px; left: 9px; z-index: 6; padding: 3px 7px; border-radius: 999px;
+    background: rgba(12, 9, 7, 0.78); border: 1px solid rgba(255, 255, 255, 0.24);
+    font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: #fff;
+  }
+  .trend-card-slot.focused .card-rank { background: var(--accent); color: #19130f; border-color: var(--accent); }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag-pill {
+    font-family: var(--font-mono); font-size: 9.5px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14); color: var(--ink-muted); background: rgba(255, 255, 255, 0.04);
+  }
+  .tag-pill.kind { color: var(--accent); border-color: rgba(243, 200, 139, 0.4); }
+  .score-big { font-size: 22px; font-weight: 800; color: #fff; margin-top: 2px; }
+  .score-big small { font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+  .score-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); margin-top: 6px; overflow: hidden; }
+  .score-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transform-origin: left; animation: mwGrow 0.9s var(--ease) both; }
+  .score-bar.mint i { background: var(--mint); }
+  @keyframes mwGrow { from { transform: scaleX(0); } }
+  .dos-meta-line { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--ink-muted); margin-top: 8px; }
+  .dos-meta-line b { color: #fff; font-weight: 700; }
+  .evo-up { color: var(--mint); font-family: var(--font-mono); font-weight: 700; }
+  .evo-down { color: var(--pop); font-family: var(--font-mono); font-weight: 700; }
+
+  /* Fiche tendance : onglets */
+  .fiche-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); width: fit-content; margin-bottom: 14px; }
+  .fiche-tab { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 13px; border-radius: 999px; color: var(--ink-muted); transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+  .fiche-tab:hover { color: #fff; }
+  .fiche-tab.active { background: var(--accent); color: #19130f; }
+  .fiche-pane { animation: mwFade 0.32s var(--ease); }
+  @keyframes mwFade { from { opacity: 0; transform: translateY(6px); } }
+  .fiche-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .reason-list, .action-list { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .reason-list li, .action-list li { font-size: 12px; color: var(--ink-muted); line-height: 1.45; display: flex; gap: 8px; }
+  .reason-list li::before { content: '↗'; color: var(--mint); font-family: var(--font-mono); }
+  .action-list li span.n { font-family: var(--font-mono); color: var(--accent); font-weight: 700; flex-shrink: 0; }
+  .gr-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .gr-table th { font-family: var(--font-mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); font-weight: 600; }
+  .gr-table td { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); vertical-align: top; color: var(--ink-muted); line-height: 1.45; }
+  .gr-table td:first-child { color: #fff; font-weight: 700; width: 22%; }
+  .gr-table td.gain::before { content: '+ '; color: var(--mint); font-weight: 700; }
+  .gr-table td.risk::before { content: '− '; color: var(--pop); font-weight: 700; }
+  .aud-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin-top: 8px; font-size: 12px; }
+  .aud-grid span { display: block; font-family: var(--font-mono); font-size: 8.5px; text-transform: uppercase; color: var(--ink-soft); }
+
+  /* Votes & commentaires */
+  .vote-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .vote-btn { border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); padding: 10px; text-align: left; transition: border-color 0.2s var(--ease), background 0.2s var(--ease), transform 0.2s var(--ease); }
+  .vote-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .vote-btn.mine { border-color: var(--accent); background: rgba(243, 200, 139, 0.14); }
+  .vote-btn b { display: block; font-size: 12px; color: #fff; }
+  .vote-btn small { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-soft); }
+  .vote-btn .score-bar i { animation-duration: 0.6s; }
+  .comment-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 190px; overflow-y: auto; }
+  .comment { border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); padding: 9px 11px; animation: mwFade 0.3s var(--ease); }
+  .comment-top { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--ink-soft); }
+  .comment-top b { color: #fff; font-size: 11.5px; }
+  .comment p { margin: 4px 0 0; font-size: 12px; color: var(--ink-muted); line-height: 1.45; user-select: text; -webkit-user-select: text; }
+  .comment-del { font-size: 10px; color: var(--ink-soft); }
+  .comment-del:hover { color: var(--pop); }
+  .comment-form { display: flex; gap: 8px; margin-top: 10px; }
+  .comment-form textarea { flex: 1; min-height: 38px; max-height: 90px; resize: vertical; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18); padding: 9px 12px; font-size: 12px; color: #fff; user-select: text; -webkit-user-select: text; }
+  .form-error { font-size: 11px; color: var(--pop); margin-top: 6px; min-height: 14px; }
+
+  /* Vue CLASSEMENT */
+  #ranking-stage {
+    position: absolute; top: 108px; left: 34px; right: 34px; bottom: 24px; z-index: 14;
+    opacity: 0; pointer-events: none; transform: translateY(10px);
+    transition: opacity 0.32s var(--ease), transform 0.35s var(--ease);
+    display: grid; grid-template-columns: 300px 1fr; gap: 16px;
+  }
+  #wall.is-ranking #ranking-stage { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  #wall.is-ranking #radar-stage { opacity: 0; transform: translateY(14px); pointer-events: none; }
+  #wall.is-ranking .api-float-card { opacity: 0; pointer-events: none; }
+  .rank-panel { border-radius: 16px; background: rgba(18, 14, 12, 0.86); border: 1px solid rgba(255, 248, 232, 0.3); backdrop-filter: blur(18px); padding: 16px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .rank-panel h3 { margin: 0 0 4px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .rank-panel .hint { font-size: 11px; color: var(--ink-soft); margin: 0 0 10px; }
+  .cat-tile { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.09); background: rgba(255, 255, 255, 0.035); text-align: left; margin-bottom: 7px; transition: border-color 0.2s var(--ease), background 0.2s var(--ease); }
+  .cat-tile:hover { border-color: rgba(243, 200, 139, 0.5); }
+  .cat-tile.active { border-color: var(--accent); background: rgba(243, 200, 139, 0.12); }
+  .cat-tile b { font-size: 13px; color: #fff; }
+  .cat-tile small { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-soft); grid-column: 1; }
+  .cat-tile .evo-up, .cat-tile .evo-down { grid-row: 1 / span 2; grid-column: 2; font-size: 15px; }
+  .rank-table-wrap { overflow-y: auto; min-height: 0; flex: 1; }
+  .rank-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .rank-table th { position: sticky; top: 0; background: rgba(20, 16, 13, 0.98); font-family: var(--font-mono); font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); text-align: left; padding: 7px 8px; font-weight: 600; }
+  .rank-table td { padding: 9px 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); color: var(--ink-muted); }
+  .rank-table tr.row { cursor: pointer; transition: background 0.15s var(--ease); }
+  .rank-table tr.row:hover td { background: rgba(255, 255, 255, 0.05); color: #fff; }
+  .rank-table .rk { font-family: var(--font-mono); font-weight: 700; color: var(--accent); width: 34px; }
+  .rank-table .ttl { color: #fff; font-weight: 700; }
+  .rank-table .num { font-family: var(--font-mono); }
+  .mini-bar { display: inline-block; width: 46px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); vertical-align: middle; margin-right: 6px; overflow: hidden; }
+  .mini-bar i { display: block; height: 100%; background: var(--accent); }
+  .rank-sort { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+
+  /* Import vidéo */
+  .import-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+  .field-lbl { display: block; font-family: var(--font-mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin: 10px 0 5px; }
+  .field-lbl:first-child { margin-top: 0; }
+  .dark-field.block { width: 100%; border-radius: 10px; }
+  .metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .measure-out { min-height: 100%; }
+  .measure-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .source-note { font-size: 11px; color: var(--ink-soft); line-height: 1.5; margin-top: 10px; }
+
+  /* Notifications : heure relative et lien vers la tendance */
+  .alert-item { width: 100%; text-align: left; }
+  .alert-time { display: block; font-family: var(--font-mono); font-size: 8.5px; color: var(--ink-soft); margin-top: 2px; }
+
+  /* Connexion Firebase */
+  .lg-error { min-height: 16px; font-size: 11px; color: #ff9b86; margin: 8px 0 0; text-align: center; }
+  .lg-mode { margin-top: 8px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em; color: rgba(255, 236, 205, 0.55); text-align: center; }
+  .lg-forgot { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) {
+    .refresh-btn.busy svg, .score-bar i, .fiche-pane, .comment { animation: none; }
+  }
+
+  /* ---------- Tutoriel de première connexion ---------- */
+  .help-btn {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 1px solid var(--pill-border); background: var(--pill-bg);
+    color: var(--ink); font: 700 12px/1 var(--font-ui); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
+  }
+  .help-btn:hover { transform: scale(1.08); border-color: var(--accent); color: var(--accent); }
+  #tour-layer { position: fixed; inset: 0; z-index: 9000; pointer-events: auto; }
+  #tour-layer[hidden] { display: none; }
+  #tour-spot {
+    position: fixed; border-radius: 18px; pointer-events: none;
+    box-shadow: 0 0 0 200vmax rgba(8, 6, 5, 0.74);
+    outline: 1.5px solid rgba(243, 200, 139, 0.9); outline-offset: 0;
+    transition: top 0.45s var(--ease), left 0.45s var(--ease), width 0.45s var(--ease), height 0.45s var(--ease), outline-color 0.3s;
+  }
+  #tour-spot::after {
+    content: ''; position: absolute; inset: -6px; border-radius: 22px;
+    border: 1px solid rgba(243, 200, 139, 0.35);
+    animation: tourPulse 1.8s ease-in-out infinite;
+  }
+  #tour-spot.no-target { outline-color: transparent; }
+  #tour-spot.no-target::after { display: none; }
+  @keyframes tourPulse { 0%, 100% { opacity: 0.25; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.015); } }
+  #tour-card {
+    position: fixed; width: 348px; max-width: calc(100vw - 32px);
+    background: rgba(22, 17, 14, 0.96); color: var(--ink);
+    border: 1px solid rgba(243, 200, 139, 0.32); border-radius: 16px;
+    padding: 18px 18px 14px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    font-family: var(--font-ui); user-select: text;
+    transition: top 0.45s var(--ease), left 0.45s var(--ease), opacity 0.25s;
+  }
+  #tour-card .tour-kicker { font: 600 10px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  #tour-card h3 { margin: 8px 0 8px; font-size: 17px; line-height: 1.25; font-weight: 800; }
+  #tour-card p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ink-muted); }
+  #tour-card p b { color: var(--ink); font-weight: 700; }
+  #tour-card .tour-dots { display: flex; gap: 5px; margin: 14px 0 12px; }
+  #tour-card .tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(247, 243, 236, 0.18); transition: width 0.3s var(--ease), background 0.3s; }
+  #tour-card .tour-dots i.on { width: 18px; background: var(--accent); }
+  #tour-card .tour-foot { display: flex; align-items: center; gap: 8px; }
+  #tour-card .tour-skip { margin-right: auto; background: none; border: 0; color: var(--ink-soft); font: 500 11.5px var(--font-ui); cursor: pointer; padding: 6px 0; }
+  #tour-card .tour-skip:hover { color: var(--ink); }
+  #tour-card .tour-btn {
+    height: 32px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--pill-border); background: var(--pill-bg); color: var(--ink);
+    font: 700 11px var(--font-ui); letter-spacing: 0.04em;
+  }
+  #tour-card .tour-btn.primary { background: var(--accent); border-color: var(--accent); color: #1a120c; }
+  #tour-card .tour-btn:focus-visible, #tour-card .tour-skip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #tour-card .tour-keys { margin-top: 10px; font: 500 10px var(--font-mono); color: var(--ink-soft); }
+  @media (prefers-reduced-motion: reduce) {
+    #tour-spot, #tour-card { transition: none; }
+    #tour-spot::after { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -1491,6 +1680,11 @@
                 <div class="clock-date" id="clock-date">Mercredi 2 Décembre</div>
               </div>
 
+              <button type="button" class="refresh-btn" id="refresh-btn" title="Rafraîchir les données">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+                <span id="refresh-lbl">Rafraîchir</span>
+              </button>
+
               <button type="button" class="bell-btn" id="bell-btn" aria-label="Notifications Oriane">
                 <svg width="18" height="19" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                   <path d="M14.2 12.6H3.8L5.2 10.6V7.1C5.2 4.9 6.9 3.1 9 3.1C11.1 3.1 12.8 4.9 12.8 7.1V10.6L14.2 12.6Z" fill="#f7f3ec"/>
@@ -1499,12 +1693,15 @@
                 </svg>
                 <span class="bell-badge" id="bell-badge"></span>
               </button>
+              <button type="button" class="help-btn" id="tour-btn" title="Revoir le tutoriel" aria-label="Revoir le tutoriel">?</button>
             </div>
 
             <nav class="subnav-row" aria-label="Navigation principale">
               <button type="button" class="nav-link active" id="btn-nav-radar" role="tab" aria-selected="true">RADAR</button>
               <span class="nav-dot">•</span>
               <button type="button" class="nav-link" id="btn-nav-dossiers" role="tab" aria-selected="false">DOSSIERS</button>
+              <span class="nav-dot">•</span>
+              <button type="button" class="nav-link" id="btn-nav-ranking" role="tab" aria-selected="false">CLASSEMENT</button>
               <span class="nav-dot">•</span>
               <button type="button" class="nav-link active-panel" id="btn-nav-api" title="Afficher/Masquer Configuration des Clés API">
                 <span>GESTION API</span>
@@ -1586,11 +1783,30 @@
             <button type="button" class="radar-pill-btn" id="btn-open-adapt">
               <span id="lbl-adapt">ADAPTER</span>
             </button>
+            <button type="button" class="radar-pill-btn" id="btn-open-import">
+              <span>＋</span>
+              <span id="lbl-import">IMPORTER UNE VIDÉO</span>
+            </button>
           </div>
         </section>
 
         <!-- VIEW 2: DOSSIERS FULL BREAKDOWN -->
         <section id="dossiers-stage" aria-label="Dossier actif"></section>
+
+        <!-- VIEW 3: CLASSEMENT PAR CATÉGORIE -->
+        <section id="ranking-stage" aria-label="Classement des tendances">
+          <div class="rank-panel">
+            <h3>Catégories</h3>
+            <p class="hint">Évolution moyenne sur la dernière période de la courbe d’émergence.</p>
+            <div id="cat-tiles"></div>
+          </div>
+          <div class="rank-panel">
+            <h3 id="rank-title">Classement des tendances</h3>
+            <p class="hint">Rang = score d’émergence, puis score de confiance en cas d’égalité. Cliquez une ligne pour ouvrir le dossier.</p>
+            <div class="rank-sort" id="rank-sort"></div>
+            <div class="rank-table-wrap"><table class="rank-table" id="rank-table"></table></div>
+          </div>
+        </section>
 
         <!-- MODAL: ORIANE VIDEO THEATER + MULTI-NETWORK WEAK-SIGNAL SCANNER -->
         <div class="modal-overlay" id="oriane-modal" role="dialog" aria-modal="true" aria-label="Analyse avec Oriane">
@@ -1646,6 +1862,43 @@
           </div>
           <div class="modal-body" id="bm-body"></div>
         </div>
+
+        <!-- MODAL: IMPORTER UNE VIDÉO ET MESURER LA TENDANCE AUTOUR -->
+        <div class="modal-overlay" id="import-modal" role="dialog" aria-modal="true" aria-label="Importer une vidéo">
+          <div class="modal-head">
+            <span class="modal-title">Importer une vidéo · mesurer la tendance autour</span>
+            <button type="button" class="modal-close" id="im-close" aria-label="Fermer">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="import-grid">
+              <form id="import-form" novalidate>
+                <label class="field-lbl" for="im-url">Lien de la vidéo (TikTok, Instagram, YouTube)</label>
+                <input class="dark-field block" id="im-url" type="url" placeholder="https://www.tiktok.com/@compte/video/…" />
+                <label class="field-lbl" for="im-title">Titre ou sujet</label>
+                <input class="dark-field block" id="im-title" type="text" placeholder="Huis clos dans un ascenseur, 1 étage = 1 mensonge" />
+                <label class="field-lbl" for="im-tags">Hashtags (séparés par des espaces)</label>
+                <input class="dark-field block" id="im-tags" type="text" placeholder="#microserie #huisclos #pov" />
+                <label class="field-lbl" for="im-hook">Accroche ou texte à l’écran (facultatif)</label>
+                <input class="dark-field block" id="im-hook" type="text" placeholder="Chaque étage, quelqu’un ment." />
+                <label class="field-lbl">Chiffres publics de la vidéo (facultatif, améliore la mesure)</label>
+                <div class="metric-grid">
+                  <input class="dark-field block" id="im-views" type="number" min="0" placeholder="Vues" aria-label="Vues" />
+                  <input class="dark-field block" id="im-followers" type="number" min="0" placeholder="Abonnés" aria-label="Abonnés du compte" />
+                  <input class="dark-field block" id="im-date" type="date" aria-label="Date de publication" />
+                  <input class="dark-field block" id="im-likes" type="number" min="0" placeholder="J’aime" aria-label="J’aime" />
+                  <input class="dark-field block" id="im-comments" type="number" min="0" placeholder="Commentaires" aria-label="Commentaires" />
+                  <input class="dark-field block" id="im-shares" type="number" min="0" placeholder="Partages" aria-label="Partages" />
+                </div>
+                <div class="form-error" id="im-error"></div>
+                <button type="submit" class="radar-pill-btn primary" id="im-submit" style="margin-top:6px">▶ Mesurer la tendance</button>
+              </form>
+              <div class="glass-box measure-out" id="im-result">
+                <div class="dos-box-lbl">Résultat de la mesure</div>
+                <p class="source-note">Collez le lien d’une vidéo repérée. Le radar calcule sa surperformance (vues par abonné, engagement, âge), puis cherche avec Oriane les vidéos récentes qui reprennent le même sujet ou les mêmes hashtags.</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
 
       <!-- Bottom Recessed LED Binder Shelf (Aligned flush inside 3D Blender niche x 224..1364) -->
@@ -1685,7 +1938,9 @@
             <span id="lens-btn-label">Accéder au Radar</span>
             <i id="lens-shine"></i>
           </button>
+          <div class="lg-error" id="lg-error" role="alert"></div>
           <div class="lg-foot" id="lg-foot">Accès réservé aux équipes Mediawan</div>
+          <div class="lg-mode" id="lg-mode"></div>
         </form>
       </div>
     </div>
@@ -1693,6 +1948,7 @@
     <button type="button" id="lens-skip" hidden>Passer l’intro ›</button>
   </div>
 
+<script src="/firebase-config.js"></script>
 <script src="/lens-intro.js"></script>
 <script>
 (() => {
@@ -1702,6 +1958,9 @@
     LEGACY_ORIANE: 'mediawan_oriane_api_key',
     ORIANE_CLUSTERS: 'mw_dark_oriane_clusters_v1',
     NOTIFS: 'mw_dark_notifs_v1',
+    SOCIAL: 'mw_dark_social_v1',
+    LAST_SYNC: 'mw_dark_last_sync_v1',
+    LAST_QUERY: 'mw_dark_last_query_v1',
   };
 
   const ytThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
@@ -1909,6 +2168,481 @@
     },
   ];
 
+  /* Fiche détaillée des signaux de démonstration : hashtags, public, confiance,
+     raisons, apports / risques (dont budget) et recommandations. Contenu d'exemple,
+     à remplacer par les sorties du moteur Oriane quand une clé est configurée. */
+  const SIGNAL_EXTRAS = {
+    'mw-sig-ws1': {
+      confidence: 74,
+      hashtags: ['#huisclos', '#microserie', '#ascenseur', '#pov', '#serieTikTok'],
+      audience: { age: '18–30 ans', profile: 'Amateurs de mini-séries verticales et de twists', habits: 'Regardent les épisodes à la suite, commentent les théories', geo: 'France & Belgique' },
+      reasons: ['Concept lisible en 3 secondes : un étage, un mensonge', '14 créateurs reprennent déjà le format en 3 jours', 'Coût de tournage quasi nul, donc facile à copier et à faire circuler'],
+      gainsVsRisks: [
+        { axis: 'Audience', gain: 'Format vertical natif, idéal pour recruter les 18–30 ans', risk: 'Compte encore petit (6,2K abonnés) : la vague peut retomber vite' },
+        { axis: 'Budget', gain: 'Pilote 10×12’ estimé entre 40 et 80 k€', risk: 'Passer au format plateforme demande un vrai décor et une écriture plus longue' },
+        { axis: 'Droits & calendrier', gain: 'Créateur indépendant, sans agent ni contrat connu', risk: 'Un concurrent peut copier le concept sans le créateur' },
+      ],
+      actions: ['Contacter @cabine.neuf cette semaine pour une option de 6 mois', 'Commander un épisode pilote de 12 minutes en tournage léger', 'Tester la diffusion sur un compte Mediawan avant la plateforme'],
+    },
+    'mw-sig-03': {
+      confidence: 82,
+      hashtags: ['#animation2D', '#gobelins', '#handdrawn', '#shortfilm', '#animtok'],
+      audience: { age: '15–28 ans', profile: 'Fans d’animation indépendante et étudiants en art', habits: 'Partagent les courts sur Instagram et TikTok, suivent les écoles', geo: 'France puis international' },
+      reasons: ['Rejet croissant de l’animation générée par IA au profit du dessin main', 'Courts de 60 à 90 secondes faciles à partager', 'Les animateurs se répondent entre eux, ce qui multiplie les reprises'],
+      gainsVsRisks: [
+        { axis: 'Audience', gain: 'Public jeune et engagé, très présent sur Instagram', risk: 'Audience encore fragmentée entre plusieurs petits comptes' },
+        { axis: 'Budget', gain: 'Pilote 2D de 8×15’ estimé entre 250 et 400 k€', risk: 'L’animation dessinée à la main coûte cher à l’échelle d’une série' },
+        { axis: 'Talents', gain: 'Repérer des animateurs avant les grands studios', risk: 'Talents en fin d’études, peu habitués aux contraintes de production' },
+      ],
+      actions: ['Rencontrer le duo d’animateurs le plus repris', 'Co-développer un pilote avec Mediawan Kids & Family', 'Présenter le projet aux aides du CNC pour l’animation'],
+    },
+    'mw-sig-01': {
+      confidence: 88,
+      hashtags: ['#knightsofguinevere', '#glitchproductions', '#indieanimation', '#fanart', '#pilot'],
+      audience: { age: '15–26 ans', profile: 'Communauté des séries animées indépendantes (Glitch, Hazbin)', habits: 'Fan-edits, théories, fan-art, visionnages répétés', geo: 'International, forte communauté francophone' },
+      reasons: ['Le pilote a dépassé plusieurs millions de vues en quelques jours', 'Forte production de fan-edits et de théories, signe d’attachement durable', 'Studio indépendant sans accord de distribution connu en Europe'],
+      gainsVsRisks: [
+        { axis: 'Audience', gain: 'Fandom déjà mobilisé, risque de lancement réduit', risk: 'Public très international, moins centré sur la France' },
+        { axis: 'Budget', gain: 'Acquisition de droits plutôt que production complète', risk: 'Prix des droits en hausse rapide si d’autres acheteurs arrivent' },
+        { axis: 'Droits & calendrier', gain: 'Fenêtre ouverte tant qu’aucune plateforme n’a signé', risk: 'Le studio peut préférer rester indépendant sur YouTube' },
+      ],
+      actions: ['Contacter GLITCH pour les droits de distribution FR/EU', 'Proposer un doublage français et une diffusion plateforme', 'Suivre chaque semaine les vues et les fan-edits avant l’offre'],
+    },
+    'mw-sig-ws2': {
+      confidence: 69,
+      hashtags: ['#imposteur', '#jeudesociete', '#diner', '#socialdeduction', '#entreamis'],
+      audience: { age: '18–35 ans', profile: 'Amateurs de jeux de déduction (Loup-garou, Among Us)', habits: 'Rejouent le format entre amis et le publient', geo: 'France' },
+      reasons: ['Mécanique de jeu simple et rejouable à la maison', 'Chaque épisode crée du débat dans les commentaires', 'Format peu coûteux qui se prête au prime comme au digital'],
+      gainsVsRisks: [
+        { axis: 'Audience', gain: 'Format familial et social, bon pour la télévision', risk: 'Concept proche de formats existants, à différencier' },
+        { axis: 'Budget', gain: '3 épisodes pilotes estimés entre 60 et 120 k€', risk: 'Casting de personnalités qui peut faire monter le coût' },
+        { axis: 'Droits', gain: 'Format encore non déposé', risk: 'Mécanique difficile à protéger juridiquement' },
+      ],
+      actions: ['Écrire la bible du format avec les créateurs', 'Tourner 3 épisodes pilotes pour YouTube', 'Présenter le format à France TV si les pilotes performent'],
+    },
+    'mw-sig-07': {
+      confidence: 80,
+      hashtags: ['#jetlagthegame', '#travelgame', '#train', '#challenge', '#realitygame'],
+      audience: { age: '18–34 ans', profile: 'Public des jeux de voyage et d’aventure', habits: 'Regardent des épisodes longs de 40 minutes sur YouTube', geo: 'International, adaptable en Europe' },
+      reasons: ['Épisodes longs qui retiennent pourtant le public', 'Format adaptable dans chaque pays avec des talents locaux', 'Partenariats possibles avec les acteurs du transport'],
+      gainsVsRisks: [
+        { axis: 'Audience', gain: 'Format feuilletonnant qui fidélise', risk: 'Moins viral en formats courts' },
+        { axis: 'Budget', gain: 'Sponsoring transport pour couvrir une partie des coûts', risk: 'Tournage itinérant coûteux, estimé entre 150 et 300 k€ par saison' },
+        { axis: 'Droits', gain: 'Licence de format envisageable', risk: 'Créateurs américains attachés à leur modèle indépendant' },
+      ],
+      actions: ['Proposer une licence d’adaptation française', 'Identifier deux talents FR pour un pilote', 'Approcher un partenaire ferroviaire pour le financement'],
+    },
+    'mw-sig-ws3': {
+      confidence: 66,
+      hashtags: ['#neopolar', '#metro', '#shotoniphone', '#thriller', '#binaural'],
+      audience: { age: '20–35 ans', profile: 'Amateurs de thrillers et de cinéma de genre', habits: 'Écoutent au casque, revoient pour les détails', geo: 'France, grandes villes' },
+      reasons: ['Esthétique nocturne reconnaissable, tournée au téléphone', 'Son binaural qui pousse à regarder au casque et à partager', 'Deux réalisateurs émergents encore sans représentation'],
+      gainsVsRisks: [
+        { axis: 'Audience', gain: 'Identité visuelle forte et différenciante', risk: 'Public de niche, croissance plus lente' },
+        { axis: 'Budget', gain: 'Mini-série 6×20’ estimée entre 300 et 600 k€', risk: 'Tourner dans le métro demande des autorisations' },
+        { axis: 'Talents', gain: 'Repérer deux réalisateurs tôt', risk: 'Peu d’expérience sur un format long' },
+      ],
+      actions: ['Rencontrer les deux réalisateurs', 'Financer un court de 10 minutes comme vitrine', 'Positionner le projet chez Mediawan Fiction'],
+    },
+    'mw-sig-ws4': {
+      confidence: 61,
+      hashtags: ['#repondeur', '#archives', '#brocante', '#enquete', '#patrimoine'],
+      audience: { age: '22–40 ans', profile: 'Curieux d’histoires vraies et de patrimoine', habits: 'Écoutent des podcasts, partagent les histoires touchantes', geo: 'France' },
+      reasons: ['Histoires vraies retrouvées sur des objets de brocante', 'Forte émotion qui pousse au partage en message privé', 'Format qui passe aussi bien en vidéo qu’en podcast'],
+      gainsVsRisks: [
+        { axis: 'Audience', gain: 'Public fidèle des formats d’enquête', risk: 'Croissance lente, peu de reprises par d’autres créateurs' },
+        { axis: 'Budget', gain: 'Docu-série 8×26’ estimée entre 200 et 350 k€', risk: 'Recherche documentaire longue' },
+        { axis: 'Droits', gain: 'Concept original', risk: 'Droit à l’image et à la voix des personnes enregistrées à vérifier' },
+      ],
+      actions: ['Vérifier le cadre juridique des enregistrements', 'Développer une collection podcast puis vidéo', 'Associer Mediawan Docs pour l’enquête'],
+    },
+  };
+
+  const CAT_LABEL = { Documentary: 'Documentaire', Fiction: 'Fiction', Animation: 'Animation', Divertissement: 'Divertissement', Talents: 'Talents' };
+  const catLabel = (c) => CAT_LABEL[c] || c || 'Autre';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fmtDate = (iso) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  const fmtTime = (d = new Date()) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  function relTime(iso) {
+    const t = new Date(iso).getTime();
+    if (!t) return '';
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'à l’instant';
+    if (m < 60) return `il y a ${m} min`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `il y a ${h} h`;
+    return `il y a ${Math.round(h / 24)} j`;
+  }
+
+  /** Évolution en % entre les deux derniers points de la courbe d'émergence. */
+  function evolutionPct(curve) {
+    const c = Array.isArray(curve) ? curve : [];
+    if (c.length < 2 || !c[c.length - 2]) return 0;
+    return Math.round(((c[c.length - 1] - c[c.length - 2]) / c[c.length - 2]) * 100);
+  }
+
+  const DEFAULT_AUDIENCE = {
+    Animation: { age: '15–26 ans', profile: 'Fans d’animation et de culture web', habits: 'Fan-art, théories, partage de courts', geo: 'France & international' },
+    Fiction: { age: '18–32 ans', profile: 'Amateurs de séries courtes et de twists', habits: 'Visionnage en série, commentaires', geo: 'France' },
+    Divertissement: { age: '18–34 ans', profile: 'Public des jeux et formats entre amis', habits: 'Rejouent et partagent le format', geo: 'France' },
+    Documentary: { age: '22–40 ans', profile: 'Curieux d’histoires vraies', habits: 'Partage en message privé, podcasts', geo: 'France' },
+    Talents: { age: '16–30 ans', profile: 'Communauté du créateur', habits: 'Suivent le créateur sur plusieurs réseaux', geo: 'France' },
+  };
+
+  /** Normalise un signal (démo ou Oriane) pour que toutes les vues aient les mêmes champs. */
+  function enrichSignal(raw) {
+    const s = { ...raw, ...(SIGNAL_EXTRAS[raw.id] || {}) };
+    s.emergence = Math.round(Number(s.emergence ?? s.emergenceScore ?? s.score ?? 0));
+    s.confidence = Math.round(Number(s.confidence ?? s.confidenceScore ?? 60));
+    s.t0 = s.t0 || daysAgoIso(Number(s.days) || 7);
+    s.hashtags = (s.hashtags && s.hashtags.length ? s.hashtags : []).map((h) => (String(h).startsWith('#') ? h : `#${h}`));
+    s.audience = s.audience || DEFAULT_AUDIENCE[s.category] || DEFAULT_AUDIENCE.Fiction;
+    s.reasons = s.reasons && s.reasons.length ? s.reasons : [s.why].filter(Boolean);
+    s.gainsVsRisks = s.gainsVsRisks && s.gainsVsRisks.length ? s.gainsVsRisks : [
+      { axis: 'Audience', gain: 'Signal encore inconnu du grand public : entrée à moindre coût', risk: 'Signal jeune, à confirmer sur plusieurs semaines' },
+      { axis: 'Budget', gain: 'Pilote réalisable avec les créateurs à l’origine du signal', risk: 'Budget de série à chiffrer avec le pôle cible' },
+    ];
+    s.actions = s.actions && s.actions.length ? s.actions : [s.rec?.head, s.rec?.body].filter(Boolean);
+    s.evolution = evolutionPct(s.curve);
+    s.verdict = s.verdict || (s.emergence >= 90 && s.confidence >= 75 ? 'act' : s.emergence >= 85 ? 'watch' : 'early');
+    return s;
+  }
+
+  /** Transforme un cluster renvoyé par /api/discover en signal du mur, sans perdre ses champs. */
+  function signalFromCluster(c, idx = 0) {
+    const score = Math.round(c.emergenceScore || c.score || 80);
+    return {
+      id: c.id || `ori-${Date.now()}-${idx}`,
+      title: c.title,
+      artist: c.artist || '@oriane_weak',
+      category: c.category || 'Fiction',
+      market: c.market || 'FR',
+      days: c.days || 3,
+      t0: c.t0,
+      score,
+      emergence: score,
+      confidence: c.confidenceScore,
+      vel: c.vel || '+0%',
+      unknownTag: 'Inconnu du grand public',
+      cardGrad: 'linear-gradient(155deg,#0ea5e9,#6366f1 55%,#1e1b4b)',
+      isHeroPoster: false,
+      cover: c.cover || (c.videos || []).find((v) => v.thumbnail)?.thumbnail || '',
+      platforms: c.platforms || ['TikTok', 'Instagram', 'YouTube'],
+      why: c.whyTrending || 'Signal faible détecté par Oriane multi-réseaux (<90K abonnés, ≤14j).',
+      reasons: (c.predictors || []).map((p) => `${p.fr} : ${p.p}`),
+      hashtags: c.hashtags || [],
+      audience: c.targetAudience ? { age: c.targetAudience.ageRange, profile: c.targetAudience.profile, habits: c.targetAudience.habits, geo: c.targetAudience.geo } : null,
+      gainsVsRisks: c.gainsVsRisks || [],
+      actions: [c.rec?.head, c.rec?.body, c.peakEstimate].filter(Boolean),
+      rec: { pole: c.rec?.pole || 'Mediawan Studio', format: c.rec?.format || 'Série courte', head: c.rec?.head || 'Optionner rapidement.' },
+      verdict: c.verdict,
+      curve: [12, 18, 28, 42, 60, 77, score],
+      pillars: (c.predictors || []).length
+        ? c.predictors.map((p) => ({ n: p.fr, s: p.s, m: p.m }))
+        : [{ n: 'Remix organique', s: 26, m: 30 }, { n: 'Vélocité cross-réseaux', s: 23, m: 25 }, { n: 'Intention adaptation', s: 21, m: 25 }, { n: 'Anomalie micro-compte', s: 18, m: 20 }],
+      videos: c.videos || [],
+      source: 'Oriane',
+    };
+  }
+
+  /* Votes & commentaires par signal (stockés dans ce navigateur) */
+  const social = readJson(STORAGE.SOCIAL, {});
+  const VOTES = [
+    { k: 'act', label: 'Agir', hint: 'Lancer un contact ou une option' },
+    { k: 'watch', label: 'Surveiller', hint: 'Suivre encore deux semaines' },
+    { k: 'pass', label: 'Passer', hint: 'Pas pour Mediawan' },
+  ];
+  function sigSocial(id) {
+    if (!social[id]) social[id] = { votes: {}, comments: [] };
+    return social[id];
+  }
+  const saveSocial = () => writeJson(STORAGE.SOCIAL, social);
+  const me = () => state.user || { email: 'invite@local', firstName: 'Invité' };
+
+  /* Votes et avis : partagés via Firestore quand Firebase est configuré et qu'on est connecté,
+     sinon enregistrés dans ce navigateur. Les fonctions ci-dessous choisissent le bon mode. */
+  function castVote(sig, k) {
+    const so = sigSocial(sig.id);
+    const label = VOTES.find((o) => o.k === k)?.label;
+    const removing = so.votes[me().email] === k;
+    if (removing) delete so.votes[me().email]; else so.votes[me().email] = k;
+    if (fb.shared) {
+      const ref = fb.db.collection('votes').doc(`${sig.id}__${fb.uid}`);
+      (removing
+        ? ref.delete()
+        : ref.set({ sigId: sig.id, uid: fb.uid, email: me().email, name: me().firstName || '', choice: k, ts: window.firebase.firestore.FieldValue.serverTimestamp() })
+      ).catch((ex) => pushNotif('Vote non enregistré', firebaseErrorFr(ex.code || ex.message), sig.id));
+    } else {
+      saveSocial();
+    }
+    pushNotif(removing ? 'Vote retiré' : `Vote « ${label} »`, sig.title, sig.id);
+  }
+
+  function addComment(sig, text) {
+    const c = { id: `c-${Date.now().toString(36)}`, author: me().firstName || me().email, email: me().email, text, ts: new Date().toISOString() };
+    sigSocial(sig.id).comments.unshift(c);
+    if (fb.shared) {
+      fb.db.collection('comments').doc(c.id).set({ sigId: sig.id, uid: fb.uid, author: c.author, email: c.email, text, ts: window.firebase.firestore.FieldValue.serverTimestamp() })
+        .catch((ex) => pushNotif('Avis non enregistré', firebaseErrorFr(ex.code || ex.message), sig.id));
+    } else {
+      saveSocial();
+    }
+    pushNotif('Nouvel avis', `${sig.title} · « ${text.slice(0, 60)}${text.length > 60 ? '…' : ''} »`, sig.id);
+  }
+
+  function deleteComment(sig, id) {
+    const so = sigSocial(sig.id);
+    so.comments = so.comments.filter((c) => c.id !== id);
+    if (fb.shared) {
+      fb.db.collection('comments').doc(id).delete().catch((ex) => pushNotif('Suppression impossible', firebaseErrorFr(ex.code || ex.message), sig.id));
+    } else {
+      saveSocial();
+    }
+    pushNotif('Avis supprimé', sig.title, sig.id);
+  }
+
+  /** Écoute en temps réel les votes et avis de toute l'équipe (Firestore). */
+  function startSharedSync() {
+    stopSharedSync();
+    fb.shared = true;
+    let firstVotes = true, firstComments = true;
+    const rerender = () => {
+      if (document.getElementById('brief-modal')?.classList.contains('open')) renderBrief();
+      if (state.viewMode === 'dossiers') renderDossiersStage();
+      if (state.viewMode === 'ranking') renderRankingStage();
+    };
+    const titleOf = (id) => state.allSignals.find((s) => s.id === id)?.title || 'Tendance';
+    const onError = (ex) => {
+      pushNotif('Partage des votes indisponible', `${firebaseErrorFr(ex.code || ex.message)} · retour aux votes locaux`);
+      stopSharedSync();
+    };
+    fb.unsub.push(fb.db.collection('votes').onSnapshot((snap) => {
+      Object.values(social).forEach((so) => { so.votes = {}; });
+      snap.forEach((doc) => { const d = doc.data(); sigSocial(d.sigId).votes[d.email] = d.choice; });
+      if (!firstVotes) {
+        snap.docChanges().forEach((ch) => {
+          const d = ch.doc.data();
+          if (d.uid === fb.uid || ch.doc.metadata.hasPendingWrites) return;
+          const label = VOTES.find((o) => o.k === d.choice)?.label || d.choice;
+          if (ch.type === 'removed') pushNotif(`${d.name || d.email} a retiré son vote`, titleOf(d.sigId), d.sigId);
+          else pushNotif(`${d.name || d.email} vote « ${label} »`, titleOf(d.sigId), d.sigId);
+        });
+      }
+      firstVotes = false;
+      rerender();
+    }, onError));
+    fb.unsub.push(fb.db.collection('comments').orderBy('ts', 'desc').limit(500).onSnapshot((snap) => {
+      Object.values(social).forEach((so) => { so.comments = []; });
+      snap.forEach((doc) => {
+        const d = doc.data();
+        const ts = d.ts?.toDate ? d.ts.toDate().toISOString() : new Date().toISOString();
+        sigSocial(d.sigId).comments.push({ id: doc.id, author: d.author, email: d.email, text: d.text, ts });
+      });
+      if (!firstComments) {
+        snap.docChanges().forEach((ch) => {
+          const d = ch.doc.data();
+          if (ch.type !== 'added' || d.uid === fb.uid || ch.doc.metadata.hasPendingWrites) return;
+          pushNotif(`Avis de ${d.author || d.email}`, `${titleOf(d.sigId)} · « ${String(d.text).slice(0, 60)} »`, d.sigId);
+        });
+      }
+      firstComments = false;
+      rerender();
+    }, onError));
+  }
+
+  /* ---------- Tutoriel de première connexion ----------
+     Met en lumière une zone à la fois (le reste est assombri) avec un cadre d'explication.
+     Vu une fois par compte (e-mail), rejouable avec le bouton « ? » à côté de la cloche. */
+  const TOUR_KEY = 'mw_dark_tour_seen_v1';
+  const TOUR_STEPS = [
+    { view: 'radar', target: null, kicker: 'Bienvenue',
+      title: () => `Bienvenue sur le Signal Wall${state.user?.firstName ? ', ' + esc(state.user.firstName) : ''}`,
+      text: 'Ce mur repère les mini-tendances des réseaux sociaux avant qu’elles deviennent grand public, et aide à décider lesquelles Mediawan peut adapter. Une minute pour faire le tour.' },
+    { view: 'radar', target: '#card-strip', kicker: 'Radar',
+      title: 'Les tendances détectées',
+      text: 'Chaque carte est une tendance, numérotée selon son rang (<b>#1</b> = la plus prometteuse). Glissez, utilisez la molette ou les flèches ← → : la carte du centre est la tendance active.' },
+    { view: 'radar', target: '.radar-actions-row', kicker: 'Actions',
+      title: 'Agir sur la tendance active',
+      text: '<b>Analyser avec Oriane</b> : vidéos sources et nouvelle recherche par mot-clé ou marché. <b>Scores</b> : émergence, confiance et 4 piliers. <b>Adapter</b> : recommandations pour les pôles Mediawan.' },
+    { view: 'radar', target: '#btn-open-import', kicker: 'Import',
+      title: 'Mesurer une vidéo repérée',
+      text: 'Collez le lien d’une vidéo TikTok, Instagram ou YouTube avec ses chiffres (vues, abonnés, date…). Le radar mesure la tendance autour et peut l’ajouter aux cartes.' },
+    { view: 'radar', target: '.subnav-row', kicker: 'Navigation',
+      title: 'Trois façons de lire le radar',
+      text: '<b>Radar</b> : les cartes. <b>Dossiers</b> : le détail d’une tendance. <b>Classement</b> : toutes les tendances triées et regroupées par catégorie. <b>Gestion API</b> affiche ou masque le panneau des clés.' },
+    { view: 'dossiers', target: '.dossier-glass-board', kicker: 'Dossier',
+      title: 'Tout sur une tendance',
+      text: 'Date d’apparition, public ciblé, hashtags, évolution en %, scores d’émergence et de confiance. En bas : <b>fiche complète</b> (gains et risques avec budgets), <b>recommandations</b>, <b>votes et avis</b> de l’équipe, <b>export PDF</b>.' },
+    { view: 'ranking', target: '#ranking-stage', kicker: 'Classement',
+      title: 'Comparer et prioriser',
+      text: 'En haut, chaque catégorie avec son évolution moyenne en %. Dessous, le tableau se trie par rang, évolution, confiance, date ou votes. Cliquez une ligne pour ouvrir son dossier.' },
+    { view: 'radar', target: '#api-float-card', kicker: 'Clés API', openApi: true,
+      title: 'Brancher les vraies données',
+      text: 'Ajoutez votre clé Oriane pour analyser des vidéos réelles ; sans clé, le radar affiche des exemples. Supprimer une clé demande une confirmation.' },
+    { view: 'radar', target: '#refresh-btn', kicker: 'Mise à jour',
+      title: 'Rafraîchir les données',
+      text: 'Relance la dernière recherche Oriane et recalcule le classement. L’heure de la dernière mise à jour s’affiche dans le bouton.' },
+    { view: 'radar', target: '#bell-btn', kicker: 'Notifications', pad: 10,
+      title: 'Suivre l’activité',
+      text: 'Chaque modification arrive ici avec son auteur et l’heure : votes, avis, imports, clés, connexions. Cliquez une notification pour ouvrir la tendance concernée.' },
+    { view: 'radar', target: '#shelf', kicker: 'Archives',
+      title: 'Les classeurs',
+      text: 'Chaque classeur range un signal. Survolez une tranche pour voir de quoi il s’agit, cliquez pour ouvrir le dossier.' },
+    { view: 'radar', target: '#tour-btn', kicker: 'C’est parti', pad: 10, last: true,
+      title: 'Vous êtes prêt',
+      text: 'Ce guide reste disponible à tout moment avec le bouton <b>?</b> à côté de la cloche.' },
+  ];
+  const tour = { open: false, i: 0, raf: 0, layer: null, spot: null, card: null, lastKey: '' };
+
+  function tourSeenMap() { return readJson(TOUR_KEY, {}); }
+  function markTourSeen() {
+    const m = tourSeenMap();
+    m[(state.user?.email || 'invite@local')] = new Date().toISOString();
+    writeJson(TOUR_KEY, m);
+  }
+
+  /** Lance le tutoriel à la première connexion de ce compte, une fois le mur affiché. */
+  function maybeStartTour() {
+    if (!state.user || tour.open) return;
+    if (tourSeenMap()[state.user.email]) return;
+    const t0 = Date.now();
+    const wait = () => {
+      const wall = document.getElementById('wall');
+      const gate = document.getElementById('login-gate');
+      const ready = gate?.classList.contains('hidden')
+        && !wall?.classList.contains('mw-preproject') && !wall?.classList.contains('mw-projecting');
+      if (ready || Date.now() - t0 > 9000) setTimeout(() => startTour(0), 450);
+      else setTimeout(wait, 200);
+    };
+    wait();
+  }
+
+  function startTour(from = 0) {
+    if (!state.user) return;
+    closeModals();
+    document.getElementById('alerts-popover')?.classList.remove('open');
+    document.getElementById('account-popover')?.classList.remove('open');
+    if (!tour.layer) {
+      tour.layer = document.createElement('div');
+      tour.layer.id = 'tour-layer';
+      tour.layer.setAttribute('role', 'dialog');
+      tour.layer.setAttribute('aria-modal', 'true');
+      tour.layer.setAttribute('aria-labelledby', 'tour-title');
+      tour.layer.innerHTML = '<div id="tour-spot"></div><div id="tour-card" aria-live="polite"></div>';
+      document.body.appendChild(tour.layer);
+      tour.spot = tour.layer.querySelector('#tour-spot');
+      tour.card = tour.layer.querySelector('#tour-card');
+      tour.card.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-tour]');
+        if (!b) return;
+        const a = b.dataset.tour;
+        if (a === 'next') tourGo(tour.i + 1);
+        else if (a === 'prev') tourGo(tour.i - 1);
+        else endTour();
+      });
+    }
+    tour.layer.hidden = false;
+    tour.open = true;
+    tour.lastKey = '';
+    tourGo(from);
+    cancelAnimationFrame(tour.raf);
+    const loop = () => { if (!tour.open) return; placeTour(); tour.raf = requestAnimationFrame(loop); };
+    tour.raf = requestAnimationFrame(loop);
+  }
+
+  function tourGo(i) {
+    if (i >= TOUR_STEPS.length) { endTour(); return; }
+    tour.i = Math.max(0, i);
+    const step = TOUR_STEPS[tour.i];
+    if (state.viewMode !== step.view) setViewMode(step.view);
+    if (step.openApi && !state.apiPanelOpen) document.getElementById('btn-nav-api')?.click();
+    const n = TOUR_STEPS.length;
+    const title = typeof step.title === 'function' ? step.title() : step.title;
+    tour.card.innerHTML = `
+      <div class="tour-kicker">${step.kicker} · ${tour.i + 1}/${n}</div>
+      <h3 id="tour-title">${title}</h3>
+      <p>${step.text}</p>
+      <div class="tour-dots" aria-hidden="true">${TOUR_STEPS.map((_, k) => `<i class="${k === tour.i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="tour-foot">
+        ${step.last ? '<span style="margin-right:auto"></span>' : '<button type="button" class="tour-skip" data-tour="skip">Passer le tutoriel</button>'}
+        ${tour.i > 0 ? '<button type="button" class="tour-btn" data-tour="prev">Précédent</button>' : ''}
+        <button type="button" class="tour-btn primary" data-tour="next">${step.last ? 'Terminer' : tour.i === 0 ? 'Commencer' : 'Suivant'}</button>
+      </div>
+      ${tour.i === 0 ? '<div class="tour-keys">← → pour naviguer · Échap pour quitter</div>' : ''}`;
+    tour.card.querySelector('[data-tour="next"]')?.focus({ preventScroll: true });
+    tour.lastKey = '';
+    placeTour();
+  }
+
+  /** Place la zone éclairée sur l'élément de l'étape et le cadre à côté (au-dessous, au-dessus, puis sur les côtés). */
+  function placeTour() {
+    const step = TOUR_STEPS[tour.i];
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const el = step.target ? document.querySelector(step.target) : null;
+    const r = el?.getBoundingClientRect();
+    const visible = r && r.width > 2 && r.height > 2;
+    const pad = step.pad ?? 8;
+    const s = visible
+      ? { x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 }
+      : { x: vw / 2, y: vh / 2, w: 0, h: 0 };
+    const cw = tour.card.offsetWidth || 348, ch = tour.card.offsetHeight || 200, gap = 16, m = 16;
+    let cx, cy;
+    if (!visible) { cx = (vw - cw) / 2; cy = (vh - ch) / 2; }
+    else if (s.y + s.h + gap + ch <= vh - m) { cx = s.x + s.w / 2 - cw / 2; cy = s.y + s.h + gap; }
+    else if (s.y - gap - ch >= m) { cx = s.x + s.w / 2 - cw / 2; cy = s.y - gap - ch; }
+    else if (s.x + s.w + gap + cw <= vw - m) { cx = s.x + s.w + gap; cy = s.y + s.h / 2 - ch / 2; }
+    else if (s.x - gap - cw >= m) { cx = s.x - gap - cw; cy = s.y + s.h / 2 - ch / 2; }
+    else { cx = s.x + s.w - cw - m; cy = vh - ch - m; } // grande zone : cadre en bas d'écran, il chevauche le moins possible
+    cx = clamp(cx, m, Math.max(m, vw - cw - m));
+    cy = clamp(cy, m, Math.max(m, vh - ch - m));
+    const key = [s.x, s.y, s.w, s.h, cx, cy].map((v) => Math.round(v)).join(',');
+    if (key === tour.lastKey) return;
+    tour.lastKey = key;
+    Object.assign(tour.spot.style, { left: `${s.x}px`, top: `${s.y}px`, width: `${s.w}px`, height: `${s.h}px` });
+    tour.spot.classList.toggle('no-target', !visible);
+    Object.assign(tour.card.style, { left: `${cx}px`, top: `${cy}px` });
+  }
+
+  function endTour() {
+    if (!tour.open) return;
+    tour.open = false;
+    cancelAnimationFrame(tour.raf);
+    if (tour.layer) tour.layer.hidden = true;
+    markTourSeen();
+    if (state.viewMode !== 'radar') setViewMode('radar');
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (!tour.open) return;
+    if (e.key === 'Escape') endTour();
+    else if (e.key === 'ArrowRight' || (e.key === 'Enter' && !e.target.closest?.('#tour-card button'))) tourGo(tour.i + 1);
+    else if (e.key === 'ArrowLeft') tourGo(tour.i - 1);
+    else if (e.key === 'Tab') {
+      const btns = [...tour.card.querySelectorAll('button')];
+      if (!btns.length) return;
+      const k = btns.indexOf(document.activeElement);
+      e.preventDefault();
+      btns[(k + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus();
+      e.stopImmediatePropagation();
+      return;
+    } else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
+  function stopSharedSync() {
+    (fb.unsub || []).forEach((u) => { try { u(); } catch {} });
+    fb.unsub = [];
+    if (fb.shared) {
+      fb.shared = false;
+      Object.keys(social).forEach((k) => delete social[k]);
+      Object.assign(social, readJson(STORAGE.SOCIAL, {}));
+    }
+  }
+
   const BINDER_COLORS = [
     '#34302d', '#58534e', '#4c5e4b', '#41555c', '#57534e', '#d6c6b2', '#dfd3c3', '#c8a986',
     '#825634', '#d97724', '#c95c20', '#9f2a2a', '#262322', '#c85a32', '#644636', '#e6dcd0',
@@ -1935,6 +2669,12 @@
     allSignals: [],
     orianeOnline: false,
     canvasScale: 1,
+    rankCat: 'Tous',
+    rankSort: 'rank',
+    briefTab: 'synthese',
+    briefSigId: null,
+    pendingDelId: null,
+    lastSync: readJson(STORAGE.LAST_SYNC, null),
   };
 
   function platformIconSvg(plat) {
@@ -1967,7 +2707,11 @@
       if (!s || seen.has(s.id)) return false;
       seen.add(s.id);
       return true;
-    });
+    }).map(enrichSignal);
+    // Classement : score d'émergence, puis score de confiance en cas d'égalité
+    [...state.allSignals]
+      .sort((a, b) => b.emergence - a.emergence || b.confidence - a.confidence)
+      .forEach((s, i) => { s.rank = i + 1; });
   }
 
   function getFilteredSignals() {
@@ -2005,9 +2749,10 @@
     return k ? k.value : (localStorage.getItem(STORAGE.LEGACY_ORIANE) || '');
   }
 
-  function pushNotif(title, detail) {
-    state.notifications.unshift({ id: `n-${Date.now()}`, title, detail, ts: new Date().toISOString(), unread: true });
-    state.notifications = state.notifications.slice(0, 25);
+  /** Journal des modifications : chaque action qui change des données ajoute une notification. */
+  function pushNotif(title, detail, sigId = null) {
+    state.notifications.unshift({ id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, title, detail, sigId, by: state.user?.firstName || '', ts: new Date().toISOString(), unread: true });
+    state.notifications = state.notifications.slice(0, 50);
     writeJson(STORAGE.NOTIFS, state.notifications);
     renderNotifications();
   }
@@ -2021,8 +2766,22 @@
     const list = document.getElementById('alerts-list');
     if (!list) return;
     list.innerHTML = state.notifications.length
-      ? state.notifications.map((n) => `<button type="button" class="alert-item"><div><div class="alert-item-t">${esc(n.title)}</div><div class="alert-item-s">${esc(n.detail || '')}</div></div><span style="width:7px;height:7px;border-radius:50%;background:${n.unread ? 'var(--pop)' : 'rgba(255,255,255,0.2)'}"></span></button>`).join('')
+      ? state.notifications.map((n) => `<button type="button" class="alert-item" data-notif-id="${esc(n.id)}"><div><div class="alert-item-t">${esc(n.title)}</div><div class="alert-item-s">${esc(n.detail || '')}</div><span class="alert-time">${esc(relTime(n.ts))}${n.by ? ` · ${esc(n.by)}` : ''}${n.sigId ? ' · ouvrir le dossier' : ''}</span></div><span style="width:7px;height:7px;border-radius:50%;flex-shrink:0;background:${n.unread ? 'var(--pop)' : 'rgba(255,255,255,0.2)'}"></span></button>`).join('')
       : `<div style="font-size:11px;color:var(--ink-soft);padding:8px">Aucune alerte pour le moment.</div>`;
+    list.querySelectorAll('[data-notif-id]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const n = state.notifications.find((x) => x.id === b.dataset.notifId);
+        if (!n) return;
+        n.unread = false;
+        writeJson(STORAGE.NOTIFS, state.notifications);
+        renderNotifications();
+        const sig = n.sigId && state.allSignals.find((s) => s.id === n.sigId);
+        if (sig) {
+          document.getElementById('alerts-popover')?.classList.remove('open');
+          openDossiersView(sig);
+        }
+      });
+    });
   }
 
   function renderApiPanel() {
@@ -2037,9 +2796,11 @@
         <button type="button" class="token-box" data-reveal-id="${esc(k.id)}" title="${esc(k.comment || 'Cliquer pour afficher/sélectionner')}">
           <span class="token-text">${esc(valStr)}</span>
         </button>
-        <button type="button" class="token-del-btn" data-del-id="${esc(k.id)}" title="Supprimer cette clé" aria-label="Supprimer">
+        ${state.pendingDelId === k.id
+          ? `<button type="button" class="token-del-btn" data-del-id="${esc(k.id)}" title="Confirmer la suppression" aria-label="Confirmer la suppression" style="width:auto;padding:0 8px;font-size:9px;font-weight:700;color:var(--pop)">Supprimer ?</button>`
+          : `<button type="button" class="token-del-btn" data-del-id="${esc(k.id)}" title="Supprimer cette clé" aria-label="Supprimer">
           <svg width="13" height="14" viewBox="0 0 14 16" fill="none"><path d="M2 4h10M5 4V2.5h4V4M3.5 4l.7 9.2c.1.7.6 1.3 1.3 1.3h3c.7 0 1.2-.6 1.3-1.3L10.5 4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+        </button>`}
       </div>`;
     }).join('');
 
@@ -2062,12 +2823,22 @@
     listEl.querySelectorAll('[data-del-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.delId;
+        // Premier clic : demande de confirmation ; second clic : suppression
+        if (state.pendingDelId !== id) {
+          state.pendingDelId = id;
+          renderApiPanel();
+          setTimeout(() => { if (state.pendingDelId === id) { state.pendingDelId = null; renderApiPanel(); } }, 4000);
+          return;
+        }
+        state.pendingDelId = null;
         const removed = state.apiKeys.find((k) => k.id === id);
         state.apiKeys = state.apiKeys.filter((k) => k.id !== id);
         writeJson(STORAGE.KEYS, state.apiKeys);
+        if (removed?.provider === 'oriane' && localStorage.getItem(STORAGE.LEGACY_ORIANE) === removed.value) localStorage.removeItem(STORAGE.LEGACY_ORIANE);
         if (state.selectedKeyId === id) state.selectedKeyId = state.apiKeys[0]?.id || null;
         renderApiPanel();
-        if (removed) pushNotif('Clé API supprimée', removed.provider.toUpperCase());
+        if (removed) pushNotif('Clé API supprimée', `${removed.provider.toUpperCase()}${removed.comment ? ` · ${removed.comment}` : ''}`);
+        if (removed?.provider === 'oriane') verifyOrianeStatus();
       });
     });
   }
@@ -2123,9 +2894,10 @@
              <span class="phone-play-circle">▶</span>
            </div>`;
 
-      return `<div class="trend-card-slot ${focused ? 'focused' : ''}" data-card-idx="${idx}" role="button" tabindex="0" aria-label="${esc(s.title)}">
+      return `<div class="trend-card-slot ${focused ? 'focused' : ''}" data-card-idx="${idx}" role="button" tabindex="0" aria-label="${esc(s.title)}, rang ${s.rank}">
         <div class="portrait-card">
           ${phoneOrPoster}
+          <span class="card-rank" title="Rang au classement">#${s.rank}</span>
           <div class="portrait-scrim"></div>
           <div class="card-bottom-copy">${buildCardCopyHtml(s, focused)}</div>
         </div>
@@ -2292,51 +3064,127 @@
       </div>
       <div class="dos-right-col">
         <div>
-          <div class="dos-kicker">${esc(sig.category)} · ${esc(sig.market)} · ${esc(sig.artist)} · J+${sig.days}</div>
+          <div class="dos-kicker">#${sig.rank} · ${esc(catLabel(sig.category))} · ${esc(sig.market)} · ${esc(sig.artist)}</div>
           <h2 class="dos-h2">${esc(sig.title)}</h2>
           <p class="dos-why">${esc(sig.why)}</p>
+          <div class="dos-meta-line">
+            <span>Apparue le <b>${esc(fmtDate(sig.t0))}</b> (J+${sig.days})</span>
+            <span>Public : <b>${esc(sig.audience.age)}</b> · ${esc(sig.audience.profile)}</span>
+          </div>
+          <div class="tag-row" style="margin-top:8px">
+            ${sig.hashtags.slice(0, 5).map((h) => `<span class="tag-pill">${esc(h)}</span>`).join('')}
+            <span class="tag-pill kind">${esc(sig.rec?.format || 'Format à définir')}</span>
+            <span class="tag-pill kind">${esc(sig.rec?.pole || 'Mediawan Studio')}</span>
+          </div>
         </div>
         <div class="dos-metrics-row">
           <div class="dos-box">
-            <div class="dos-box-lbl">Courbe Émergence Oriane</div>
+            <div class="dos-box-lbl">Courbe d’émergence · <span class="${sig.evolution >= 0 ? 'evo-up' : 'evo-down'}">${sig.evolution >= 0 ? '+' : ''}${sig.evolution}%</span></div>
             ${buildSvgCurve(sig.curve)}
           </div>
           <div class="dos-box">
-            <div class="dos-box-lbl">Pertinence</div>
-            <div class="dos-box-val">${sig.score}/100</div>
+            <div class="dos-box-lbl">Score d’émergence</div>
+            <div class="score-big">${sig.emergence}<small>/100</small></div>
+            <div class="score-bar"><i style="width:${sig.emergence}%"></i></div>
           </div>
           <div class="dos-box">
-            <div class="dos-box-lbl">Vélocité</div>
-            <div class="dos-box-val mint">${esc(sig.vel)}</div>
+            <div class="dos-box-lbl">Score de confiance</div>
+            <div class="score-big">${sig.confidence}<small>/100</small></div>
+            <div class="score-bar mint"><i style="width:${sig.confidence}%"></i></div>
           </div>
           <div class="dos-box">
-            <div class="dos-box-lbl">Pôle Cible</div>
-            <div style="font-size:12px;font-weight:700;margin-top:6px;color:var(--accent)">${esc(sig.rec?.pole || 'Mediawan Studio')}</div>
+            <div class="dos-box-lbl">Classement</div>
+            <div class="score-big">#${sig.rank}<small> / ${state.allSignals.length}</small></div>
+            <div style="font-size:10.5px;color:var(--ink-soft);margin-top:4px">${verdictLabel(sig)}</div>
           </div>
         </div>
         <div class="dos-actions">
           <button type="button" class="radar-pill-btn primary" id="dos-btn-oriane">▶ ANALYSER AVEC ORIANE (${(sig.videos || []).length})</button>
-          <button type="button" class="radar-pill-btn" id="dos-btn-scores">SCORES 4 PILIERS</button>
-          <button type="button" class="radar-pill-btn" id="dos-btn-adapt">PLAN ADAPTATION PDF</button>
+          <button type="button" class="radar-pill-btn" id="dos-btn-scores">FICHE COMPLÈTE</button>
+          <button type="button" class="radar-pill-btn" id="dos-btn-adapt">RECOMMANDATIONS</button>
+          <button type="button" class="radar-pill-btn" id="dos-btn-team">VOTES · ${Object.keys(sigSocial(sig.id).votes).length} · AVIS ${sigSocial(sig.id).comments.length}</button>
+          <button type="button" class="radar-pill-btn" id="dos-btn-pdf">EXPORT PDF</button>
         </div>
       </div>
     </div>`;
 
     document.getElementById('dos-btn-back')?.addEventListener('click', () => setViewMode('radar'));
     document.getElementById('dos-btn-oriane')?.addEventListener('click', () => openOrianeModal(sig, 0));
-    document.getElementById('dos-btn-scores')?.addEventListener('click', () => openBriefModal('scores', sig));
-    document.getElementById('dos-btn-adapt')?.addEventListener('click', () => openBriefModal('adapt', sig));
+    document.getElementById('dos-btn-scores')?.addEventListener('click', () => openBriefModal('synthese', sig));
+    document.getElementById('dos-btn-adapt')?.addEventListener('click', () => openBriefModal('reco', sig));
+    document.getElementById('dos-btn-team')?.addEventListener('click', () => openBriefModal('equipe', sig));
+    document.getElementById('dos-btn-pdf')?.addEventListener('click', () => exportBriefPdf(sig));
+  }
+
+  function verdictLabel(sig) {
+    const v = sig.verdict === 'act' ? 'Verdict radar : agir maintenant' : sig.verdict === 'watch' ? 'Verdict radar : à surveiller' : 'Verdict radar : signal précoce';
+    const votes = Object.values(sigSocial(sig.id).votes);
+    if (!votes.length) return v;
+    const top = VOTES.map((o) => ({ ...o, n: votes.filter((x) => x === o.k).length })).sort((a, b) => b.n - a.n)[0];
+    return `${v} · équipe : ${top.label.toLowerCase()} (${top.n})`;
+  }
+
+  /* VUE CLASSEMENT : catégories (évolution en %) et tableau trié */
+  function renderRankingStage() {
+    const cats = ['Tous', ...new Set(state.allSignals.map((s) => s.category))];
+    const tiles = document.getElementById('cat-tiles');
+    if (!tiles) return;
+    tiles.innerHTML = cats.map((c) => {
+      const list = c === 'Tous' ? state.allSignals : state.allSignals.filter((s) => s.category === c);
+      const evo = list.length ? Math.round(list.reduce((a, s) => a + s.evolution, 0) / list.length) : 0;
+      const avg = list.length ? Math.round(list.reduce((a, s) => a + s.emergence, 0) / list.length) : 0;
+      return `<button type="button" class="cat-tile ${state.rankCat === c ? 'active' : ''}" data-rcat="${esc(c)}">
+        <b>${esc(c === 'Tous' ? 'Toutes les catégories' : catLabel(c))}</b>
+        <span class="${evo >= 0 ? 'evo-up' : 'evo-down'}">${evo >= 0 ? '+' : ''}${evo}%</span>
+        <small>${list.length} tendance${list.length > 1 ? 's' : ''} · émergence moy. ${avg}</small>
+      </button>`;
+    }).join('');
+    tiles.querySelectorAll('[data-rcat]').forEach((b) => b.addEventListener('click', () => { AudioFx.click(); state.rankCat = b.dataset.rcat; renderRankingStage(); }));
+
+    const SORTS = [['rank', 'Rang'], ['evolution', 'Évolution %'], ['confidence', 'Confiance'], ['recent', 'Plus récentes'], ['votes', 'Votes équipe']];
+    const sortRow = document.getElementById('rank-sort');
+    sortRow.innerHTML = SORTS.map(([k, l]) => `<button type="button" class="cat-chip ${state.rankSort === k ? 'active' : ''}" data-rsort="${k}">${l}</button>`).join('');
+    sortRow.querySelectorAll('[data-rsort]').forEach((b) => b.addEventListener('click', () => { state.rankSort = b.dataset.rsort; renderRankingStage(); }));
+
+    const votesOf = (s) => Object.keys(sigSocial(s.id).votes).length;
+    const by = {
+      rank: (a, b) => a.rank - b.rank,
+      evolution: (a, b) => b.evolution - a.evolution,
+      confidence: (a, b) => b.confidence - a.confidence,
+      recent: (a, b) => a.days - b.days,
+      votes: (a, b) => votesOf(b) - votesOf(a) || a.rank - b.rank,
+    }[state.rankSort];
+    const rows = state.allSignals.filter((s) => state.rankCat === 'Tous' || s.category === state.rankCat).sort(by);
+    document.getElementById('rank-title').textContent = state.rankCat === 'Tous' ? 'Classement des tendances' : `Classement · ${catLabel(state.rankCat)}`;
+    document.getElementById('rank-table').innerHTML = `<thead><tr><th>Rang</th><th>Tendance</th><th>Catégorie</th><th>Émergence</th><th>Confiance</th><th>Évolution</th><th>Apparue</th><th>Votes</th></tr></thead>
+      <tbody>${rows.map((s) => `<tr class="row" data-rid="${esc(s.id)}" tabindex="0">
+        <td class="rk">#${s.rank}</td>
+        <td class="ttl">${esc(s.title)}</td>
+        <td>${esc(catLabel(s.category))}</td>
+        <td class="num"><span class="mini-bar"><i style="width:${s.emergence}%"></i></span>${s.emergence}</td>
+        <td class="num">${s.confidence}</td>
+        <td><span class="${s.evolution >= 0 ? 'evo-up' : 'evo-down'}">${s.evolution >= 0 ? '+' : ''}${s.evolution}%</span></td>
+        <td class="num">${esc(new Date(s.t0).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }))}</td>
+        <td class="num">${votesOf(s)}</td>
+      </tr>`).join('')}</tbody>`;
+    document.querySelectorAll('#rank-table tr.row').forEach((tr) => {
+      const open = () => { const s = state.allSignals.find((x) => x.id === tr.dataset.rid); if (s) openDossiersView(s); };
+      tr.addEventListener('click', open);
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+    });
   }
 
   function setViewMode(mode) {
     closeModals();
     state.viewMode = mode;
     document.getElementById('wall')?.classList.toggle('is-dossiers', mode === 'dossiers');
-    const bR = document.getElementById('btn-nav-radar');
-    const bD = document.getElementById('btn-nav-dossiers');
-    if (bR) { bR.classList.toggle('active', mode === 'radar'); bR.setAttribute('aria-selected', mode === 'radar' ? 'true' : 'false'); }
-    if (bD) { bD.classList.toggle('active', mode === 'dossiers'); bD.setAttribute('aria-selected', mode === 'dossiers' ? 'true' : 'false'); }
+    document.getElementById('wall')?.classList.toggle('is-ranking', mode === 'ranking');
+    [['btn-nav-radar', 'radar'], ['btn-nav-dossiers', 'dossiers'], ['btn-nav-ranking', 'ranking']].forEach(([id, m]) => {
+      const b = document.getElementById(id);
+      if (b) { b.classList.toggle('active', mode === m); b.setAttribute('aria-selected', mode === m ? 'true' : 'false'); }
+    });
     if (mode === 'dossiers') renderDossiersStage();
+    else if (mode === 'ranking') renderRankingStage();
     else renderCardCarousel();
   }
 
@@ -2437,10 +3285,11 @@
     });
   }
 
-  async function runOrianeScan() {
-    const q = document.getElementById('scan-query')?.value.trim() || 'format court';
-    const market = document.getElementById('scan-market')?.value || 'ALL';
+  async function runOrianeScan(opts = {}) {
+    const q = opts.query || document.getElementById('scan-query')?.value.trim() || 'format court';
+    const market = opts.market || document.getElementById('scan-market')?.value || 'ALL';
     const status = document.getElementById('scan-status');
+    writeJson(STORAGE.LAST_QUERY, { q, market });
     if (status) status.textContent = 'Collecte Oriane ≤14j…';
     try {
       const k = getOrianeKey();
@@ -2450,26 +3299,7 @@
         body: JSON.stringify({ mode: 'discover', query: q, market, days: 14 }),
       });
       const d = await res.json();
-      const fresh = (d.clusters || []).map((c, idx) => ({
-        id: c.id || `ori-${Date.now()}-${idx}`,
-        title: c.title,
-        artist: c.artist || '@oriane_weak',
-        category: c.category || 'Fiction',
-        market: c.market || 'FR',
-        days: c.days || 3,
-        score: c.score || 88,
-        vel: c.vel || '+310% potentiel',
-        unknownTag: 'Inconnu du grand public',
-        cardGrad: 'linear-gradient(155deg,#0ea5e9,#6366f1 55%,#1e1b4b)',
-        isHeroPoster: false,
-        cover: c.cover || ytThumb('MCAdbUaMlAE'),
-        platforms: c.platforms || ['TikTok', 'Instagram', 'YouTube'],
-        why: c.whyTrending || 'Signal faible détecté par Oriane multi-réseaux (<90K abonnés, ≤14j).',
-        rec: { pole: c.rec?.pole || 'Mediawan Studio', format: c.rec?.format || 'Série courte', head: c.rec?.head || 'Optionner rapidement.' },
-        curve: [12, 18, 28, 42, 60, 77, c.score || 88],
-        pillars: [{ n: 'Remix organique', s: 26, m: 30 }, { n: 'Vélocité cross-réseaux', s: 23, m: 25 }, { n: 'Intention adaptation', s: 21, m: 25 }, { n: 'Anomalie micro-compte', s: 18, m: 20 }],
-        videos: c.videos || [],
-      }));
+      const fresh = (d.clusters || []).map((c, idx) => signalFromCluster(c, idx));
       if (fresh.length) {
         state.orianeClusters = fresh;
         writeJson(STORAGE.ORIANE_CLUSTERS, fresh);
@@ -2477,71 +3307,393 @@
         renderCardCarousel();
         renderBinders();
         if (status) status.textContent = `✓ ${fresh.length} signaux faibles ajoutés (${d.totalVideosCollected || fresh.length * 3} vidéos analysées)`;
-        pushNotif('Scan Oriane terminé', `${fresh.length} tendances faibles ≤14j collectées`);
+        if (!opts.silent) pushNotif('Scan Oriane terminé', `${fresh.length} tendances faibles ≤14j collectées`);
       } else {
         if (status) status.textContent = d.orianeNote || 'Aucun nouveau cluster ≤14j.';
       }
+      return { count: fresh.length, note: d.orianeNote || '', requiresKey: Boolean(d.requiresOrianeKey) };
     } catch (err) {
       if (status) status.textContent = `Erreur : ${err.message}`;
+      return { count: 0, note: err.message, error: true };
     }
   }
 
-  function openBriefModal(tab = 'scores', customSig = null) {
+  /* Rafraîchir les données : nouveau scan Oriane avec la dernière recherche, ou resynchronisation locale */
+  async function refreshData() {
+    const btn = document.getElementById('refresh-btn');
+    if (btn?.classList.contains('busy')) return;
+    btn?.classList.add('busy');
+    const lbl = document.getElementById('refresh-lbl');
+    if (lbl) lbl.textContent = 'Mise à jour…';
+    await verifyOrianeStatus();
+    let detail;
+    if (getOrianeKey()) {
+      const last = readJson(STORAGE.LAST_QUERY, { q: 'format court', market: 'ALL' });
+      const r = await runOrianeScan({ query: last.q, market: last.market, silent: true });
+      detail = r.error ? `Échec : ${r.note}` : r.count ? `${r.count} signaux Oriane mis à jour (« ${last.q} »)` : (r.note || 'Aucun nouveau signal ≤14j');
+    } else {
+      rebuildSignals();
+      detail = 'Mode démo : ajoutez une clé Oriane pour récupérer des données réelles';
+    }
+    rebuildSignals();
+    renderBinders();
+    if (state.viewMode === 'dossiers') renderDossiersStage();
+    else if (state.viewMode === 'ranking') renderRankingStage();
+    else renderCardCarousel();
+    state.lastSync = new Date().toISOString();
+    writeJson(STORAGE.LAST_SYNC, state.lastSync);
+    renderSyncLabel();
+    btn?.classList.remove('busy');
+    pushNotif('Données rafraîchies', detail);
+  }
+
+  function renderSyncLabel() {
+    const lbl = document.getElementById('refresh-lbl');
+    if (!lbl) return;
+    lbl.textContent = state.lastSync ? `Màj ${fmtTime(new Date(state.lastSync))}` : 'Rafraîchir';
+    const btn = document.getElementById('refresh-btn');
+    if (btn) btn.title = state.lastSync ? `Dernière mise à jour : ${new Date(state.lastSync).toLocaleString('fr-FR')}` : 'Rafraîchir les données';
+  }
+
+  /* FICHE TENDANCE : 4 onglets (synthèse, apports & risques, recommandations, équipe) */
+  const FICHE_TABS = [['synthese', 'Synthèse'], ['risques', 'Apports & risques'], ['reco', 'Recommandations'], ['equipe', 'Votes & avis']];
+
+  function openBriefModal(tab = 'synthese', customSig = null) {
     const sig = customSig || getActiveSignal();
     if (!sig) return;
     closeModals();
-    document.getElementById('bm-title').textContent = tab === 'adapt'
-      ? `${sig.title} — Studio Adaptation Mediawan`
-      : `${sig.title} — Scores 4 Piliers & Émergence Oriane`;
-
-    document.getElementById('bm-body').innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px">
-        <div>
-          <div style="font-family:var(--font-mono);font-size:10px;color:var(--accent)">${esc(sig.category)} · ${esc(sig.artist)} · J+${sig.days}</div>
-          <h2 style="margin:2px 0;font-size:22px;font-weight:800">${esc(sig.title)}</h2>
-        </div>
-        <div style="text-align:right">
-          <div style="font-family:var(--font-mono);font-size:10px;color:var(--ink-soft)">SCORE ORIANE</div>
-          <div style="font-size:26px;font-weight:800;color:var(--mint)">${sig.score}/100</div>
-        </div>
-      </div>
-      <div class="brief-grid">
-        <div class="glass-box">
-          <div class="dos-box-lbl">Courbe d’émergence (60j → Auj.)</div>
-          <div style="margin-top:8px">${buildSvgCurve(sig.curve)}</div>
-          <p style="font-size:12px;color:var(--ink-muted);margin:8px 0 0;line-height:1.45">${esc(sig.why)}</p>
-        </div>
-        <div class="glass-box">
-          <div class="dos-box-lbl">Détail des 4 Piliers Prédictifs</div>
-          <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-            ${(sig.pillars || []).map((p) => `<div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(p.n)}</span><strong style="font-family:var(--font-mono);color:var(--accent)">${p.s}/${p.m}</strong></div>`).join('')}
-          </div>
-        </div>
-        <div class="glass-box" style="grid-column:1 / -1">
-          <div class="dos-box-lbl">Plan d’adaptation Mediawan</div>
-          <div style="font-size:15px;font-weight:800;margin-top:4px">${esc(sig.rec?.head || 'Optionner les droits d’adaptation')}</div>
-          <div style="font-size:12px;color:var(--ink-muted);margin-top:4px">
-            <strong>Pôle :</strong> ${esc(sig.rec?.pole || 'Mediawan Studio')} · <strong>Format recommandé :</strong> ${esc(sig.rec?.format || 'Pilote plateforme')}
-          </div>
-        </div>
-      </div>`;
-
+    state.briefSigId = sig.id;
+    state.briefTab = tab === 'scores' ? 'synthese' : tab === 'adapt' ? 'reco' : tab;
+    document.getElementById('bm-title').textContent = `${sig.title} — Fiche tendance`;
+    renderBrief();
     document.getElementById('wall').classList.add('modal-open');
     document.getElementById('brief-modal').classList.add('open');
   }
 
-  function exportBriefPdf() {
-    const sig = getActiveSignal();
+  function renderBrief() {
+    const sig = state.allSignals.find((s) => s.id === state.briefSigId);
+    const body = document.getElementById('bm-body');
+    if (!sig || !body) return;
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:12px">
+        <div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--accent)">#${sig.rank} · ${esc(catLabel(sig.category))} · ${esc(sig.artist)} · apparue le ${esc(fmtDate(sig.t0))}</div>
+          <h2 style="margin:2px 0;font-size:22px;font-weight:800">${esc(sig.title)}</h2>
+        </div>
+        <div style="display:flex;gap:18px;text-align:right">
+          <div><div style="font-family:var(--font-mono);font-size:9px;color:var(--ink-soft)">ÉMERGENCE</div><div style="font-size:24px;font-weight:800;color:#fff">${sig.emergence}<small style="font-size:11px;color:var(--ink-soft)">/100</small></div></div>
+          <div><div style="font-family:var(--font-mono);font-size:9px;color:var(--ink-soft)">CONFIANCE</div><div style="font-size:24px;font-weight:800;color:var(--mint)">${sig.confidence}<small style="font-size:11px;color:var(--ink-soft)">/100</small></div></div>
+        </div>
+      </div>
+      <div class="fiche-tabs" role="tablist">${FICHE_TABS.map(([k, l]) => `<button type="button" role="tab" class="fiche-tab ${state.briefTab === k ? 'active' : ''}" aria-selected="${state.briefTab === k}" data-ftab="${k}">${l}</button>`).join('')}</div>
+      <div class="fiche-pane" id="fiche-pane">${renderFichePane(sig, state.briefTab)}</div>`;
+    body.querySelectorAll('[data-ftab]').forEach((b) => b.addEventListener('click', () => { AudioFx.tick(); state.briefTab = b.dataset.ftab; renderBrief(); }));
+    if (state.briefTab === 'equipe') wireTeamPane(sig);
+  }
+
+  function renderFichePane(sig, tab) {
+    if (tab === 'risques') {
+      return `<div class="glass-box">
+        <div class="dos-box-lbl">Ce que la tendance apporte à Mediawan, face aux risques et limites</div>
+        <table class="gr-table" style="margin-top:8px"><thead><tr><th>Axe</th><th>Apport</th><th>Risque / limite</th></tr></thead>
+        <tbody>${sig.gainsVsRisks.map((r) => `<tr><td>${esc(r.axis)}</td><td class="gain">${esc(r.gain)}</td><td class="risk">${esc(r.risk)}</td></tr>`).join('')}</tbody></table>
+        <p class="source-note">Les fourchettes de budget sont des estimations de travail à valider avec le pôle cible.</p>
+      </div>`;
+    }
+    if (tab === 'reco') {
+      return `<div class="brief-grid">
+        <div class="glass-box" style="grid-column:1 / -1">
+          <div class="dos-box-lbl">Que faire avec cette tendance</div>
+          <div style="font-size:15px;font-weight:800;margin-top:4px">${esc(sig.rec?.head || 'Optionner les droits d’adaptation')}</div>
+          <ol class="action-list">${sig.actions.map((a, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><span>${esc(a)}</span></li>`).join('')}</ol>
+        </div>
+        <div class="glass-box"><div class="dos-box-lbl">Format recommandé</div><div style="font-size:13px;font-weight:700;margin-top:6px">${esc(sig.rec?.format || 'Pilote plateforme')}</div></div>
+        <div class="glass-box"><div class="dos-box-lbl">Pôle cible</div><div style="font-size:13px;font-weight:700;margin-top:6px;color:var(--accent)">${esc(sig.rec?.pole || 'Mediawan Studio')}</div></div>
+      </div>`;
+    }
+    if (tab === 'equipe') {
+      const so = sigSocial(sig.id);
+      const votes = Object.values(so.votes);
+      const mine = so.votes[me().email];
+      return `<div class="brief-grid">
+        <div class="glass-box">
+          <div class="dos-box-lbl">Vote de l’équipe (${votes.length} vote${votes.length > 1 ? 's' : ''})</div>
+          <div class="vote-row">${VOTES.map((o) => {
+            const n = votes.filter((x) => x === o.k).length;
+            const pct = votes.length ? Math.round((n / votes.length) * 100) : 0;
+            return `<button type="button" class="vote-btn ${mine === o.k ? 'mine' : ''}" data-vote="${o.k}" aria-pressed="${mine === o.k}"><b>${o.label}</b><small>${n} · ${pct}%</small><div class="score-bar"><i style="width:${pct}%"></i></div></button>`;
+          }).join('')}</div>
+          <p class="source-note">Un vote par personne connectée (${esc(me().email)}). Cliquez à nouveau pour retirer votre vote.<br>${fb.shared
+            ? '<span style="color:var(--mint)">● Partagé avec l’équipe en temps réel (Firebase)</span>'
+            : '<span>● Enregistré dans ce navigateur uniquement (Firebase non configuré ou non connecté)</span>'}</p>
+        </div>
+        <div class="glass-box">
+          <div class="dos-box-lbl">Avis et commentaires (${so.comments.length})</div>
+          <div class="comment-list" id="comment-list">${so.comments.length ? so.comments.map((c) => `<div class="comment">
+              <div class="comment-top"><span><b>${esc(c.author)}</b> · ${esc(relTime(c.ts))}</span>${c.email === me().email ? `<button type="button" class="comment-del" data-cdel="${esc(c.id)}">Supprimer</button>` : ''}</div>
+              <p>${esc(c.text)}</p></div>`).join('') : '<p class="source-note" style="margin:0">Aucun avis pour l’instant. Donnez le premier.</p>'}</div>
+          <form class="comment-form" id="comment-form"><textarea id="comment-text" maxlength="600" placeholder="Votre avis : potentiel, risques, contacts…" aria-label="Votre commentaire"></textarea><button type="submit" class="radar-pill-btn primary" style="align-self:flex-end">Publier</button></form>
+          <div class="form-error" id="comment-error"></div>
+        </div>
+      </div>`;
+    }
+    // Synthèse
+    return `<div class="fiche-grid-3">
+        <div class="glass-box">
+          <div class="dos-box-lbl">Courbe d’émergence · <span class="${sig.evolution >= 0 ? 'evo-up' : 'evo-down'}">${sig.evolution >= 0 ? '+' : ''}${sig.evolution}% sur la dernière période</span></div>
+          <div style="margin-top:8px">${buildSvgCurve(sig.curve)}</div>
+          <div class="dos-meta-line" style="font-size:11px"><span>Apparue le <b>${esc(fmtDate(sig.t0))}</b></span><span>J+${sig.days}</span><span>Rang <b>#${sig.rank}/${state.allSignals.length}</b></span></div>
+        </div>
+        <div class="glass-box">
+          <div class="dos-box-lbl">Pourquoi ça devient une tendance</div>
+          <ul class="reason-list">${sig.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+        </div>
+        <div class="glass-box">
+          <div class="dos-box-lbl">Public ciblé</div>
+          <div class="aud-grid">
+            <div><span>Âge</span>${esc(sig.audience.age)}</div><div><span>Zone</span>${esc(sig.audience.geo)}</div>
+            <div style="grid-column:1/-1"><span>Profil</span>${esc(sig.audience.profile)}</div>
+            <div style="grid-column:1/-1"><span>Habitudes</span>${esc(sig.audience.habits)}</div>
+          </div>
+        </div>
+        <div class="glass-box">
+          <div class="dos-box-lbl">Hashtags et étiquettes</div>
+          <div class="tag-row" style="margin-top:8px">${sig.hashtags.map((h) => `<span class="tag-pill">${esc(h)}</span>`).join('') || '<span class="source-note">Aucun hashtag relevé</span>'}</div>
+          <div class="tag-row" style="margin-top:8px">
+            <span class="tag-pill kind">Format · ${esc(sig.rec?.format || '—')}</span>
+            <span class="tag-pill kind">Pôle · ${esc(sig.rec?.pole || '—')}</span>
+            <span class="tag-pill kind">${esc(catLabel(sig.category))} · ${esc(sig.market)}</span>
+          </div>
+        </div>
+        <div class="glass-box" style="grid-column:span 2">
+          <div class="dos-box-lbl">Détail du score d’émergence (piliers)</div>
+          <div style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px">
+            ${(sig.pillars || []).map((p) => `<div><div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(p.n)}</span><strong style="font-family:var(--font-mono);color:var(--accent)">${p.s}/${p.m}</strong></div><div class="score-bar"><i style="width:${Math.round((p.s / p.m) * 100)}%"></i></div></div>`).join('')}
+          </div>
+          <p class="source-note">Émergence : à quel point la tendance accélère avant le grand public. Confiance : à quel point le signal est solide (nombre de créateurs, de réseaux et de jours observés).</p>
+        </div>
+      </div>`;
+  }
+
+  function wireTeamPane(sig) {
+    const so = sigSocial(sig.id);
+    document.querySelectorAll('#fiche-pane [data-vote]').forEach((b) => b.addEventListener('click', () => {
+      AudioFx.click();
+      castVote(sig, b.dataset.vote);
+      renderBrief();
+    }));
+    document.getElementById('comment-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const ta = document.getElementById('comment-text');
+      const text = ta.value.trim();
+      const err = document.getElementById('comment-error');
+      if (text.length < 3) { err.textContent = 'Écrivez au moins quelques mots avant de publier.'; ta.focus(); return; }
+      addComment(sig, text);
+      renderBrief();
+    });
+    document.getElementById('comment-text')?.addEventListener('input', () => { document.getElementById('comment-error').textContent = ''; });
+    document.querySelectorAll('#fiche-pane [data-cdel]').forEach((b) => b.addEventListener('click', () => {
+      deleteComment(sig, b.dataset.cdel);
+      renderBrief();
+    }));
+  }
+
+  /* Export PDF : fiche complète mise en page A4, via la boîte d'impression du navigateur (« Enregistrer en PDF ») */
+  function exportBriefPdf(customSig = null) {
+    const sig = (customSig && customSig.id ? customSig : null) || state.allSignals.find((s) => s.id === state.briefSigId) || getActiveSignal();
     if (!sig) return;
-    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Mediawan — ${esc(sig.title)}</title>
-      <style>body{font-family:Arial,sans-serif;padding:28px;color:#1b1a18}h1{margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border:1px solid #d4ccc0;padding:8px;text-align:left}</style></head>
-      <body><strong>MEDIAWAN · BRIEF SIGNAL FAIBLE ORIANE</strong><h1>${esc(sig.title)} (${esc(sig.artist)})</h1>
-      <p><strong>Score :</strong> ${sig.score}/100 · <strong>Âge :</strong> J+${sig.days} · <strong>Potentiel :</strong> ${esc(sig.vel)}</p>
-      <p>${esc(sig.why)}</p><p><strong>Recommandation :</strong> ${esc(sig.rec?.head)} — ${esc(sig.rec?.format)} (${esc(sig.rec?.pole)})</p>
-      <script>window.onload=()=>setTimeout(()=>window.print(),200)<\/script></body></html>`;
-    const w = window.open('', '_blank', 'width=840,height=920');
-    if (w) { w.document.write(html); w.document.close(); }
-    pushNotif('Export PDF généré', sig.title);
+    const so = sigSocial(sig.id);
+    const votes = Object.values(so.votes);
+    const voteLine = VOTES.map((o) => `${o.label} : ${votes.filter((x) => x === o.k).length}`).join(' · ');
+    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Fiche tendance — ${esc(sig.title)}</title>
+      <style>
+        @page{size:A4;margin:16mm}body{font-family:Arial,Helvetica,sans-serif;color:#1b1a18;font-size:12px;line-height:1.45;margin:0}
+        .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8a6a2e}h1{font-size:24px;margin:4px 0 2px}
+        .scores{display:flex;gap:24px;margin:12px 0;padding:10px 0;border-top:1px solid #d9d2c4;border-bottom:1px solid #d9d2c4}
+        .scores b{display:block;font-size:20px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 6px;color:#5b4a2a}
+        table{width:100%;border-collapse:collapse}td,th{border:1px solid #d9d2c4;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f4efe5;font-size:10px;text-transform:uppercase}
+        .tags span{display:inline-block;border:1px solid #d9d2c4;border-radius:99px;padding:2px 8px;margin:0 4px 4px 0}
+        .foot{margin-top:20px;font-size:10px;color:#777}
+      </style></head><body>
+      <div class="k">Mediawan · Fiche tendance · rang #${sig.rank}/${state.allSignals.length}</div>
+      <h1>${esc(sig.title)}</h1>
+      <div>${esc(catLabel(sig.category))} · ${esc(sig.market)} · ${esc(sig.artist)} · apparue le ${esc(fmtDate(sig.t0))} (J+${sig.days})</div>
+      <div class="scores"><div>Score d’émergence<b>${sig.emergence}/100</b></div><div>Score de confiance<b>${sig.confidence}/100</b></div><div>Évolution<b>${sig.evolution >= 0 ? '+' : ''}${sig.evolution}%</b></div><div>Votes équipe<b>${votes.length}</b></div></div>
+      <h2>Pourquoi ça devient une tendance</h2><p>${esc(sig.why)}</p><ul>${sig.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+      <h2>Public ciblé</h2><p>${esc(sig.audience.age)} · ${esc(sig.audience.profile)} · ${esc(sig.audience.habits)} · ${esc(sig.audience.geo)}</p>
+      <h2>Hashtags et étiquettes</h2><div class="tags">${sig.hashtags.map((h) => `<span>${esc(h)}</span>`).join('')}<span>Format : ${esc(sig.rec?.format || '—')}</span><span>Pôle : ${esc(sig.rec?.pole || '—')}</span></div>
+      <h2>Apports et risques</h2><table><tr><th>Axe</th><th>Apport</th><th>Risque / limite</th></tr>${sig.gainsVsRisks.map((r) => `<tr><td><b>${esc(r.axis)}</b></td><td>${esc(r.gain)}</td><td>${esc(r.risk)}</td></tr>`).join('')}</table>
+      <h2>Recommandations</h2><p><b>${esc(sig.rec?.head || '')}</b></p><ol>${sig.actions.map((a) => `<li>${esc(a)}</li>`).join('')}</ol>
+      <h2>Détail du score</h2><table><tr><th>Pilier</th><th>Points</th></tr>${(sig.pillars || []).map((p) => `<tr><td>${esc(p.n)}</td><td>${p.s} / ${p.m}</td></tr>`).join('')}</table>
+      <h2>Avis de l’équipe</h2><p>${esc(voteLine)}</p>${so.comments.length ? `<ul>${so.comments.map((c) => `<li><b>${esc(c.author)}</b> (${esc(new Date(c.ts).toLocaleDateString('fr-FR'))}) : ${esc(c.text)}</li>`).join('')}</ul>` : '<p>Aucun commentaire.</p>'}
+      <div class="foot">Exporté le ${esc(new Date().toLocaleString('fr-FR'))} par ${esc(me().firstName || me().email)} · Source : ${esc(sig.source || 'jeu de démonstration du radar')}</div>
+      <script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`;
+    const w = window.open('', '_blank', 'width=900,height=980');
+    if (!w) { pushNotif('Export PDF bloqué', 'Autorisez les fenêtres pop-up pour ce site, puis réessayez.', sig.id); return; }
+    w.document.write(html);
+    w.document.close();
+    pushNotif('Fiche exportée en PDF', sig.title, sig.id);
+  }
+
+  /* IMPORTER UNE VIDÉO : mesure locale + recherche Oriane autour du même sujet */
+  let lastMeasure = null;
+  function openImportModal() {
+    closeModals();
+    document.getElementById('wall').classList.add('modal-open');
+    document.getElementById('import-modal').classList.add('open');
+    setTimeout(() => document.getElementById('im-url')?.focus(), 250);
+  }
+
+  async function submitImport(e) {
+    e.preventDefault();
+    const val = (id) => document.getElementById(id).value.trim();
+    const num = (id) => { const n = Number(val(id)); return Number.isFinite(n) && n > 0 ? n : 0; };
+    const url = val('im-url'), title = val('im-title'), hook = val('im-hook');
+    const hashtags = val('im-tags').split(/[\s,;]+/).map((h) => h.replace(/^#/, '').trim()).filter(Boolean);
+    const err = document.getElementById('im-error');
+    err.textContent = '';
+    if (!url && !title) { err.textContent = 'Ajoutez au moins le lien de la vidéo ou son sujet.'; document.getElementById('im-url').focus(); return; }
+    if (url && !/^https?:\/\/\S+\.\S+/.test(url)) { err.textContent = 'Le lien doit commencer par https://'; document.getElementById('im-url').focus(); return; }
+    const m = { views: num('im-views'), followers: num('im-followers'), likes: num('im-likes'), comments: num('im-comments'), shares: num('im-shares'), publishedAt: val('im-date') };
+    const btn = document.getElementById('im-submit');
+    btn.disabled = true;
+    btn.textContent = 'Mesure en cours…';
+    const out = document.getElementById('im-result');
+
+    // Mesure locale, à partir des chiffres saisis
+    const ageDays = m.publishedAt ? Math.max(0, Math.round((Date.now() - new Date(m.publishedAt).getTime()) / 86_400_000)) : null;
+    const lift = m.views && m.followers ? m.views / m.followers : null;
+    const eng = m.views ? ((m.likes + m.comments + m.shares) / m.views) * 100 : null;
+    const localScore = lift !== null && eng !== null
+      ? Math.round(clamp(40 + Math.min(30, lift * 4) + Math.min(20, eng) + (ageDays !== null && ageDays <= 7 ? 10 : 0), 0, 100))
+      : null;
+
+    let cluster = null, note = '';
+    try {
+      const k = getOrianeKey();
+      const res = await fetch('/api/discover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(k ? { 'x-oriane-api-key': k } : {}) },
+        body: JSON.stringify({ mode: 'measure-video', videoUrl: url, title, hook, hashtags, market: 'ALL', metrics: m }),
+      });
+      const d = await res.json();
+      cluster = d.measuredCluster || null;
+      note = d.orianeNote || (d.requiresOrianeKey ? 'Sans clé Oriane, la recherche des vidéos similaires n’est pas lancée.' : '');
+    } catch (ex) {
+      note = `Recherche Oriane indisponible : ${ex.message}`;
+    }
+    btn.disabled = false;
+    btn.textContent = '▶ Mesurer la tendance';
+
+    const related = cluster ? Math.max(0, (cluster.videos || []).length - 1) : 0;
+    lastMeasure = { cluster, url, title: title || hook || (hashtags[0] ? `#${hashtags[0]}` : 'Vidéo importée'), hashtags, hook, localScore, lift, eng, ageDays };
+    out.innerHTML = `<div class="dos-box-lbl">Résultat de la mesure</div>
+      <div style="font-size:16px;font-weight:800;margin-top:6px">${esc(cluster?.title || lastMeasure.title)}</div>
+      <div class="measure-kpis">
+        <div class="dos-box"><div class="dos-box-lbl">Vues par abonné</div><div class="score-big">${lift !== null ? `${lift.toFixed(1)}×` : '—'}</div></div>
+        <div class="dos-box"><div class="dos-box-lbl">Engagement</div><div class="score-big">${eng !== null ? `${eng.toFixed(1)}%` : '—'}</div></div>
+        <div class="dos-box"><div class="dos-box-lbl">Âge</div><div class="score-big">${ageDays !== null ? `J+${ageDays}` : '—'}</div></div>
+        <div class="dos-box"><div class="dos-box-lbl">Vidéos similaires (Oriane)</div><div class="score-big">${cluster ? related : '—'}</div></div>
+      </div>
+      <div class="measure-kpis">
+        <div class="dos-box"><div class="dos-box-lbl">Émergence ${cluster ? 'Oriane' : 'estimée'}</div><div class="score-big">${cluster ? Math.round(cluster.emergenceScore) : localScore ?? '—'}<small>/100</small></div></div>
+        <div class="dos-box"><div class="dos-box-lbl">Confiance</div><div class="score-big">${cluster ? Math.round(cluster.confidenceScore) : '—'}${cluster ? '<small>/100</small>' : ''}</div></div>
+      </div>
+      <p class="source-note">${cluster
+        ? `Oriane a trouvé ${related} vidéo${related > 1 ? 's' : ''} récente${related > 1 ? 's' : ''} sur le même sujet.`
+        : localScore !== null
+          ? 'Estimation locale : 40 + 4 × vues par abonné (30 max) + taux d’engagement (20 max) + 10 si la vidéo a moins de 7 jours.'
+          : 'Renseignez les vues, les abonnés et les interactions pour obtenir une estimation.'} ${esc(note)}</p>
+      ${cluster || localScore !== null ? '<button type="button" class="radar-pill-btn primary" id="im-add" style="margin-top:10px">＋ Ajouter au radar</button>' : ''}`;
+    document.getElementById('im-add')?.addEventListener('click', addMeasuredToRadar);
+    pushNotif('Vidéo mesurée', `${lastMeasure.title}${cluster ? ` · ${related} vidéos similaires` : ''}`);
+  }
+
+  function addMeasuredToRadar() {
+    if (!lastMeasure) return;
+    const lm = lastMeasure;
+    let sig;
+    if (lm.cluster) {
+      sig = signalFromCluster(lm.cluster);
+    } else {
+      sig = signalFromCluster({
+        id: `imp-${Date.now().toString(36)}`,
+        title: lm.title,
+        artist: 'Vidéo importée',
+        days: lm.ageDays ?? 1,
+        score: lm.localScore,
+        emergenceScore: lm.localScore,
+        confidenceScore: 45,
+        vel: lm.lift ? `${lm.lift.toFixed(1)}× vues/abonnés` : '',
+        hashtags: lm.hashtags,
+        whyTrending: `Vidéo importée à la main : ${lm.lift ? `${lm.lift.toFixed(1)}× plus de vues que d’abonnés` : 'chiffres non renseignés'}${lm.eng ? `, ${lm.eng.toFixed(1)} % d’engagement` : ''}. Confiance faible tant que d’autres créateurs ne reprennent pas le sujet.`,
+        videos: lm.url ? [{ id: `imp-${Date.now().toString(36)}`, platform: lm.url.includes('tiktok') ? 'TikTok' : lm.url.includes('instagram') ? 'Instagram' : 'YouTube', title: lm.title, creator: '', url: lm.url }] : [],
+      });
+      sig.source = 'Import manuel';
+    }
+    state.orianeClusters = [sig, ...state.orianeClusters.filter((x) => x.id !== sig.id)];
+    writeJson(STORAGE.ORIANE_CLUSTERS, state.orianeClusters);
+    rebuildSignals();
+    renderBinders();
+    pushNotif('Tendance ajoutée au radar', sig.title, sig.id);
+    const added = state.allSignals.find((x) => x.id === sig.id);
+    closeModals();
+    if (added) openDossiersView(added);
+  }
+
+  /* CONNEXION FIREBASE (facultative) : active seulement si firebase-config.js contient une configuration */
+  const FB_VERSION = '10.12.2';
+  const fb = { ready: false, auth: null, db: null, uid: null, shared: false, unsub: [] };
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error(`Chargement impossible : ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+  async function initFirebase() {
+    const modeEl = document.getElementById('lg-mode');
+    const cfg = window.MW_FIREBASE_CONFIG;
+    if (!cfg || !cfg.apiKey || !cfg.projectId) {
+      if (modeEl) modeEl.textContent = 'Mode démo · connexion locale (Firebase non configuré)';
+      return;
+    }
+    try {
+      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-app-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-auth-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-firestore-compat.js`);
+      if (!window.firebase.apps.length) window.firebase.initializeApp(cfg);
+      fb.auth = window.firebase.auth();
+      fb.db = window.firebase.firestore();
+      fb.ready = true;
+      if (modeEl) modeEl.textContent = `Connexion sécurisée Firebase · ${cfg.projectId}`;
+      fb.auth.onAuthStateChanged((u) => {
+        fb.uid = u ? u.uid : null;
+        if (u) {
+          startSharedSync();
+        } else {
+          stopSharedSync();
+          if (state.user?.provider === 'firebase') {
+            state.user = null;
+            localStorage.removeItem(STORAGE.AUTH);
+            applyAuthUi();
+          }
+        }
+      });
+    } catch (ex) {
+      if (modeEl) modeEl.textContent = 'Firebase injoignable · connexion locale en secours';
+      console.warn('[firebase]', ex);
+    }
+  }
+  function firebaseErrorFr(code) {
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(code)) return 'E-mail ou mot de passe incorrect.';
+    if (/too-many-requests/.test(code)) return 'Trop de tentatives. Réessayez dans quelques minutes.';
+    if (/invalid-email/.test(code)) return 'Adresse e-mail invalide.';
+    if (/network/.test(code)) return 'Pas de connexion réseau.';
+    if (/user-disabled/.test(code)) return 'Ce compte est désactivé.';
+    return `Connexion impossible (${code}).`;
   }
 
   /* Responsive 1600x893 Layout Scaling (Uncropped Contain Fit) */
@@ -2620,6 +3772,11 @@
     // Nav tabs
     document.getElementById('btn-nav-radar')?.addEventListener('click', () => { AudioFx.click(); setViewMode('radar'); });
     document.getElementById('btn-nav-dossiers')?.addEventListener('click', () => { AudioFx.click(); setViewMode('dossiers'); });
+    document.getElementById('btn-nav-ranking')?.addEventListener('click', () => { AudioFx.click(); setViewMode('ranking'); });
+    document.getElementById('refresh-btn')?.addEventListener('click', () => { AudioFx.click(); refreshData(); });
+    document.getElementById('btn-open-import')?.addEventListener('click', () => { AudioFx.click(); openImportModal(); });
+    document.getElementById('im-close')?.addEventListener('click', closeModals);
+    document.getElementById('import-form')?.addEventListener('submit', submitImport);
     document.getElementById('btn-nav-api')?.addEventListener('click', () => {
       AudioFx.click();
       state.apiPanelOpen = !state.apiPanelOpen;
@@ -2642,9 +3799,12 @@
     document.getElementById('add-key-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const prov = document.getElementById('new-key-provider').value;
-      const val = document.getElementById('new-key-value').value.trim();
+      const valInput = document.getElementById('new-key-value');
+      const val = valInput.value.trim();
       const cmt = document.getElementById('key-comment-input').value.trim();
-      if (!val) return;
+      valInput.setCustomValidity('');
+      if (val.length < 8) { valInput.setCustomValidity('La clé semble trop courte (8 caractères minimum).'); valInput.reportValidity(); return; }
+      if (state.apiKeys.some((k) => k.value === val)) { valInput.setCustomValidity('Cette clé est déjà enregistrée.'); valInput.reportValidity(); return; }
       const created = { id: `k-${Date.now().toString(36)}`, provider: prov, value: val, comment: cmt };
       state.apiKeys.unshift(created);
       state.selectedKeyId = created.id;
@@ -2656,11 +3816,15 @@
       pushNotif(`Clé ${prov.toUpperCase()} ajoutée`, cmt || 'Sans commentaire');
       if (prov === 'oriane') await verifyOrianeStatus();
     });
+    let commentTimer = null;
+    document.getElementById('new-key-value')?.addEventListener('input', (e) => e.target.setCustomValidity(''));
     document.getElementById('key-comment-input')?.addEventListener('input', (e) => {
       const sel = state.apiKeys.find((k) => k.id === state.selectedKeyId) || state.apiKeys[0];
       if (!sel) return;
       sel.comment = e.target.value;
       writeJson(STORAGE.KEYS, state.apiKeys);
+      clearTimeout(commentTimer);
+      commentTimer = setTimeout(() => pushNotif('Commentaire de clé modifié', `${sel.provider.toUpperCase()} · ${sel.comment || 'vide'}`), 1200);
     });
     document.getElementById('api-oriane-status-btn')?.addEventListener('click', verifyOrianeStatus);
 
@@ -2669,6 +3833,8 @@
     document.getElementById('bm-close')?.addEventListener('click', closeModals);
     document.getElementById('bm-export-pdf')?.addEventListener('click', exportBriefPdf);
     document.getElementById('oriane-scan-form')?.addEventListener('submit', (e) => { e.preventDefault(); runOrianeScan(); });
+
+    document.getElementById('tour-btn')?.addEventListener('click', (e) => { e.stopPropagation(); AudioFx.click(); startTour(0); });
 
     // Notifications & Account popovers
     const bell = document.getElementById('bell-btn');
@@ -2702,12 +3868,41 @@
     document.getElementById('lens-lang-en')?.addEventListener('click', () => { state.lang = 'en'; applyLangUi(); });
     document.getElementById('lens-skip')?.addEventListener('click', () => window.MWLensIntro?.skip());
     let entering = false;
-    document.getElementById('login-form')?.addEventListener('submit', (e) => {
+    const lgError = (t) => { const el = document.getElementById('lg-error'); if (el) el.textContent = t || ''; };
+    document.getElementById('lg-forgot')?.addEventListener('click', async () => {
+      const email = document.getElementById('login-email').value.trim();
+      if (!fb.ready) { lgError('La réinitialisation sera disponible une fois Firebase configuré.'); return; }
+      if (!email) { lgError('Saisissez d’abord votre adresse e-mail.'); return; }
+      try {
+        await fb.auth.sendPasswordResetEmail(email);
+        lgError(`E-mail de réinitialisation envoyé à ${email}.`);
+      } catch (ex) { lgError(firebaseErrorFr(ex.code || ex.message)); }
+    });
+    document.getElementById('login-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (entering) return;
+      lgError('');
       const raw = document.getElementById('login-email').value.trim().toLowerCase();
-      const first = raw.startsWith('ehuang') ? 'Evan' : (raw.split('@')[0] || 'Michael');
-      state.user = { email: raw, firstName: first.charAt(0).toUpperCase() + first.slice(1) };
+      const passValue = document.getElementById('login-password')?.value || '';
+      if (fb.ready) {
+        if (!raw || !passValue) { lgError('Saisissez votre e-mail et votre mot de passe.'); return; }
+        try {
+          entering = true;
+          const cred = await fb.auth.signInWithEmailAndPassword(raw, passValue);
+          const u = cred.user;
+          const first = (u.displayName || raw.split('@')[0] || '').split(/[\s._-]/)[0];
+          state.user = { email: u.email, uid: u.uid, provider: 'firebase', firstName: first.charAt(0).toUpperCase() + first.slice(1) };
+        } catch (ex) {
+          entering = false;
+          lgError(firebaseErrorFr(ex.code || ex.message));
+          return;
+        }
+        entering = false;
+      } else {
+        const first = raw.startsWith('ehuang') ? 'Evan' : (raw.split('@')[0] || 'Michael');
+        state.user = { email: raw, provider: 'demo', firstName: first.charAt(0).toUpperCase() + first.slice(1) };
+      }
+      pushNotif('Connexion', `${state.user.firstName} (${state.user.provider === 'firebase' ? 'Firebase' : 'mode démo'})`);
       writeJson(STORAGE.AUTH, state.user);
       document.getElementById('header-user-name').textContent = state.user.firstName || 'Evan';
       const pass = document.getElementById('login-password');
@@ -2715,13 +3910,16 @@
       if (window.MWLensIntro) {
         entering = true;
         document.activeElement?.blur?.();
-        window.MWLensIntro.enter({ onDone: () => { entering = false; applyAuthUi(); } });
+        window.MWLensIntro.enter({ onDone: () => { entering = false; applyAuthUi(); maybeStartTour(); } });
       } else {
         applyAuthUi();
+        maybeStartTour();
       }
     });
     document.getElementById('logout-btn')?.addEventListener('click', () => {
       accPop?.classList.remove('open');
+      if (state.user) pushNotif('Déconnexion', state.user.firstName || state.user.email);
+      if (fb.ready && state.user?.provider === 'firebase') fb.auth.signOut().catch(() => {});
       state.user = null;
       localStorage.removeItem(STORAGE.AUTH);
       applyAuthUi();
@@ -2845,10 +4043,14 @@
   renderCardCarousel();
   renderBinders();
   renderNotifications();
+  renderSyncLabel();
   applyAuthUi();
   applyLangUi();
   updateLayout();
   verifyOrianeStatus();
+  initFirebase();
+  maybeStartTour();
+  setInterval(renderNotifications, 60_000);
   setInterval(updateClock, 15_000);
 })();
 </script>

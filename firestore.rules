@@ -1,0 +1,34 @@
+rules_version = '2';
+
+// Règles Firestore du Signal Wall : votes et avis partagés entre membres connectés.
+// À coller dans Console Firebase → Firestore Database → Règles → Publier.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // Un document par personne et par tendance : `${sigId}__${uid}`.
+    match /votes/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.sigId + '__' + request.auth.uid
+        && request.resource.data.choice in ['act', 'watch', 'pass'];
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Chacun lit tous les avis, mais ne peut créer ou supprimer que les siens.
+    match /comments/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 2
+        && request.resource.data.text.size() <= 600;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Tout le reste est fermé.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

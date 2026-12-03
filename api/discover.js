@@ -687,6 +687,7 @@ async function handleDiscover(request) {
     let importedTitle = '';
     let importedHashtags = [];
     let importedHook = '';
+    let importedMetrics = {};
 
     if (request.method === 'POST') {
       const json = await request.json().catch(() => ({}));
@@ -698,6 +699,7 @@ async function handleDiscover(request) {
       videoUrl = String(json.videoUrl || '').trim().slice(0, 500);
       importedTitle = String(json.title || '').trim().slice(0, 140);
       importedHook = String(json.hook || '').trim().slice(0, 220);
+      if (json.metrics && typeof json.metrics === 'object') importedMetrics = json.metrics;
       if (Array.isArray(json.hashtags)) {
         importedHashtags = json.hashtags.map((h) => String(h).replace(/^#/, '').trim().toLowerCase()).filter(Boolean);
       } else if (typeof json.hashtags === 'string') {
@@ -745,6 +747,27 @@ async function handleDiscover(request) {
         market: market === 'EN' ? 'EN' : 'FR',
         source: 'Mesure Vidéo + Oriane',
       };
+
+      // Chiffres publics saisis dans le formulaire d'import : ils remplacent les valeurs par défaut ci-dessus.
+      const pos = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+      const mViews = pos(importedMetrics.views);
+      const mFollowers = pos(importedMetrics.followers);
+      if (mViews !== null) importedVideo.views = mViews;
+      if (mFollowers !== null) importedVideo.followers = mFollowers;
+      ['likes', 'comments', 'shares'].forEach((k) => {
+        const v = pos(importedMetrics[k]);
+        if (v !== null) importedVideo[k] = v;
+      });
+      if (mViews !== null || mFollowers !== null) {
+        importedVideo.anomalyX = Number((importedVideo.views / Math.max(1, importedVideo.followers)).toFixed(1));
+        importedVideo.engagementPct = Number((((importedVideo.likes + importedVideo.comments + importedVideo.shares) / Math.max(1, importedVideo.views)) * 100).toFixed(1));
+      }
+      const pub = importedMetrics.publishedAt ? new Date(importedMetrics.publishedAt) : null;
+      if (pub && !Number.isNaN(pub.getTime())) {
+        importedVideo.publishedAt = pub.toISOString();
+        importedVideo.ageDays = Math.max(0.5, (Date.now() - pub.getTime()) / 86_400_000);
+        importedVideo.ageLabelFr = formatAgeLabelFr(importedVideo.ageDays);
+      }
     }
 
     const [orianeRes, mainstreamBlocked] = await Promise.all([
