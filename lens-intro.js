@@ -76,7 +76,7 @@
   let running = false;
   let mode = 'idle'; // idle | ambient | transition
   let tStart = 0, tTrans = 0, lastNow = 0;
-  const dbg = { scale: 1, freeze: null }; // réglage manuel depuis la console (MWLensIntro._dbg)
+  const dbg = { scale: 1, freeze: null, fullTx: false }; // réglage manuel depuis la console (MWLensIntro._dbg)
   let onDoneCb = null;
   let projected = false;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
@@ -113,7 +113,8 @@
       r.texture.generateMipmaps = false;
       return r;
     };
-    const main = mkRT(true, 4);
+    let main = mkRT(true, 4);
+    let dofOn = true;
     const D1 = mkRT(), D2 = mkRT(), D3 = mkRT(), DOF = mkRT();
     const B = [mkRT(), mkRT(), mkRT(), mkRT(), mkRT(), mkRT()];
     const U = [mkRT(), mkRT(), mkRT(), mkRT(), mkRT()];
@@ -161,7 +162,7 @@
         if(uZoom>0.002){
           vec3 acc=vec3(0.);float ws=0.;
           float ca=uCA*(0.4+dot(d,d)*5.);
-          for(int i=0;i<14;i++){float t=float(i)/13.;float sc=1.-uZoom*0.22*t*(0.35+length(d)*1.6);float w=1.-t*0.55;
+          for(int i=0;i<TAPS;i++){float t=float(i)/float(TAPS-1);float sc=1.-uZoom*0.22*t*(0.35+length(d)*1.6);float w=1.-t*0.55;
             vec2 p=0.5+d*sc;
             acc+=vec3(texture2D(tScene,p-d*ca).r,texture2D(tScene,p).g,texture2D(tScene,p+d*ca).b)*w;ws+=w;}
           col=acc/ws;
@@ -184,8 +185,9 @@
       tScene: { value: null }, tBlur: { value: null }, tBloom: { value: null },
       uRes: { value: new THREE.Vector2(1, 1) }, uFocus: { value: new THREE.Vector2(0.5, 0.5) },
       uTime: { value: 0 }, uBloom: { value: 0.16 }, uExposure: { value: 1 }, uZoom: { value: 0 }, uCA: { value: 0.0015 },
-      uGrain: { value: 0.035 }, uVig: { value: 0.5 }, uFocusR: { value: 0.3 }, uDof: { value: 0.8 }, uLift: { value: 1 },
+      uGrain: { value: 0.018 }, uVig: { value: 0.5 }, uFocusR: { value: 0.3 }, uDof: { value: 0.8 }, uLift: { value: 1 },
     });
+    fin.defines = { TAPS: 10 };
 
     const size = { w: 4, h: 4 };
     function setSize(w, h) {
@@ -215,7 +217,7 @@
       renderer.setRenderTarget(main);
       renderer.clear();
       renderer.render(scene, camera);
-      downTo(main, D1); downTo(D1, D2); downTo(D2, D3); upTo(D3, null, DOF);
+      if (dofOn) { downTo(main, D1); downTo(D1, D2); downTo(D2, D3); upTo(D3, null, DOF); }
       downTo(main, B[0], true);
       for (let i = 1; i < B.length; i++) downTo(B[i - 1], B[i]);
       upTo(B[5], B[4], U[4]);
@@ -225,7 +227,30 @@
       fin.uniforms.tBloom.value = U[0].texture;
       pass(fin, null);
     }
-    return { setSize, render, u: fin.uniforms, hdr };
+    // Plan 04 : la surimpression est composée par le navigateur AU-DESSUS du mur. On la rend dans le RT
+    // multi-échantillonné (bords nets), puis on écrit une couleur prémultipliée valide avec alpha = luminosité :
+    // en s'effaçant, couleur et alpha tendent ensemble vers 0 → fondu doux, jamais de silhouette noire,
+    // et jamais de pixel « couleur sans alpha » que certains navigateurs jettent.
+    const ovComp = mk(`uniform sampler2D tSrc;varying vec2 vUv;
+      vec3 srgb(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-0.055,step(0.0031308,c));}
+      void main(){vec3 c=srgb(texture2D(tSrc,vUv).rgb);float a=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,a);}`, { tSrc: { value: null } });
+    ovComp.blending = THREE.NoBlending;
+    function renderOver(scene, camera) {
+      renderer.setRenderTarget(main);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear();
+      renderer.render(scene, camera);
+      ovComp.uniforms.tSrc.value = main.texture;
+      pass(ovComp, null);
+    }
+    // réglages par niveau de qualité
+    function setSamples(n) {
+      if (!gl2 || main.samples === n) return;
+      main.dispose(); main = mkRT(true, n); main.setSize(size.w, size.h);
+    }
+    function setDof(on) { dofOn = on; }
+    function setTaps(n) { if (fin.defines.TAPS !== n) { fin.defines.TAPS = n; fin.needsUpdate = true; } }
+    return { setSize, render, renderOver, setSamples, setDof, setTaps, u: fin.uniforms, hdr };
   }
 
   /* =========================================================================
@@ -238,20 +263,28 @@
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.NoToneMapping; // ACES appliqué dans la composition finale
     renderer.setClearColor(0x000000, 0);
+    // r147 : la passe de transmission (verre) est rendue à la taille du canvas, mipmaps compris.
+    // À mi-résolution la réfraction est identique à l'œil (elle est floue par nature) et coûte 4× moins.
+    {
+      const dbs = renderer.getDrawingBufferSize.bind(renderer);
+      renderer.getDrawingBufferSize = (t) => (dbg.fullTx ? dbs(t) : dbs(t).multiplyScalar(0.5).floor().max(new THREE.Vector2(1, 1)));
+    }
     const post = makePost(THREE, renderer);
     const rng = mulberry32(2024);
 
     const scene = new THREE.Scene();
-    // fond : brun très sombre, halos chauds diffus
+    // fond (photo) : noir légèrement froid (ardoise), halos ambrés aux sources des faisceaux en haut à gauche et à droite
     {
-      const c = document.createElement('canvas'); c.width = 1024; c.height = 576;
+      const c = document.createElement('canvas'); c.width = 2048; c.height = 1152;
       const g = c.getContext('2d');
-      g.fillStyle = '#030201'; g.fillRect(0, 0, 1024, 576);
+      g.scale(2, 2);
+      g.fillStyle = '#030405'; g.fillRect(0, 0, 1024, 576);
       const blob = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 576); };
-      blob(150, 40, 560, 'rgba(110,70,34,0.55)');
-      blob(820, 70, 420, 'rgba(80,52,26,0.35)');
-      blob(430, 320, 420, 'rgba(36,24,15,0.55)');
-      blob(980, 560, 300, 'rgba(26,17,10,0.4)');
+      blob(470, 330, 560, 'rgba(16,21,25,0.75)');
+      blob(110, 520, 380, 'rgba(13,18,22,0.6)');
+      blob(930, 520, 320, 'rgba(14,18,21,0.5)');
+      blob(40, 0, 520, 'rgba(140,92,42,0.5)');
+      blob(1000, 40, 400, 'rgba(118,82,42,0.34)');
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
       scene.background = t;
     }
@@ -299,11 +332,20 @@
     const darkChrome = new THREE.MeshStandardMaterial({ color: 0x5c534b, metalness: 1, roughness: 0.24, envMapIntensity: 1.2 });
     const blackMetal = new THREE.MeshStandardMaterial({ color: 0x0f0c0a, metalness: 0.85, roughness: 0.42, envMapIntensity: 0.9 });
     const gold = new THREE.MeshStandardMaterial({ color: 0xe9b86a, metalness: 1, roughness: 0.2, emissive: 0x6a3e12, emissiveIntensity: 0.6, envMapIntensity: 1.3 });
-    const glass = (o) => new THREE.MeshPhysicalMaterial(Object.assign({
-      color: 0xffffff, metalness: 0, roughness: 0.035, transmission: 1, thickness: 0.35, ior: 1.5,
-      envMapIntensity: 1.8, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1,
-      attenuationColor: new THREE.Color(0xffc68a), attenuationDistance: 2.2,
-    }, o || {}));
+    // verre : vraie transmission (réfraction) en qualité haute ; verre "léger" (transparence + reflets) sinon.
+    // fakeOp = opacité du verre léger, réglée par pièce pour garder le même rendu à l'œil.
+    const glassMats = [];
+    const glass = (o) => {
+      const { fakeOp = 0.3, fakeGlow = 0.3, fakeTint = [0.07, 0.04, 0.016], ...rest } = o || {};
+      const m = new THREE.MeshPhysicalMaterial(Object.assign({
+        color: 0xffffff, metalness: 0, roughness: 0.035, transmission: 1, thickness: 0.35, ior: 1.5,
+        envMapIntensity: 1.8, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1,
+        attenuationColor: new THREE.Color(0xffc68a), attenuationDistance: 2.2,
+      }, rest));
+      m.userData.irid = m.iridescence; m.userData.fakeOp = fakeOp; m.userData.fakeGlow = fakeGlow; m.userData.fakeTint = fakeTint; m.userData.color = m.color.clone();
+      glassMats.push(m);
+      return m;
+    };
     const fresnel = (color, power, intensity, base) => new THREE.ShaderMaterial({
       uniforms: { uColor: { value: new THREE.Color(color) }, uPow: { value: power }, uInt: { value: intensity }, uBase: { value: base || 0 }, uOp: { value: 1 } },
       vertexShader: 'varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
@@ -343,29 +385,51 @@
       const m = new THREE.Mesh(g, mat); m.position.z = (z0 + z1) / 2; body.add(m); return m;
     };
 
-    // bague frontale (chrome foncé, chanfrein poli) + filets dorés gravés
-    lathe([[0.7, 0.03], [0.8, 0.06], [1.1, 0.06], [1.2, 0.0], [1.225, -0.12], [1.2, -0.3], [1.15, -0.35]], darkChrome);
-    lathe([[BORE, -0.2], [0.69, 0.0], [0.71, 0.035]], chrome);
-    body.add(ring(0.95, 0.008, 0.062, gold));
-    body.add(ring(1.215, 0.007, -0.2, gold));
-    // manchon de verre n°1 avec nervures internes visibles au travers
-    tube(1.17, -0.36, -1.12, glass({ thickness: 0.22 }));
-    tube(0.99, -0.36, -1.12, blackMetal.clone(), 128);
-    [-0.55, -0.74, -0.93].forEach((z) => body.add(ring(1.03, 0.018, z, chrome)));
-    body.add(ring(1.12, 0.032, -0.37, chrome));
-    body.add(ring(1.12, 0.032, -1.11, chrome));
-    // bague moletée + filet doré
-    ridged(1.11, -1.14, -1.62, 0.03, 110, blackMetal);
-    body.add(ring(1.11, 0.008, -1.64, gold));
-    // manchon de verre n°2
-    tube(1.05, -1.66, -2.4, glass({ thickness: 0.2 }));
-    tube(0.88, -1.66, -2.4, blackMetal.clone(), 128);
-    [-1.85, -2.05, -2.25].forEach((z) => body.add(ring(0.92, 0.016, z, chrome)));
-    body.add(ring(1.0, 0.028, -1.67, chrome));
-    // monture arrière
-    lathe([[0.97, -2.42], [1.02, -2.46], [1.02, -2.7], [0.94, -2.75], [0.7, -2.75]], chrome);
+    /* Fût entièrement en verre fumé, d'après la référence : une pile d'anneaux de verre épais aux arêtes
+       arrondies et brillantes, des gradins de verre en entonnoir vers le cœur, une bague moletée dorée. */
+    // profil d'anneau à coins arrondis (r intérieur → extérieur, z avant → arrière)
+    const ringProfile = (Ri, Ro, z0, z1, c, n = 5) => {
+      const pts = [];
+      const arc = (cx, cz, a0, a1) => { for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; pts.push([cx + Math.cos(a) * c, cz + Math.sin(a) * c]); } };
+      arc(Ri + c, z0 - c, Math.PI, Math.PI / 2);
+      arc(Ro - c, z0 - c, Math.PI / 2, 0);
+      arc(Ro - c, z1 + c, 0, -Math.PI / 2);
+      arc(Ri + c, z1 + c, -Math.PI / 2, -Math.PI);
+      pts.push(pts[0].slice());
+      return pts;
+    };
+    const smoke = glass({
+      // verre fumé gris foncé (photo) : très peu de brun, les reflets chauds viennent de l'éclairage
+      fakeOp: 0.55, fakeGlow: 0.08, fakeTint: [0.035, 0.034, 0.033], thickness: 0.32, roughness: 0.05, envMapIntensity: 1.0, color: 0x948e87,
+      attenuationColor: new THREE.Color(0x2e2b28), attenuationDistance: 0.3,
+    });
+    const rimMat = fresnel(0xffdcae, 4.2, 0.62, 0.004); // arêtes polies qui accrochent la lumière
+    const glassRing = (Ri, Ro, z0, z1, c) => {
+      const prof = ringProfile(Ri, Ro, z0, z1, c);
+      lathe(prof, smoke, 160);
+      const rim = lathe(prof, rimMat, 160); rim.renderOrder = 3;
+    };
+    // gradins frontaux (entonnoir de verre vers l'alésage)
+    glassRing(1.0, 1.25, 0.05, -0.3, 0.07);
+    glassRing(0.87, 1.0, -0.04, -0.24, 0.05);
+    glassRing(0.76, 0.87, -0.12, -0.32, 0.045);
+    glassRing(BORE, 0.76, -0.2, -0.4, 0.04);
+    // pile d'anneaux du fût (rayons légèrement alternés : chaque arête se détache)
+    [[0.98, 1.2, -0.68, -0.98], [0.97, 1.23, -1.02, -1.34], [0.96, 1.17, -1.38, -1.68],
+      [0.94, 1.2, -1.72, -2.02], [0.92, 1.13, -2.06, -2.34], [0.9, 1.08, -2.38, -2.62]]
+      .forEach((d) => glassRing(d[0], d[1], d[2], d[3], 0.055));
+    // bague moletée dorée entre l'avant et le fût
+    const knurlMat = new THREE.MeshStandardMaterial({ color: 0xc89a55, metalness: 1, roughness: 0.32, emissive: 0x2a1606, envMapIntensity: 1.4 });
+    ridged(1.19, -0.33, -0.64, 0.035, 150, knurlMat);
+    body.add(ring(1.2, 0.012, -0.33, gold));
+    body.add(ring(1.2, 0.012, -0.645, gold));
+    // cœur sombre du fût (donne au verre son aspect fumé) + reflets chromés internes vus au travers
+    tube(0.89, -0.3, -2.62, blackMetal.clone(), 128);
+    [-0.98, -1.36, -1.7, -2.04, -2.36].forEach((z) => body.add(ring(0.93, 0.012, z, chrome)));
+    // monture arrière sombre
+    lathe([[0.88, -2.64], [0.95, -2.68], [0.95, -2.86], [0.86, -2.9], [0.66, -2.9]], darkChrome);
     // alésage noir + chicanes concentriques (vue "dans le fût" du plan 03)
-    tube(BORE, -0.2, -2.7, blackMetal.clone(), 96, THREE.BackSide);
+    tube(BORE, -0.36, -2.7, blackMetal.clone(), 96, THREE.BackSide);
     [-0.42, -0.7, -1.0, -1.32, -1.66, -2.0].forEach((z, i) => body.add(ring(BORE - 0.02 - i * 0.012, 0.012, z, i % 2 ? darkChrome : chrome)));
     // éléments optiques internes (faux verre lumineux)
     [-0.62, -1.05, -1.5, -1.95].forEach((z, i) => {
@@ -379,8 +443,8 @@
     const capR = 1.45, capA = Math.asin(0.71 / capR);
     const capGeo = new THREE.SphereGeometry(capR, 120, 28, 0, Math.PI * 2, 0, capA);
     capGeo.rotateX(Math.PI / 2);
-    const front = new THREE.Mesh(capGeo, glass({ thickness: 0.12, iridescence: 0.75, iridescenceIOR: 1.55, roughness: 0.02, attenuationDistance: 6 }));
-    front.position.z = 0.06 - capR; lens.add(front);
+    const front = new THREE.Mesh(capGeo, glass({ fakeOp: 0.16, fakeGlow: 1.25, fakeTint: [0.12, 0.05, 0.01], thickness: 0.12, iridescence: 0.15, iridescenceIOR: 1.5, roughness: 0.02, attenuationColor: new THREE.Color(0xffa04a), attenuationDistance: 1.2 }));
+    front.position.z = -0.12 - capR; lens.add(front);
     const frontFres = new THREE.Mesh(capGeo, fresnel(0xffc27a, 2.4, 0.7)); frontFres.position.copy(front.position); lens.add(frontFres);
     // iris à 9 lamelles
     const blades = [];
@@ -401,16 +465,17 @@
     const coreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.7, 1.0) });
     const coreDisc = new THREE.Mesh(new THREE.CircleGeometry(0.34, 64), coreMat); coreDisc.position.z = -1.7; body.add(coreDisc);
     // halos du cœur : dessinés par-dessus la lentille frontale (sinon masqués par le verre)
-    const core1 = new THREE.Sprite(spriteMat(texGlow, { color: new THREE.Color(1.3, 0.85, 0.42), depthTest: false })); core1.position.z = -0.95; core1.renderOrder = 8; lens.add(core1);
-    const core2 = new THREE.Sprite(spriteMat(texGlow, { color: new THREE.Color(1.8, 1.45, 1.0), depthTest: false })); core2.position.z = -0.6; core2.scale.set(0.55, 0.55, 1); core2.renderOrder = 9; lens.add(core2);
+    const core1 = new THREE.Sprite(spriteMat(texGlow, { color: new THREE.Color(1.45, 0.74, 0.26), depthTest: false })); core1.position.z = -0.95; core1.renderOrder = 8; lens.add(core1);
+    const core2 = new THREE.Sprite(spriteMat(texGlow, { color: new THREE.Color(1.9, 1.3, 0.68), depthTest: false })); core2.position.z = -0.6; core2.scale.set(0.55, 0.55, 1); core2.renderOrder = 9; lens.add(core2);
     const coreLight = new THREE.PointLight(0xff9a40, 1.4, 4.5, 2); coreLight.position.z = -0.4; lens.add(coreLight);
 
     /* ---------------- ANNEAUX DORÉS (plan 02) ---------------- */
     const ringsG = new THREE.Group(); ringsG.position.z = 0.08; lens.add(ringsG);
     const ringMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
-    const frontRing = ring(0.8, 0.012, 0, ringMat(new THREE.Color(2.9, 1.7, 0.55))); ringsG.add(frontRing);
+    // grand anneau doré lumineux juste autour de l'objectif (référence), puis anneaux fins concentriques
+    const frontRing = ring(1.42, 0.011, 0, ringMat(new THREE.Color(3.2, 1.85, 0.6))); ringsG.add(frontRing);
     const orbit = [];
-    [[1.42, 0.007, Math.PI * 2, 0.3], [1.7, 0.005, 4.6, -0.2], [2.05, 0.008, Math.PI * 2, 0.14], [2.5, 0.005, 3.4, -0.1], [3.0, 0.006, Math.PI * 2, 0.07]]
+    [[1.62, 0.005, Math.PI * 2, 0.3], [1.86, 0.004, 4.6, -0.2], [2.15, 0.006, Math.PI * 2, 0.14], [2.55, 0.004, 3.4, -0.1], [3.0, 0.005, Math.PI * 2, 0.07]]
       .forEach((d, i) => { const m = ring(d[0], d[1], 0, ringMat(new THREE.Color(2.3, 1.3, 0.42)), d[2]); ringsG.add(m); orbit.push({ m, r: d[0], speed: d[3], delay: i * 0.16 }); });
     const sparkles = [];
     for (let i = 0; i < 12; i++) {
@@ -424,28 +489,30 @@
       const W = 2048, H = 256;
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const x = c.getContext('2d');
+      // pellicule 35 mm noire et brillante (référence) : support noir, vues gris fumé translucides, perforations
       const base = x.createLinearGradient(0, 0, 0, H);
-      base.addColorStop(0, 'rgba(44,32,22,0.97)'); base.addColorStop(0.5, 'rgba(22,16,12,0.94)'); base.addColorStop(1, 'rgba(44,32,22,0.97)');
+      base.addColorStop(0, 'rgba(12,11,10,0.98)'); base.addColorStop(0.5, 'rgba(5,5,5,0.97)'); base.addColorStop(1, 'rgba(12,11,10,0.98)');
       x.fillStyle = base; x.fillRect(0, 0, W, H);
-      x.fillStyle = 'rgba(255,228,186,0.22)'; x.fillRect(0, 3, W, 2); x.fillRect(0, H - 5, W, 2);
+      x.fillStyle = 'rgba(255,238,215,0.1)'; x.fillRect(0, 2, W, 2); x.fillRect(0, H - 4, W, 2);
       for (let f = 0; f < 8; f++) {
-        const fx = f * 256 + 14, fy = 58, fw = 228, fh = 140;
+        const fx = f * 256 + 16, fy = 60, fw = 224, fh = 136;
         x.clearRect(fx, fy, fw, fh);
-        const warm = r() < 0.75;
-        const g = x.createLinearGradient(fx, fy, fx + fw * 0.6, fy + fh);
-        g.addColorStop(0, warm ? `rgba(${104 + r() * 50 | 0},${66 + r() * 34 | 0},${34 + r() * 24 | 0},0.84)` : `rgba(52,60,${84 + r() * 34 | 0},0.82)`);
-        g.addColorStop(1, `rgba(${22 + r() * 18 | 0},${16 + r() * 12 | 0},12,0.9)`);
+        const v = 40 + r() * 22;
+        const g = x.createLinearGradient(fx, fy, fx + fw * 0.5, fy + fh);
+        g.addColorStop(0, `rgba(${v + 8 | 0},${v + 4 | 0},${v | 0},0.5)`);
+        g.addColorStop(1, `rgba(${v * 0.45 | 0},${v * 0.42 | 0},${v * 0.4 | 0},0.66)`);
         x.fillStyle = g; x.fillRect(fx, fy, fw, fh);
-        for (let b = 0; b < 4; b++) {
-          const bx = fx + r() * fw, by = fy + r() * fh, br = 14 + r() * 48;
+        // image latente très désaturée
+        for (let b = 0; b < 3; b++) {
+          const bx = fx + r() * fw, by = fy + r() * fh, br = 18 + r() * 52;
           const gg = x.createRadialGradient(bx, by, 0, bx, by, br);
-          gg.addColorStop(0, `rgba(255,${196 + r() * 50 | 0},${136 + r() * 60 | 0},${0.22 + r() * 0.3})`); gg.addColorStop(1, 'rgba(255,200,140,0)');
+          gg.addColorStop(0, `rgba(${170 + r() * 30 | 0},${158 + r() * 26 | 0},${140 + r() * 20 | 0},${0.1 + r() * 0.16})`); gg.addColorStop(1, 'rgba(150,140,128,0)');
           x.fillStyle = gg; x.fillRect(fx, fy, fw, fh);
         }
-        x.fillStyle = `rgba(12,9,7,${0.25 + r() * 0.3})`;
+        x.fillStyle = `rgba(6,6,6,${0.2 + r() * 0.25})`;
         const hy = fy + fh * (0.55 + r() * 0.2); x.fillRect(fx, hy, fw, fy + fh - hy);
-        x.strokeStyle = 'rgba(255,232,196,0.3)'; x.lineWidth = 2; x.strokeRect(fx + 1, fy + 1, fw - 2, fh - 2);
-        x.fillStyle = 'rgba(255,214,160,0.38)'; x.font = 'bold 11px monospace'; x.fillText(`MEDIAWAN  ${5200 + f * 7 + (seed % 9)}`, fx + 6, 52);
+        x.strokeStyle = 'rgba(255,240,222,0.12)'; x.lineWidth = 2; x.strokeRect(fx + 1, fy + 1, fw - 2, fh - 2);
+        x.fillStyle = 'rgba(214,202,186,0.2)'; x.font = 'bold 11px monospace'; x.fillText(`MEDIAWAN  ${5200 + f * 7 + (seed % 9)}`, fx + 6, 54);
       }
       x.globalCompositeOperation = 'destination-out';
       x.fillStyle = '#000';
@@ -467,8 +534,8 @@
       geo.setIndex(idx);
       const tex = filmTexture(seed);
       const mesh = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({
-        map: tex, transparent: true, alphaTest: 0.04, roughness: 0.26, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.06,
-        envMapIntensity: 1.3, side: THREE.DoubleSide, emissive: new THREE.Color(1, 0.74, 0.44), emissiveMap: tex, emissiveIntensity: 0.05,
+        map: tex, transparent: true, alphaTest: 0.04, roughness: 0.2, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.04,
+        envMapIntensity: 1.7, side: THREE.DoubleSide, emissive: new THREE.Color(1, 0.8, 0.6), emissiveMap: tex, emissiveIntensity: 0.03,
       }));
       const P = new THREE.Vector3(), P2 = new THREE.Vector3(), Tn = new THREE.Vector3(), Sd = new THREE.Vector3(), ref = new THREE.Vector3();
       return {
@@ -517,7 +584,14 @@
       }
       return g;
     };
-    const slabGlass = glass({ thickness: 0.7, attenuationColor: new THREE.Color(0xffc080), attenuationDistance: 1.6, roughness: 0.04, envMapIntensity: 2.1 });
+    // lueur dorée piégée dans l'acrylique : dégradé vertical (chaud en bas) + bords lumineux, sans rectangle opaque
+    const innerGlow = (hx, hy, col, k) => new THREE.ShaderMaterial({
+      uniforms: { uHalf: { value: new THREE.Vector2(hx, hy) }, uColor: { value: col }, uK: { value: k }, uOp: { value: 1 } },
+      vertexShader: 'uniform vec2 uHalf;varying vec2 vP;varying vec3 vN;varying vec3 vV;void main(){vP=position.xy/uHalf;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+      fragmentShader: 'uniform vec3 uColor;uniform float uK,uOp;varying vec2 vP;varying vec3 vN;varying vec3 vV;void main(){float bottom=pow(clamp(0.5-0.5*vP.y,0.,1.),3.2);float edge=pow(clamp(max(abs(vP.x),abs(vP.y)),0.,1.),8.);float d=abs(dot(normalize(vN),normalize(vV)));float g=(0.03+1.1*bottom+0.45*edge)*(0.4+0.6*d);vec3 c=mix(uColor*vec3(1.,1.12,1.3),uColor,bottom);gl_FragColor=vec4(c*g*uK*uOp,1.);}',
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const slabGlass = glass({ fakeOp: 0.3, fakeGlow: 0.08, fakeTint: [0.05, 0.045, 0.04], thickness: 0.7, attenuationColor: new THREE.Color(0xffc080), attenuationDistance: 1.6, roughness: 0.035, envMapIntensity: 2.3 });
     const cubesG = new THREE.Group(); scene.add(cubesG);
     const cubes = [];
     // [x, y, z, largeur, phase]  — positions calées sur la planche (01/02) + 2 blocs qui frôlent la caméra en plongée
@@ -528,9 +602,11 @@
         const s = d[3];
         const geo = roundedBox(s, s * 1.22, s * 0.46, s * 0.08, 5);
         const outer = new THREE.Mesh(geo, slabGlass);
-        const core = new THREE.Mesh(roundedBox(s * 0.34, s * 0.46, s * 0.08, s * 0.03, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.78, 0.26) }));
-        core.position.set(-s * 0.08, -s * 0.12, 0);
-        const edge = new THREE.Mesh(geo, fresnel(0xffcf98, 2.6, 1.1, 0)); edge.renderOrder = 4;
+        const core = new THREE.Mesh(roundedBox(s * 0.88, s * 1.1, s * 0.36, s * 0.06, 3), innerGlow(s * 0.44, s * 0.55, new THREE.Color(1.5, 0.74, 0.24), 0.6));
+        // dans la liste opaque (mais additif, sans écriture de profondeur) : la lueur est capturée par la passe
+        // de transmission et vue À TRAVERS le verre, au lieu d'être masquée par sa profondeur
+        core.material.transparent = false;
+        const edge = new THREE.Mesh(geo, fresnel(0xffefd8, 3.4, 2.0, 0.01)); edge.renderOrder = 4;
         const glow = new THREE.Sprite(spriteMat(texGlow, { opacity: 0.12, color: new THREE.Color(1.2, 0.8, 0.45) })); glow.scale.set(s * 1.5, s * 1.5, 1);
         g.add(core, outer, edge, glow);
         cubesG.add(g);
@@ -554,10 +630,10 @@
       m.geometry.translate(len / 2, 0, 0);
       m.position.set(x, y, z); m.rotation.z = rot; scene.add(m); beams.push(m); return m;
     };
-    addBeam(18, 2.2, -9.5, 6.4, -4.5, -0.5, 0.36);
-    addBeam(16, 0.9, -9.0, 5.2, -3.0, -0.42, 0.3);
-    addBeam(17, 3.2, -10.5, 7.8, -6.5, -0.6, 0.24);
-    addBeam(14, 0.6, -8.5, 4.6, 1.2, -0.46, 0.12);
+    addBeam(18, 2.2, -9.5, 6.4, -4.5, -0.5, 0.27);
+    addBeam(16, 0.9, -9.0, 5.2, -3.0, -0.42, 0.24);
+    addBeam(17, 3.2, -10.5, 7.8, -6.5, -0.6, 0.15);
+    addBeam(14, 0.6, -8.5, 4.6, 1.2, -0.46, 0.07);
     const beamR = addBeam(15, 2.2, 10, 6.5, -5, Math.PI + 0.55, 0.0, new THREE.Color(1.0, 0.75, 0.45)); // faisceau droit (plan 02)
 
     const DN = 600;
@@ -573,11 +649,30 @@
     const mGeo = new THREE.BufferGeometry(); mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
     const moteMat = new THREE.PointsMaterial({ map: texDot, size: 0.075, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(2.6, 1.9, 1.1), opacity: 0.8 });
     scene.add(new THREE.Points(mGeo, moteMat));
+    const bokeh = [];
     for (let i = 0; i < 28; i++) {
-      const s = new THREE.Sprite(spriteMat(texBokeh, { opacity: 0.03 + rng() * 0.08, color: 0xffcf90 }));
+      const s = new THREE.Sprite(spriteMat(texBokeh, { opacity: 0.015 + rng() * 0.04, color: 0xffcf90 }));
       const sc = 0.4 + rng() * 1.3; s.scale.set(sc, sc, 1);
-      s.position.set(rng() * 22 - 11, rng() * 12 - 6, -8 - rng() * 8); scene.add(s);
+      s.position.set(rng() * 22 - 11, rng() * 12 - 6, -8 - rng() * 8); scene.add(s); bokeh.push(s);
     }
+    // objectif fantôme flou en arrière-plan, en haut à droite (référence)
+    const ghost = (() => {
+      const N = 512, C = N / 2;
+      const c = document.createElement('canvas'); c.width = c.height = N;
+      const x = c.getContext('2d');
+      if ('filter' in x) x.filter = 'blur(7px)';
+      const g = x.createRadialGradient(C, C, 0, C, C, C * 0.92);
+      g.addColorStop(0, 'rgba(255,196,120,0.95)'); g.addColorStop(0.14, 'rgba(255,160,80,0.5)'); g.addColorStop(0.3, 'rgba(90,60,34,0.28)');
+      g.addColorStop(0.75, 'rgba(40,28,18,0.12)'); g.addColorStop(1, 'rgba(30,20,12,0)');
+      x.fillStyle = g; x.fillRect(0, 0, N, N);
+      [[0.3, 7, 0.55], [0.42, 4, 0.32], [0.55, 9, 0.42], [0.67, 3, 0.26], [0.8, 6, 0.22]].forEach(([r, w, a]) => {
+        x.strokeStyle = `rgba(255,214,160,${a})`; x.lineWidth = w; x.beginPath(); x.arc(C, C, r * C, 0, Math.PI * 2); x.stroke();
+      });
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+      const s = new THREE.Sprite(spriteMat(t, { opacity: 0, color: new THREE.Color(1.1, 0.85, 0.6) }));
+      s.scale.set(5.2, 5.2, 1); s.position.set(7.2, 3.6, -12); scene.add(s);
+      return s;
+    })();
 
     /* ---------------- SCÈNE DE SURIMPRESSION (plan 04, au-dessus du mur) ---------------- */
     const ovScene = new THREE.Scene(); ovScene.environment = envTex;
@@ -589,17 +684,17 @@
     [[-0.9, 0.35, -3.3, 1.3, 0.5], [1.0, -0.3, 3.4, -0.9, 0.42], [-0.5, -0.6, -2.4, -1.9, 0.36], [0.6, 0.55, 2.3, 1.8, 0.32], [0.1, -0.8, 0.9, -2.3, 0.26]].forEach((d, i) => {
       const s = d[4];
       const geo = roundedBox(s, s * 1.22, s * 0.46, s * 0.08, 4);
-      const mat = new THREE.MeshPhysicalMaterial({ color: 0xffe6c8, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.16, envMapIntensity: 1.6, clearcoat: 1, depthWrite: false });
-      const coreM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.58, 0.22), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.4 });
+      // corps en lumière additive : ne peut jamais apparaître sombre au-dessus du mur, quel que soit le GPU
+      const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.78, 0.52), transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false });
+      const coreM = innerGlow(s * 0.44, s * 0.55, new THREE.Color(0.95, 0.56, 0.2), 0.34);
       const edgeM = fresnel(0xffc98a, 2.8, 0.75, 0.02);
       const glowM = spriteMat(texGlow, { opacity: 0.12, color: new THREE.Color(1.0, 0.7, 0.4) });
       const g = new THREE.Group();
-      const coreMesh = new THREE.Mesh(roundedBox(s * 0.34, s * 0.46, s * 0.08, s * 0.03, 2), coreM);
-      coreMesh.position.set(-s * 0.08, -s * 0.12, 0);
+      const coreMesh = new THREE.Mesh(roundedBox(s * 0.88, s * 1.1, s * 0.36, s * 0.06, 3), coreM);
       g.add(coreMesh, new THREE.Mesh(geo, mat), new THREE.Mesh(geo, edgeM));
       const gl = new THREE.Sprite(glowM); gl.scale.set(s * 1.5, s * 1.5, 1); g.add(gl);
       ovScene.add(g);
-      ov.cubes.push({ g, from: new THREE.Vector3(d[0], d[1], 2.2), to: new THREE.Vector3(d[2], d[3], -0.4 - i * 0.35), mats: [mat, coreM, edgeM, glowM], base: [0.16, 0.4, 0.75, 0.12], ph: i * 1.3 });
+      ov.cubes.push({ g, from: new THREE.Vector3(d[0], d[1], 2.2), to: new THREE.Vector3(d[2], d[3], -0.4 - i * 0.35), mats: [mat, coreM, edgeM, glowM], base: [0.05, 0.4, 0.75, 0.12], ph: i * 1.3 });
     });
     [1.1, 1.6].forEach((r, i) => {
       const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.006, 12, 200), ringMat(new THREE.Color(1.0, 0.68, 0.3)));
@@ -612,13 +707,25 @@
       ov.sparks = new THREE.Points(g, new THREE.PointsMaterial({ map: texDot, size: 0.07, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffd9a0, opacity: 0 }));
       ovScene.add(ov.sparks);
     }
+    // La surimpression est composée par le navigateur au-dessus du mur. Le mélange additif standard écrit
+    // aussi l'alpha : en s'effaçant, la couleur tend vers 0 mais l'alpha reste → silhouettes NOIRES.
+    // Ici on n'ajoute que de la lumière (couleur × alpha) sans jamais toucher l'alpha du canvas.
+    ovScene.traverse((o) => {
+      if (!o.material) return;
+      const m = o.material;
+      m.blending = THREE.CustomBlending;
+      m.blendEquation = THREE.AddEquation;
+      m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor;
+      m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
+      m.transparent = true; m.depthWrite = false;
+    });
 
     return {
       THREE, renderer, post, scene, camera, lens, body, blades, core1, core2, coreMat, coreLight, glint,
       frontRing, orbit, sparkles, ribbons, ribbonsG, cubesG, cubes, beams, beamR, dPos, dBase, dGeo, DN, mPos, mBase, mGeo, MN,
-      ovScene, ovCam, ov,
+      ovScene, ovCam, ov, glassMats, bokeh, ghost,
       v1: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), v4: new THREE.Vector3(),
-      w: 0, h: 0, pr: 1, prMax: 1.5, ft: 16, frames: 0,
+      w: 0, h: 0, pr: 1, prMax: 1.5, cost: 0, heavy: 0, probeIn: 90, px: new Uint8Array(4),
     };
   }
 
@@ -632,25 +739,133 @@
   }
   function resize() {
     if (!scene3d) return;
-    const w = window.innerWidth, h = window.innerHeight;
-    if (w === scene3d.w && h === scene3d.h) return;
+    const w = window.innerWidth, h = window.innerHeight, dpr = window.devicePixelRatio || 1;
+    // la densité d'écran compte aussi (fenêtre déplacée vers un autre écran, zoom du navigateur)
+    if (w === scene3d.w && h === scene3d.h && dpr === scene3d.dpr) return;
     const S = scene3d;
-    S.w = w; S.h = h;
-    // budget : ~2,4 Mpx rendus, ajusté ensuite selon la fluidité réelle
-    S.prMax = Math.max(0.6, Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2.4e6 / Math.max(1, w * h))));
-    S.pr = Math.min(S.pr || S.prMax, S.prMax);
-    if (!S.sized) { S.pr = S.prMax * 0.9; S.sized = true; }
+    if (S.dpr && dpr !== S.dpr) S.sized = false;
+    S.w = w; S.h = h; S.dpr = dpr;
+    // résolution selon le niveau de qualité, jamais sous la résolution CSS de la page (sinon : pixellisé)
+    const c = S.tierCfg || TIERS.high;
+    const floor = Math.min(dpr, 1);
+    S.prMax = Math.max(floor, Math.min(dpr, c.prCap, Math.sqrt(c.mpx * 1e6 / Math.max(1, w * h))));
+    S.prMin = Math.max(0.75, S.prMax * 0.75); // plancher réservé à la transition (mouvement rapide)
+    if (!S.sized) { S.pr = S.prMax; S.sized = true; }
+    S.pr = clamp(S.pr, S.prMin, S.prMax);
     S.camera.aspect = w / h; S.camera.updateProjectionMatrix();
     S.ovCam.aspect = w / h; S.ovCam.updateProjectionMatrix();
     applySize();
   }
-  // résolution adaptative : seulement sur l'écran de connexion (jamais pendant la transition)
-  function adaptQuality(dt) {
+  /* Qualité adaptative, fondée sur le VRAI temps de calcul d'une image (sonde synchrone), jamais
+     sur le rythme d'affichage : les modes économie d'énergie des navigateurs plafonnent l'affichage
+     à 30 i/s même quand le GPU est à l'aise, ce qui faisait croire à une surcharge et dégradait l'image.
+     - écran de connexion : la définition ne baisse JAMAIS ; si le GPU peine vraiment, 30 i/s nettes ;
+       un changement de niveau n'arrive que si le coût reste énorme (vrai PC très faible) ;
+     - transition : légère baisse de définition possible (mouvement rapide), rétablie ensuite. */
+  function probeCost(ms) {
     const S = scene3d;
-    S.ft = S.ft * 0.92 + dt * 0.08;
-    if (mode !== 'ambient' || ++S.frames % 40) return;
-    if (S.ft > 21 && S.pr > 0.6) { S.pr = Math.max(0.6, S.pr * 0.86); applySize(); }
-    else if (S.ft < 13 && S.pr < S.prMax) { S.pr = Math.min(S.prMax, S.pr * 1.07); applySize(); }
+    S.cost = S.cost ? S.cost * 0.5 + ms * 0.5 : ms;
+    if (mode === 'transition') {
+      if (S.cost > 19 && S.pr > S.prMin + 0.01) { S.pr = Math.max(S.prMin, S.pr * 0.88); S.prReduced = true; applySize(); }
+      return;
+    }
+    if (mode !== 'ambient') return;
+    if (!S.half && S.cost > 24) S.half = true;
+    else if (S.half && S.cost < 13) S.half = false;
+    if (S.cost > 40 && ++S.heavy >= 3 && S.tier !== 'minimal' && !forcedTier) {
+      S.heavy = 0; S.cost = 0;
+      applyTier(TIER_ORDER[TIER_ORDER.indexOf(S.tier) + 1]); saveTier();
+    } else if (S.cost <= 40) S.heavy = 0;
+  }
+
+  /* -------------------------------------------------------------------------
+     NIVEAUX DE QUALITÉ — choisis automatiquement d'après une mesure du GPU au chargement.
+     haute   : verre réfractant, MSAA 4×, profondeur de champ, jusqu'à ~2,9 Mpx
+     moyenne : verre léger (pas de 2e rendu de la scène), mêmes effets, ~2,6 Mpx
+     basse   : verre léger, MSAA 2×, sans profondeur de champ, moins de particules, ~2,2 Mpx
+     minimale: comme basse, encore moins de particules, ~1,6 Mpx
+     Dans tous les cas la définition ne descend jamais sous la résolution CSS de la page.
+     ----------------------------------------------------------------------- */
+  const TIERS = {
+    // la définition baisse peu d'un niveau à l'autre : on allège d'abord les effets, pas la netteté
+    high:   { tx: true,  samples: 4, mpx: 2.9, prCap: 1.5,  dof: 1, taps: 10, irid: true,  fx: 1 },
+    medium: { tx: false, samples: 4, mpx: 2.6, prCap: 1.5,  dof: 1, taps: 8,  irid: true,  fx: 1 },
+    low:    { tx: false, samples: 2, mpx: 2.2, prCap: 1.35, dof: 0, taps: 6,  irid: false, fx: 0.5 },
+    minimal:{ tx: false, samples: 2, mpx: 1.6, prCap: 1.25, dof: 0, taps: 4,  irid: false, fx: 0.35 },
+  };
+  const TIER_ORDER = ['high', 'medium', 'low', 'minimal'];
+  const TIER_KEY = 'mw_lens_tier_v1';
+  const forcedTier = (() => {
+    try { const q = new URLSearchParams(location.search).get('quality'); return TIERS[q] || q === 'off' ? q : null; } catch { return null; }
+  })();
+  function gpuName() {
+    try {
+      const gl = scene3d.renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    } catch { return ''; }
+  }
+  function saveTier() {
+    try { localStorage.setItem(TIER_KEY, JSON.stringify({ gpu: gpuName(), tier: scene3d.tier })); } catch { /* stockage indisponible */ }
+  }
+  function applyTier(name) {
+    const S = scene3d, c = TIERS[name];
+    S.tier = name; S.tierCfg = c;
+    S.glassMats.forEach((m) => {
+      const u = m.userData;
+      if (u.env == null) u.env = m.envMapIntensity;
+      if (c.tx) {
+        m.transmission = 1; m.transparent = false; m.opacity = 1; m.depthWrite = true; m.color.copy(u.color);
+        m.emissive.setRGB(0, 0, 0); m.envMapIntensity = u.env;
+      } else {
+        // sans réfraction, les reflets des couches empilées s'additionnent : on les modère (sinon verre laiteux)
+        m.envMapIntensity = u.env * 0.55;
+        // verre léger : teinte sombre, reflets (env + vernis), et une lueur ambrée qui remplace
+        // la lumière que la vraie réfraction ferait passer à travers le verre
+        m.transmission = 0; m.transparent = true; m.opacity = u.fakeOp; m.depthWrite = false;
+        m.color.setRGB(u.fakeTint[0], u.fakeTint[1], u.fakeTint[2]);
+        m.emissive.setRGB(1.0, 0.55, 0.2).multiplyScalar(u.fakeGlow);
+      }
+      m.iridescence = c.irid ? u.irid : 0;
+      m.needsUpdate = true;
+    });
+    S.post.setSamples(c.samples); S.post.setDof(c.dof > 0); S.post.setTaps(c.taps);
+    S.dGeo.setDrawRange(0, Math.round(S.DN * c.fx));
+    S.mGeo.setDrawRange(0, Math.round(S.MN * c.fx));
+    S.bokeh.forEach((s, i) => { s.visible = i < S.bokeh.length * c.fx; });
+    S.half = false; S.sized = false; S.w = 0; resize();
+  }
+  // coût GPU réel d'une image (ms) au niveau donné, à la résolution qu'il utilisera
+  function measureTier(name) {
+    applyTier(name);
+    const S = scene3d, gl = S.renderer.getContext(), px = new Uint8Array(4);
+    const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    for (let i = 0; i < 2; i++) { renderFrame(T_CLICK, 5 + i / 60); sync(); } // compilation + chauffe
+    const t0 = performance.now();
+    for (let i = 0; i < 5; i++) { renderFrame(T_CLICK, 5.1 + i / 60); sync(); }
+    return (performance.now() - t0) / 5;
+  }
+  function chooseTier() {
+    const S = scene3d;
+    if (forcedTier === 'off') { S.tier = 'off'; S.tierWhy = 'forcé'; return; }
+    if (forcedTier) { applyTier(forcedTier); S.tierWhy = 'forcé'; return; }
+    const gpu = gpuName();
+    if (/swiftshader|llvmpipe|basic render|software/i.test(gpu)) { applyTier('low'); S.tierWhy = 'rendu logiciel'; return; }
+    try {
+      const saved = JSON.parse(localStorage.getItem(TIER_KEY) || 'null');
+      if (saved && saved.gpu === gpu && saved.tier === 'off') { S.tier = 'off'; S.tierWhy = 'mémorisé'; return; }
+      if (saved && saved.gpu === gpu && TIERS[saved.tier]) { applyTier(saved.tier); S.tierWhy = 'mémorisé'; return; }
+    } catch { /* ignore */ }
+    // marge pour la plongée (~+30 %) : ~12 ms ici ≈ 15 ms au pire moment, sous les 16,7 ms d'un écran 60 Hz.
+    // On descend d'un niveau tant que c'est trop lent ; si même le minimum ne tient pas, écran de connexion sans 3D.
+    const limits = { high: 11.5, medium: 12, low: 13, minimal: 20 };
+    S.bench = {};
+    for (const name of TIER_ORDER) {
+      const ms = measureTier(name);
+      S.bench[name] = +ms.toFixed(1);
+      if (ms <= limits[name]) { S.tierWhy = 'mesure'; saveTier(); return; }
+    }
+    S.tier = 'off'; S.tierWhy = 'GPU trop lent'; saveTier();
   }
 
   /* -------------------------------------------------------------------------
@@ -666,7 +881,7 @@
     const restX = narrow ? 0.2 : clamp(-0.32 * halfW, -2.4, -1.2);
     const restY = narrow ? 2.5 : 0.0;
     const restZ = narrow ? -7 : 0;
-    const yaw = narrow ? 0.5 : 0.72;
+    const yaw = narrow ? 0.45 : 0.62;
 
     const k = sstep(T_CLICK, T_CLICK + 0.6, T);
     pointer.sx += (pointer.x - pointer.sx) * 0.05;
@@ -683,7 +898,7 @@
     const lp = kf(T, [[4.4, [restX, restY, restZ]], [7.8, [0, 0, 0]]]);
     S.lens.position.set(lp[0], lp[1], lp[2]);
     const sway = (1 - k) * Math.sin(tr * 0.33) * 0.06;
-    const lr = kf(T, [[3.9, [-0.12, yaw, 0.06]], [4.4, [-0.12, yaw - 0.02, 0.06], 'sine.inOut'], [7.6, [0.03, 0.12, 0]], [9.0, [0, 0, 0]]]);
+    const lr = kf(T, [[3.9, [0.1, yaw, 0.06]], [4.4, [0.1, yaw - 0.02, 0.06], 'sine.inOut'], [7.6, [0.03, 0.12, 0]], [9.0, [0, 0, 0]]]);
     S.lens.rotation.set(lr[0] + sway * 0.4, lr[1] + sway, lr[2]);
     S.body.rotation.z = tr * 0.05 + kf(T, [[4.4, 0], [9.2, 1.0]]);
 
@@ -693,13 +908,15 @@
 
     const rp = kf(T, [[4.9, 0], [7.3, 1, 'power3.out']]);
     const shot3 = kf(T, [[8.4, 0], [9.4, 1, 'power2.out']]);
-    S.frontRing.material.opacity = (0.25 + 0.75 * Math.max(rp, shot3)) * intro;
-    S.frontRing.scale.setScalar(1 + 0.02 * Math.sin(tr * 2));
+    // écran de connexion : anneau doré net + anneaux fins discrets (référence) ; plan 02 : ils s'intensifient et s'ouvrent
+    S.frontRing.material.opacity = (0.8 + 0.2 * Math.max(rp, shot3)) * intro;
+    S.frontRing.scale.setScalar(1 + 0.012 * Math.sin(tr * 2) + 0.06 * rp);
     S.orbit.forEach((o, i) => {
       const p = clamp((rp * 2.4 - o.delay * 2.4) / 1.2, 0, 1);
       const pe = EASE['power3.out'](p);
-      o.m.material.opacity = pe * (0.9 - i * 0.1);
-      o.m.scale.setScalar(0.55 + 0.45 * pe);
+      const base = 0.34 * (1 - i * 0.13) * intro;
+      o.m.material.opacity = base + ((0.9 - i * 0.1) - base) * pe;
+      o.m.scale.setScalar(1 + 0.1 * pe);
       o.m.rotation.z = tr * o.speed + i;
       o.m.rotation.x = Math.sin(tr * 0.4 + i) * 0.05 * (1 - shot3);
     });
@@ -718,7 +935,7 @@
     S.core1.material.opacity = clamp(coreI * 0.7, 0, 1);
     S.core1.scale.setScalar(1.5 + coreI * 0.5);
     S.core2.material.opacity = clamp(coreI * 0.55, 0, 1);
-    S.coreMat.color.setRGB(3.4 * coreI, 1.7 * coreI, 0.55 * coreI);
+    S.coreMat.color.setRGB(3.4 * coreI, 1.52 * coreI, 0.42 * coreI);
     S.coreLight.intensity = 0.4 + coreI * 0.8;
 
     S.ribbons.forEach((r) => r.update(tr));
@@ -730,7 +947,8 @@
     });
     const beamK = intro * (1 - 0.6 * shot3);
     S.beams.forEach((b) => { b.material.uniforms.uTime.value = tr; b.material.uniforms.uK.value = beamK * (0.9 + 0.1 * Math.sin(tr * 0.7 + b.position.y)); });
-    S.beamR.material.uniforms.uOp.value = 0.35 * sstep(4.6, 6.6, T);
+    S.beamR.material.uniforms.uOp.value = 0.2 + 0.15 * sstep(4.6, 6.6, T);
+    S.ghost.material.opacity = 0.34 * intro * (1 - shot3);
     for (let i = 0; i < S.DN; i++) {
       const d = S.dBase[i];
       S.dPos[i * 3] = d[0] + Math.sin(tr * 0.3 * d[4] + d[3]) * 0.25;
@@ -751,8 +969,8 @@
     S.v4.copy(S.lens.position).project(S.camera);
     U.uFocus.value.set(S.v4.x * 0.5 + 0.5, S.v4.y * 0.5 + 0.5);
     const zoom = kf(T, [[9.6, 0], [10.95, 1, 'power3.in'], [11.15, 1]]);
-    U.uFocusR.value = narrow ? 0.34 : 0.3 + 0.12 * k;
-    U.uDof.value = 0.85 * (1 - sstep(8.6, 9.8, T));
+    U.uFocusR.value = narrow ? 0.4 : 0.38 + 0.1 * k;
+    U.uDof.value = 0.5 * S.tierCfg.dof * (1 - sstep(8.6, 9.8, T));
     U.uZoom.value = zoom;
     U.uCA.value = 0.0012 + 0.0035 * zoom;
     U.uExposure.value = (0.08 + 0.92 * intro) * (0.82 + 0.22 * kf(T, [[8.6, 0], [9.3, 1], [10.2, 0.2]]));
@@ -764,8 +982,8 @@
     // trou vers le Signal Wall, calé sur l'alésage projeté
     const stage = $('lens-stage'), ringEl = $('lens-ring');
     if (iris > 0) {
-      S.v1.set(0, 0, 0.04); S.lens.localToWorld(S.v1);
-      S.v2.set(BORE, 0, 0.04); S.lens.localToWorld(S.v2);
+      S.v1.set(0, 0, -0.2); S.lens.localToWorld(S.v1);
+      S.v2.set(BORE, 0, -0.2); S.lens.localToWorld(S.v2);
       S.v3.copy(S.v1).applyMatrix4(S.camera.matrixWorldInverse);
       let cx = w / 2, cy = h / 2, R;
       if (S.v3.z > -0.06) R = 20000;
@@ -790,10 +1008,14 @@
   function renderOverlay(T, tr) {
     const S = scene3d;
     const u = clamp((T - T_GATE_OFF) / (T_END - 0.2 - T_GATE_OFF), 0, 1);
-    const fade = sstep(0, 0.06, u) * (1 - sstep(0.5, 1, u));
+    const out = 1 - sstep(0.3, 0.95, u); // disparition lente et progressive (~1,5 s)
+    const fade = sstep(0, 0.08, u) * out;
     const e = EASE['power2.out'](u);
+    if (S.ovCleared && fade === 0) return; // plus rien à dessiner : on libère le GPU pour la projection
+    S.ovCleared = fade === 0 && u > 0.5;
     S.ov.cubes.forEach((c) => {
       c.g.position.lerpVectors(c.from, c.to, e);
+      c.g.scale.setScalar(0.8 + 0.2 * out);
       c.g.rotation.set(0.4 + tr * 0.3 + c.ph, 0.6 + tr * 0.4 + c.ph, 0.2 + tr * 0.1);
       c.mats.forEach((m, i) => { m.opacity = c.base[i] * fade; if (m.uniforms) m.uniforms.uOp.value = fade; });
     });
@@ -804,10 +1026,7 @@
     });
     S.ov.sparks.material.opacity = fade * 0.9;
     S.ov.sparks.scale.setScalar(0.8 + e * 0.9);
-    S.renderer.setRenderTarget(null);
-    S.renderer.setClearColor(0x000000, 0);
-    S.renderer.clear();
-    S.renderer.render(S.ovScene, S.ovCam);
+    S.post.renderOver(S.ovScene, S.ovCam);
   }
 
   /* ------------------------------------------------------------------------- */
@@ -863,8 +1082,23 @@
     }
     resize();
     if (scene3d) {
-      adaptQuality(dt);
-      if (T < T_GATE_OFF) renderFrame(T, tr); else renderOverlay(T, tr);
+      const S = scene3d;
+      // écran de connexion sur GPU modeste : une image sur deux, à pleine netteté
+      if (mode === 'ambient' && S.half && (S.tick = (S.tick || 0) + 1) % 2) return;
+      if (T < T_GATE_OFF) {
+        // sonde : de temps en temps, on mesure le coût réel d'une image (CPU + GPU, attente comprise)
+        const probe = --S.probeIn <= 0;
+        const gl = S.renderer.getContext();
+        // on attend d'abord que le GPU ait fini le travail en cours, pour ne mesurer que cette image
+        if (probe) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, S.px);
+        const t0 = probe ? performance.now() : 0;
+        renderFrame(T, tr);
+        if (probe) {
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, S.px);
+          S.probeIn = mode === 'transition' ? 25 : 120;
+          probeCost(performance.now() - t0);
+        }
+      } else renderOverlay(T, tr);
     }
     applyDomTimeline(T);
   }
@@ -892,9 +1126,12 @@
     wall.classList.remove('mw-projecting'); void wall.offsetWidth;
     if (scan) { scan.classList.remove('run'); void scan.offsetWidth; scan.classList.add('run'); }
     wall.classList.add('mw-projecting');
+    // nettoyage groupé une fois toutes les animations terminées : un seul re-rendu, hors mouvement
     setTimeout(() => {
       wall.classList.remove('mw-projecting');
       targets.forEach((el) => { el.style.animationDelay = ''; });
+      const vp = $('viewport');
+      if (vp && mode !== 'transition' && mode !== 'ambient') vp.style.willChange = '';
     }, 3200);
   }
 
@@ -910,13 +1147,17 @@
   function finish() {
     running = false;
     cancelAnimationFrame(rafId);
+    // le calque du mur reste promu jusqu'au nettoyage de project() : pas de re-rendu complet à la dernière image
     const vp = $('viewport');
-    if (vp) { vp.style.transform = ''; vp.style.willChange = ''; }
+    if (vp) vp.style.transform = '';
+    const wasProjected = projected;
     if (!projected) project();
     mode = 'idle';
+    if (!wasProjected && vp) setTimeout(() => { if (mode === 'idle') vp.style.willChange = ''; }, 3300);
     const gate = $('login-gate');
     gate?.classList.add('lens-done');
-    gate?.classList.remove('lens-transition', 'lens-overlay');
+    // lens-overlay reste jusqu'au prochain affichage (resetDom) : le fond sombre ne réapparaît jamais
+    gate?.classList.remove('lens-transition');
     $('lens-skip')?.setAttribute('hidden', '');
     const cb = onDoneCb; onDoneCb = null;
     cb && cb();
@@ -953,6 +1194,8 @@
     const vp = $('viewport');
     if (vp) { vp.style.willChange = 'transform'; vp.style.transform = 'scale(1.6)'; }
     $('wall')?.classList.add('mw-preproject');
+    // décode les visuels du mur pendant l'écran de connexion (sinon décodage au moment de la projection)
+    document.querySelectorAll('#wall img').forEach((img) => { try { img.decode().catch(() => {}); } catch { /* ancien navigateur */ } });
   }
   function unwarm() {
     const vp = $('viewport');
@@ -963,15 +1206,43 @@
   /* =========================== API publique ============================== */
   const api = {
     _dbg: dbg,
+    _info() {
+      if (!scene3d) return null;
+      const S = scene3d, c = S.renderer.domElement;
+      return { tier: S.tier, why: S.tierWhy, bench: S.bench, gpu: gpuName(), buffer: [c.width, c.height], pr: +S.pr.toFixed(2), half: !!S.half, cost: +(S.cost || 0).toFixed(1) };
+    },
+    // mesure du coût GPU réel d'une image (ms), indépendante de la cadence d'affichage
+    _bench(n = 20, T = T_CLICK, pr, cpuOnly) {
+      if (!scene3d) return null;
+      const S = scene3d, gl = S.renderer.getContext(), keep = S.pr, px = new Uint8Array(4);
+      const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // bloque jusqu'à la fin du GPU
+      if (pr) { S.pr = pr; applySize(); }
+      const buf = [S.renderer.domElement.width, S.renderer.domElement.height];
+      renderFrame(T, 5); sync();
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) { renderFrame(T, 5 + i / 60); if (!cpuOnly) sync(); }
+      const ms = (performance.now() - t0) / n;
+      if (pr) { S.pr = keep; applySize(); }
+      return { ms: +ms.toFixed(2), buf };
+    },
     show() {
       resetDom();
       mode = 'ambient';
+      // définition pleine rétablie si la transition précédente l'avait réduite
+      if (scene3d && scene3d.prReduced) { scene3d.prReduced = false; scene3d.sized = false; scene3d.w = 0; }
       if (!enabled || !webglOk()) { $('login-gate')?.classList.add('lens-fallback'); return; }
       loadThree().then((ok) => {
         if (!ok) { $('login-gate')?.classList.add('lens-fallback'); return; }
         if (!scene3d) {
-          try { scene3d = buildScene(); } catch (err) { console.warn('[lens-intro]', err); $('login-gate')?.classList.add('lens-fallback'); return; }
+          try {
+            scene3d = buildScene();
+            scene3d.tierCfg = TIERS.high;
+            resize();
+            chooseTier(); // mesure du GPU pendant que le canvas est encore invisible
+          } catch (err) { console.warn('[lens-intro]', err); scene3d = null; $('login-gate')?.classList.add('lens-fallback'); return; }
         }
+        // PC trop lent même au niveau minimal : écran de connexion statique, entrée en fondu (aucune saccade)
+        if (scene3d.tier === 'off') { $('login-gate')?.classList.add('lens-fallback'); return; }
         $('login-gate')?.classList.add('lens-ready');
         if (reduceMotion) { resize(); renderFrame(T_CLICK, 3); return; }
         setTimeout(() => { if (mode === 'ambient') prewarm(); }, 600);
@@ -995,6 +1266,12 @@
       }
       onDoneCb = onDone;
       mode = 'transition';
+      // GPU modeste : la transition doit rester fluide → résolution un peu réduite pendant le mouvement
+      const S3 = scene3d;
+      S3.ovCleared = false; S3.half = false; S3.probeIn = 12;
+      // coût réel mesuré sur l'écran de connexion trop élevé pour 60 i/s : définition un peu réduite
+      // le temps du mouvement (invisible en plein mouvement), rétablie au prochain affichage
+      if (S3.cost > 15) { S3.pr = Math.max(S3.prMin, S3.pr * Math.sqrt(14 / S3.cost)); S3.prReduced = true; applySize(); }
       projected = false;
       gate.classList.add('lens-pressed', 'lens-transition');
       const vpl = $('viewport'); if (vpl && vpl.style.willChange !== 'transform') { vpl.style.willChange = 'transform'; vpl.style.transform = 'scale(1.6)'; }

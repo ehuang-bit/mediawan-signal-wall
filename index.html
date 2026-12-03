@@ -1245,7 +1245,8 @@
     transition: opacity 0.45s var(--ease);
   }
   #login-gate.hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s var(--ease), visibility 0s linear 0.3s; }
-  #login-gate.lens-done { visibility: hidden; pointer-events: none; }
+  /* fin de transition : masquage immédiat (sans le fondu de .hidden, qui laissait voir le fond sombre 0,3 s) */
+  #login-gate.lens-done { visibility: hidden; opacity: 0; pointer-events: none; transition: none !important; }
   #login-gate.lens-fade-out { opacity: 0; pointer-events: none; }
   #lens-dim { position: absolute; inset: 0; background: #050302; opacity: 0; pointer-events: none; }
   #lens-stage {
@@ -1273,13 +1274,14 @@
   #login-gate.lens-overlay #lens-ring { display: none; }
   #lens-sweep {
     position: absolute; top: -20%; left: 25%; width: 50%; height: 140%;
-    pointer-events: none; opacity: 0; mix-blend-mode: screen; will-change: transform, opacity;
-    background: linear-gradient(90deg, rgba(255, 200, 130, 0) 0%, rgba(255, 206, 140, 0.16) 35%, rgba(255, 236, 200, 0.34) 50%, rgba(255, 206, 140, 0.16) 65%, rgba(255, 200, 130, 0) 100%);
+    /* pas de mix-blend-mode : un mélange "screen" plein écran au-dessus du mur coûte très cher pendant la projection */
+    pointer-events: none; opacity: 0; will-change: transform, opacity;
+    background: linear-gradient(90deg, rgba(255, 200, 130, 0) 0%, rgba(255, 206, 140, 0.1) 35%, rgba(255, 232, 196, 0.22) 50%, rgba(255, 206, 140, 0.1) 65%, rgba(255, 200, 130, 0) 100%);
   }
   #lens-streaks {
     position: absolute; left: 50%; top: 50%;
     width: 130vmax; height: 130vmax;
-    opacity: 0; pointer-events: none; mix-blend-mode: screen;
+    opacity: 0; pointer-events: none;
     will-change: transform, opacity;
     background: repeating-conic-gradient(from 0deg at 50% 50%,
       rgba(255, 210, 150, 0) 0deg, rgba(255, 210, 150, 0) 2deg, rgba(255, 214, 160, 0.5) 2.35deg,
@@ -1402,7 +1404,7 @@
   #wall.mw-preproject > .wall-header,
   #wall.mw-preproject > .api-float-card,
   #wall.mw-preproject .portrait-card,
-  #wall.mw-preproject .radar-actions-row { opacity: 0; }
+  #wall.mw-preproject .radar-actions-row { opacity: 0.001; } /* invisible mais déjà peint : pas de rendu tardif à la projection */
   #wall.mw-projecting { animation: mwProject 1.15s linear both; }
   #wall.mw-projecting > .wall-header, #wall.mw-projecting > .api-float-card,
   #wall.mw-projecting .portrait-card, #wall.mw-projecting .radar-actions-row { will-change: opacity, translate, scale; }
