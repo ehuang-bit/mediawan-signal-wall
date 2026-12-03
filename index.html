@@ -1233,6 +1233,19 @@
     border: 1px solid rgba(255, 255, 255, 0.11);
     padding: 12px 14px;
   }
+  /* score calculé (formule OTG2 de David) : type de tendance, piliers détaillés, explication du calcul */
+  .trend-type-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: #19130f; font-size: 11px; font-weight: 800; }
+  .score-pill { font-family: var(--font-mono); font-size: 9px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2); color: var(--ink-muted); white-space: nowrap; }
+  .pillar-row { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  .pillar-row:first-child { border-top: 0; padding-top: 2px; }
+  .pillar-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 700; }
+  .pillar-head strong { font-family: var(--font-mono); color: var(--accent); }
+  .pillar-bar { height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
+  .pillar-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+  .pillar-proof { font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted); }
+  .pillar-how { font-size: 10.5px; color: var(--ink-soft); line-height: 1.4; }
+  .score-sum { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .score-note { font-size: 11.5px; color: var(--ink-muted); line-height: 1.45; margin-top: 4px; }
 
   /* =========================================================================
      CONNEXION — SCÈNE OBJECTIF 3D + TRANSITION (voir lens-intro.js)
@@ -1924,6 +1937,131 @@
     },
   ];
 
+  /* ===== Score d'émergence : formule OTG2 de David, identique au Signal Radar (src/utils/scoring.ts) =====
+     Une seule formule pour tous les signaux, appliquée à leurs mesures : aucun score n'est saisi à la main.
+       Remix audio / format    /30 ← croissance des mentions sur 7 j + nombre de créateurs qui le reprennent
+       Passage inter-apps      /25 ← nombre de plateformes où il apparaît en 21 j (5 comptées au maximum)
+       Saves & profondeur      /25 ← écart par rapport à son niveau habituel + plateformes
+       Percée petits comptes   /20 ← écart par rapport à son niveau habituel
+     Moins de 7 jours : chaque pilier compte à 85 % (trop tôt) ; plus de 21 jours : à 55 % (fenêtre passée). */
+  const SIGNAL_MEASURES = {
+    // signaux communs avec le Signal Radar : exactement les mesures de la version de David
+    'mw-sig-01': { velocity7d: 248, remixes7d: 480, anomalyX: 14.2, saveSharePct: 21.4, platforms: ['YouTube', 'TikTok', 'Instagram', 'Reddit', 'Google Trends'] },
+    'mw-sig-03': { velocity7d: 214, remixes7d: 410, anomalyX: 14.8, saveSharePct: 22.4, platforms: ['YouTube', 'TikTok', 'Instagram', 'Google Trends'] },
+    'mw-sig-07': { velocity7d: 168, remixes7d: 224, anomalyX: 11.8, saveSharePct: 16.9, platforms: ['YouTube', 'TikTok', 'Instagram', 'Reddit', 'Google Trends', 'Wikipedia'], wiki: 'Jet_Lag:_The_Game' },
+    // signaux faibles propres au mur (démo) : mesures tirées de leur description
+    'mw-sig-ws1': { velocity7d: 340, remixes7d: 63, anomalyX: 18 }, // +340 % en 3 j, 14 repriseurs, compte de 6,2K ab.
+    'mw-sig-ws2': { velocity7d: 310, remixes7d: 54, anomalyX: 14 },
+    'mw-sig-ws3': { velocity7d: 220, remixes7d: 27, anomalyX: 11 },
+    'mw-sig-ws4': { velocity7d: 240, remixes7d: 36, anomalyX: 9.5 },
+  };
+  // ce qu'est la tendance (jamais une vidéo seule : les vidéos en sont les preuves)
+  const TREND_TYPES = {
+    'mw-sig-01': 'format', 'mw-sig-03': 'talent', 'mw-sig-07': 'format',
+    'mw-sig-ws1': 'format', 'mw-sig-ws2': 'format', 'mw-sig-ws3': 'talent', 'mw-sig-ws4': 'format',
+  };
+  const TREND_TYPE_INFO = {
+    format: {
+      fr: 'Un format', en: 'A format',
+      mfr: 'Une manière de faire que d’autres créateurs reprennent, comme la « vidéo de chat ». Mediawan peut l’adapter ou la développer.',
+      men: 'A way of making content that other creators copy, like the “cat video”. Mediawan can adapt or develop it.',
+    },
+    genre: {
+      fr: 'Un genre', en: 'A genre',
+      mfr: 'Un thème ou un genre qui gagne du public sur plusieurs œuvres. Mediawan peut acquérir ou développer dans ce genre.',
+      men: 'A theme or genre gaining audience across several works. Mediawan can acquire or develop in this genre.',
+    },
+    universe: {
+      fr: 'Un univers (une IP)', en: 'A universe (an IP)',
+      mfr: 'Une œuvre précise, avec ses personnages et son monde. Mediawan peut en acquérir les droits.',
+      men: 'A specific work, with its characters and world. Mediawan can acquire the rights.',
+    },
+    talent: {
+      fr: 'Un talent', en: 'A talent',
+      mfr: 'Une personne ou un collectif qui crée ces contenus. Mediawan peut l’approcher.',
+      men: 'A person or collective making this content. Mediawan can approach them.',
+    },
+  };
+  const CERTAINTY_FR = { 'High Confidence': 'Confiance élevée', 'To Confirm': 'À confirmer', 'High Uncertainty': 'Incertitude haute' };
+  const MATURITY_FR = { 'Early Spark': 'Étincelle', 'Breakout Zone': 'Zone active', 'Past Era': 'Ère passée' };
+
+  function computeBreakoutScore({ daysSinceT0, velocity7d, creatorCount7d, anomalyX, platformCount, saveSharePct }) {
+    const isPastEra = daysSinceT0 > 21;
+    const horizonPenalty = isPastEra ? 0.55 : daysSinceT0 < 7 ? 0.85 : 1.0;
+    const rawRemix = Math.round(
+      (Math.min(300, Math.max(0, velocity7d)) / 240) * 18 * horizonPenalty + Math.min(12, Math.log2(Math.max(2, creatorCount7d + 1)) * 2.2)
+    );
+    const remixVelocity = Math.max(8, Math.min(30, rawRemix));
+    const rawCross = Math.round((Math.min(5, platformCount) * 4.6 + (daysSinceT0 <= 21 ? 3 : 0)) * horizonPenalty);
+    const crossPlatformJump = Math.max(6, Math.min(25, rawCross));
+    const rawIntent = Math.round((Math.min(20, anomalyX) / 18) * 14 * horizonPenalty + Math.min(11, platformCount * 2.2));
+    const audienceIntent = Math.max(6, Math.min(25, rawIntent));
+    const rawLift = Math.round((Math.min(20, anomalyX) / 18) * 19 * horizonPenalty);
+    const smallAccountLift = Math.max(5, Math.min(20, rawLift));
+    const emergenceScore = Math.min(98, Math.max(30, remixVelocity + crossPlatformJump + audienceIntent + smallAccountLift));
+    const maturity = daysSinceT0 <= 7 ? 'Early Spark' : daysSinceT0 <= 21 ? 'Breakout Zone' : 'Past Era';
+    const certainty = daysSinceT0 < 7 || platformCount <= 1 ? 'High Uncertainty' : platformCount >= 3 && creatorCount7d >= 20 ? 'High Confidence' : 'To Confirm';
+    const remixes7d = Math.max(12, Math.round(creatorCount7d * 4.5));
+    const computedSaveShare = saveSharePct !== undefined ? saveSharePct : Math.min(26, Math.max(4, anomalyX * 1.15));
+    return {
+      emergenceScore, maturity, certainty,
+      scoreBreakdown: {
+        remixVelocity, crossPlatformJump, audienceIntent, smallAccountLift, remixes7d,
+        saveShareRatio: `${computedSaveShare.toFixed(1)}%`,
+        anomalyMultiplier: `${anomalyX.toFixed(1)}x`,
+        platformsCrossedDays: `${platformCount} app${platformCount > 1 ? 's' : ''} in ${Math.min(21, Math.max(1, daysSinceT0))}d`,
+      },
+    };
+  }
+
+  /* Applique la formule aux mesures d'un signal et réécrit son score, ses 4 piliers, sa maturité et sa certitude.
+     Le nombre de reprises mesuré est gardé tel quel (comme scoreFromMeasures chez David). */
+  function scoreSignal(sig) {
+    const m = sig && sig.measures;
+    if (!m) return sig;
+    const platforms = m.platforms || sig.platforms || [];
+    const creators = m.creators != null ? m.creators : Math.round((m.remixes7d || 0) / 4.5);
+    const calc = computeBreakoutScore({
+      daysSinceT0: sig.days || 1, velocity7d: m.velocity7d || 0, creatorCount7d: creators,
+      anomalyX: m.anomalyX || 1, platformCount: platforms.length, saveSharePct: m.saveSharePct,
+    });
+    const b = calc.scoreBreakdown;
+    if (m.remixes7d != null) b.remixes7d = m.remixes7d;
+    sig.score = calc.emergenceScore;
+    sig.breakdown = b;
+    sig.maturity = calc.maturity;
+    sig.certainty = calc.certainty;
+    sig.measuredPlatforms = platforms;
+    sig.creators = creators;
+    sig.pillars = [
+      { k: 'remix', n: 'Remix audio / format', s: b.remixVelocity, m: 30 },
+      { k: 'cross', n: 'Passage inter-apps', s: b.crossPlatformJump, m: 25 },
+      { k: 'intent', n: 'Saves & profondeur', s: b.audienceIntent, m: 25 },
+      { k: 'lift', n: 'Percée petits comptes', s: b.smallAccountLift, m: 20 },
+    ];
+    // la courbe d'émergence aboutit au score calculé
+    const last = sig.curve && sig.curve[sig.curve.length - 1];
+    if (last && last !== sig.score) sig.curve = sig.curve.map((v) => Math.max(1, Math.round((v * sig.score) / last)));
+    if (/^SIGNAL \d+\/100$/.test(sig.vel || '')) sig.vel = `SIGNAL ${sig.score}/100`;
+    return sig;
+  }
+
+  /* Signaux Oriane en direct : uniquement des mesures réelles (comme les vidéos YouTube en direct chez David).
+     Un seul relevé ne donne pas encore de croissance sur 7 jours : le score reste prudent tant que rien ne le confirme. */
+  function orianeMeasures(c) {
+    const vids = c.videos || [];
+    const lifts = vids.map((v) => parseFloat(v.anomalyX)).filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+    const anomalyX = Number(c.medianAnomalyX) || lifts[Math.floor(lifts.length / 2)] || 1;
+    const creators = Number(c.uniqueCreators) || new Set(vids.map((v) => `${v.platform}:${String(v.creator || '').toLowerCase()}`)).size || 1;
+    return { velocity7d: 0, remixes7d: vids.length || creators, creators, anomalyX: Math.round(anomalyX * 10) / 10, live: true };
+  }
+
+  CURATED_SIGNALS.forEach((s) => {
+    s.measures = SIGNAL_MEASURES[s.id];
+    s.trendType = TREND_TYPES[s.id];
+    scoreSignal(s);
+  });
+
   const BINDER_COLORS = [
     '#34302d', '#58534e', '#4c5e4b', '#41555c', '#57534e', '#d6c6b2', '#dfd3c3', '#c8a986',
     '#825634', '#d97724', '#c95c20', '#9f2a2a', '#262322', '#c85a32', '#644636', '#e6dcd0',
@@ -1976,7 +2114,17 @@
   }
 
   function rebuildSignals() {
-    const combined = [...CURATED_SIGNALS, ...state.orianeClusters];
+    // les signaux Oriane déjà enregistrés (anciennes valeurs fictives) sont recalculés avec la même formule
+    const clusters = (state.orianeClusters || []).map((c) => {
+      if (!c) return c;
+      if (!c.measures) {
+        c.measures = orianeMeasures(c);
+        c.trendType = c.trendType || 'format';
+        c.vel = `${c.measures.anomalyX}× leur audience`;
+      }
+      return scoreSignal(c);
+    });
+    const combined = [...CURATED_SIGNALS, ...clusters];
     const seen = new Set();
     state.allSignals = combined.filter((s) => {
       if (!s || seen.has(s.id)) return false;
@@ -2307,7 +2455,7 @@
       </div>
       <div class="dos-right-col">
         <div>
-          <div class="dos-kicker">${esc(sig.category)} · ${esc(sig.market)} · ${esc(sig.artist)} · J+${sig.days}</div>
+          <div class="dos-kicker">${esc(sig.category)} · ${esc(sig.market)} · ${esc(sig.artist)} · J+${sig.days}${TREND_TYPE_INFO[sig.trendType] ? ` · ${esc(TREND_TYPE_INFO[sig.trendType][state.lang === 'en' ? 'en' : 'fr'])}` : ''}</div>
           <h2 class="dos-h2">${esc(sig.title)}</h2>
           <p class="dos-why">${esc(sig.why)}</p>
         </div>
@@ -2465,26 +2613,31 @@
         body: JSON.stringify({ mode: 'discover', query: q, market, days: 14 }),
       });
       const d = await res.json();
-      const fresh = (d.clusters || []).map((c, idx) => ({
-        id: c.id || `ori-${Date.now()}-${idx}`,
-        title: c.title,
-        artist: c.artist || '@oriane_weak',
-        category: c.category || 'Fiction',
-        market: c.market || 'FR',
-        days: c.days || 3,
-        score: c.score || 88,
-        vel: c.vel || '+310% potentiel',
-        unknownTag: 'Inconnu du grand public',
-        cardGrad: 'linear-gradient(155deg,#0ea5e9,#6366f1 55%,#1e1b4b)',
-        isHeroPoster: false,
-        cover: c.cover || ytThumb('MCAdbUaMlAE'),
-        platforms: c.platforms || ['TikTok', 'Instagram', 'YouTube'],
-        why: c.whyTrending || 'Signal faible détecté par Oriane multi-réseaux (<90K abonnés, ≤14j).',
-        rec: { pole: c.rec?.pole || 'Mediawan Studio', format: c.rec?.format || 'Série courte', head: c.rec?.head || 'Optionner rapidement.' },
-        curve: [12, 18, 28, 42, 60, 77, c.score || 88],
-        pillars: [{ n: 'Remix organique', s: 26, m: 30 }, { n: 'Vélocité cross-réseaux', s: 23, m: 25 }, { n: 'Intention adaptation', s: 21, m: 25 }, { n: 'Anomalie micro-compte', s: 18, m: 20 }],
-        videos: c.videos || [],
-      }));
+      const fresh = (d.clusters || []).map((c, idx) => {
+        const measures = orianeMeasures(c);
+        return scoreSignal({
+          id: c.id || `ori-${Date.now()}-${idx}`,
+          title: c.title,
+          artist: c.artist || '@oriane_weak',
+          category: c.category || 'Fiction',
+          market: c.market || 'FR',
+          days: c.days || 3,
+          t0: c.t0,
+          score: 0,
+          measures,
+          trendType: 'format',
+          vel: `${measures.anomalyX}× leur audience`,
+          unknownTag: 'Inconnu du grand public',
+          cardGrad: 'linear-gradient(155deg,#0ea5e9,#6366f1 55%,#1e1b4b)',
+          isHeroPoster: false,
+          cover: c.cover || ytThumb('MCAdbUaMlAE'),
+          platforms: c.platforms || ['TikTok', 'Instagram', 'YouTube'],
+          why: c.whyTrending || 'Signal faible détecté par Oriane multi-réseaux (<90K abonnés, ≤14j).',
+          rec: { pole: c.rec?.pole || 'Mediawan Studio', format: c.rec?.format || 'Série courte', head: c.rec?.head || 'Optionner rapidement.', body: c.rec?.body },
+          curve: [12, 18, 28, 42, 60, 77, 88],
+          videos: c.videos || [],
+        });
+      });
       if (fresh.length) {
         state.orianeClusters = fresh;
         writeJson(STORAGE.ORIANE_CLUSTERS, fresh);
@@ -2501,10 +2654,124 @@
     }
   }
 
+  /* ===== Fiche : type de tendance, piliers « Calculé avec », comment le score est calculé (OTG2 de David) ===== */
+  function trendTypeHtml(sig) {
+    const info = TREND_TYPE_INFO[sig.trendType];
+    if (!info) return '';
+    const fr = state.lang !== 'en';
+    return `<div class="glass-box" style="grid-column:1 / -1">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+        <span style="font-size:12px;font-weight:700;color:var(--ink-muted)">${fr ? 'Quelle est la tendance ?' : 'What is the trend?'}</span>
+        <span class="trend-type-badge">${esc(fr ? info.fr : info.en)}</span>
+      </div>
+      <p style="font-size:12.5px;margin:6px 0 2px;line-height:1.45">${esc(fr ? info.mfr : info.men)}</p>
+      <p style="font-size:11.5px;color:var(--ink-soft);margin:0;line-height:1.4">${fr
+        ? 'La tendance n’est jamais une vidéo seule : les vidéos de la fiche en sont les preuves.'
+        : 'The trend is never a single video: the videos in this sheet are the evidence.'}</p>
+    </div>`;
+  }
+
+  function wikiLineHtml(sig) {
+    const w = sig.wikiCheck;
+    if (!w || !w.views14d) return '';
+    const fr = state.lang !== 'en';
+    const g = `${w.growthPct > 0 ? '+' : ''}${w.growthPct} %`;
+    return fr
+      ? `<div class="score-note" style="color:#fff">Vérification en direct (Wikipédia) : <strong style="font-family:var(--font-mono)">${g}</strong> de vues cette semaine par rapport à la précédente (${Math.round(w.views14d / 1000)} K vues sur 14 j).</div>`
+      : `<div class="score-note" style="color:#fff">Live check (Wikipedia): <strong style="font-family:var(--font-mono)">${g}</strong> page views this week vs the week before (${Math.round(w.views14d / 1000)}K views over 14d).</div>`;
+  }
+
+  function pillarsHtml(sig) {
+    const b = sig.breakdown;
+    if (!b) {
+      return (sig.pillars || []).map((p) => `<div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(p.n)}</span><strong style="font-family:var(--font-mono);color:var(--accent)">${p.s}/${p.m}</strong></div>`).join('');
+    }
+    const fr = state.lang !== 'en';
+    const vel = sig.measures?.velocity7d || 0;
+    const growth = `${vel > 0 ? '+' : ''}${vel}${fr ? ' ' : ''}%`;
+    const anomaly = `${parseFloat(b.anomalyMultiplier) || 1}×`;
+    const pc = (sig.measuredPlatforms || []).length;
+    const how = {
+      remix: fr ? `Calculé avec : ${growth} de mentions sur 7 j et ${b.remixes7d} reprises par des créateurs` : `Computed from: ${growth} mentions over 7d and ${b.remixes7d} creator remixes`,
+      cross: fr ? `Calculé avec : présent sur ${pc} plateforme${pc > 1 ? 's' : ''} (maximum compté : 5)` : `Computed from: seen on ${pc} platform${pc > 1 ? 's' : ''} (counted up to 5)`,
+      intent: fr ? `Calculé avec : ${anomaly} son niveau habituel et ${pc} plateformes` : `Computed from: ${anomaly} its usual level and ${pc} platforms`,
+      lift: fr ? `Calculé avec : ${anomaly} son niveau habituel` : `Computed from: ${anomaly} its usual level`,
+    };
+    const proof = {
+      remix: `${b.remixes7d} ${fr ? 'reprises (7 j)' : 'remixes (7d)'}`,
+      cross: b.platformsCrossedDays,
+      intent: `${b.saveShareRatio} save+share`,
+      lift: `${b.anomalyMultiplier} lift`,
+    };
+    return sig.pillars.map((p) => `<div class="pillar-row">
+      <div class="pillar-head"><span>${esc(p.n)}</span><strong>${p.s}/${p.m}</strong></div>
+      <div class="pillar-bar"><i style="width:${Math.round((Math.min(p.s, p.m) / p.m) * 100)}%"></i></div>
+      <div class="pillar-proof">${esc(proof[p.k])}</div>
+      <div class="pillar-how">${esc(how[p.k])}</div>
+    </div>`).join('');
+  }
+
+  function scoreCalcHtml(sig) {
+    const b = sig.breakdown;
+    if (!b) return '';
+    const fr = state.lang !== 'en';
+    const d = sig.days || 0;
+    const ageNote = d > 21
+      ? (fr ? 'Plus de 21 jours : chaque critère compte à 55 % (la fenêtre est passée).' : 'Over 21 days: each pillar counts at 55% (the window has passed).')
+      : d < 7
+      ? (fr ? 'Moins de 7 jours : chaque critère compte à 85 % (trop récent pour être sûr).' : 'Under 7 days: each pillar counts at 85% (too recent to be sure).')
+      : (fr ? 'Entre 7 et 21 jours : les critères comptent à 100 %.' : 'Between 7 and 21 days: pillars count in full.');
+    const liveNote = sig.measures?.live
+      ? `<div class="score-note">${fr
+        ? 'Signal Oriane en direct : un seul relevé, donc pas encore de croissance mesurée sur 7 jours. Le score reste bas (« trop tôt ») tant que d’autres sources ne le confirment pas.'
+        : 'Live Oriane signal: a single snapshot, so no 7-day growth measured yet. The score stays low (“too early”) until other sources confirm it.'}</div>`
+      : '';
+    return `<div class="glass-box" style="grid-column:1 / -1">
+      <div class="dos-box-lbl">${fr ? 'Comment le score est calculé' : 'How the score is computed'}</div>
+      <div class="score-sum">${b.remixVelocity} + ${b.crossPlatformJump} + ${b.audienceIntent} + ${b.smallAccountLift} = ${sig.score}/100</div>
+      <div class="score-note">${fr
+        ? 'Même formule pour chaque signal, appliquée automatiquement aux mesures. Aucun score n’est saisi à la main.'
+        : 'One formula for every signal, applied automatically to the measures. No score is typed by hand.'}</div>
+      <div class="score-note">${ageNote}</div>
+      ${liveNote}
+      <div id="bm-wiki">${wikiLineHtml(sig)}</div>
+    </div>`;
+  }
+
+  // vérification Wikipédia en direct (mêmes calculs que la synchro de David) : affichée, sans effet sur le score
+  async function fetchWikiCheck(sig) {
+    const article = sig.measures?.wiki;
+    if (!article || sig.wikiCheck || sig.wikiPending) return;
+    sig.wikiPending = true;
+    try {
+      const end = new Date();
+      end.setDate(end.getDate() - 1);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 13);
+      const fmt = (x) => x.toISOString().slice(0, 10).replace(/-/g, '');
+      const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(article)}/daily/${fmt(start)}/${fmt(end)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Wiki ${res.status}`);
+      const data = await res.json();
+      const views = (Array.isArray(data.items) ? data.items : []).map((i) => Number(i.views || 0));
+      const half = Math.floor(views.length / 2);
+      const prev7 = views.slice(0, half).reduce((a, v) => a + v, 0);
+      const last7 = views.slice(half).reduce((a, v) => a + v, 0);
+      sig.wikiCheck = { views14d: views.reduce((a, v) => a + v, 0), growthPct: prev7 > 0 ? Math.round(((last7 - prev7) / prev7) * 100) : 0 };
+    } catch {
+      // hors ligne ou API indisponible : la ligne n'est simplement pas affichée
+    }
+    sig.wikiPending = false;
+    const slot = document.getElementById('bm-wiki');
+    if (slot && state.briefSig === sig) slot.innerHTML = wikiLineHtml(sig);
+  }
+
   function openBriefModal(tab = 'scores', customSig = null) {
     const sig = customSig || getActiveSignal();
     if (!sig) return;
     closeModals();
+    state.briefSig = sig;
+    const fr = state.lang !== 'en';
     document.getElementById('bm-title').textContent = tab === 'adapt'
       ? `${sig.title} — Studio Adaptation Mediawan`
       : `${sig.title} — Scores 4 Piliers & Émergence Oriane`;
@@ -2521,17 +2788,22 @@
         </div>
       </div>
       <div class="brief-grid">
+        ${trendTypeHtml(sig)}
         <div class="glass-box">
           <div class="dos-box-lbl">Courbe d’émergence (60j → Auj.)</div>
           <div style="margin-top:8px">${buildSvgCurve(sig.curve)}</div>
           <p style="font-size:12px;color:var(--ink-muted);margin:8px 0 0;line-height:1.45">${esc(sig.why)}</p>
         </div>
         <div class="glass-box">
-          <div class="dos-box-lbl">Détail des 4 Piliers Prédictifs</div>
-          <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-            ${(sig.pillars || []).map((p) => `<div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(p.n)}</span><strong style="font-family:var(--font-mono);color:var(--accent)">${p.s}/${p.m}</strong></div>`).join('')}
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div class="dos-box-lbl">${fr ? 'Évaluation sociale 4 piliers' : '4-pillar social scoring'}</div>
+            ${sig.certainty ? `<span class="score-pill">${esc(fr ? CERTAINTY_FR[sig.certainty] : sig.certainty)} · ${esc(fr ? MATURITY_FR[sig.maturity] : sig.maturity)}</span>` : ''}
+          </div>
+          <div style="margin-top:8px;display:flex;flex-direction:column">
+            ${pillarsHtml(sig)}
           </div>
         </div>
+        ${scoreCalcHtml(sig)}
         <div class="glass-box" style="grid-column:1 / -1">
           <div class="dos-box-lbl">Plan d’adaptation Mediawan</div>
           <div style="font-size:15px;font-weight:800;margin-top:4px">${esc(sig.rec?.head || 'Optionner les droits d’adaptation')}</div>
@@ -2543,20 +2815,599 @@
 
     document.getElementById('wall').classList.add('modal-open');
     document.getElementById('brief-modal').classList.add('open');
+    fetchWikiCheck(sig);
   }
 
-  function exportBriefPdf() {
-    const sig = getActiveSignal();
+  /* ===== Verdict « Ça devient une tendance ? » (verdict.ts de David) : 5 critères transparents ===== */
+  const VERDICT_THRESHOLDS = { actScore: 90, watchScore: 80, acceleration: 150, platforms: 4, replication: 200, windowDays: 21 };
+  function categoryLabel(cat, fr) {
+    const map = { Divertissement: fr ? 'Divertissement' : 'Entertainment', Documentary: fr ? 'Documentaire' : 'Documentary' };
+    return map[cat] || cat || '';
+  }
+  function decisionTypeFor(cat, fr) {
+    const map = {
+      Fiction: ['Acquérir ou développer les droits', 'Acquire or develop the rights'],
+      Animation: ['Développer ou coproduire', 'Develop or co-produce'],
+      Documentary: ['Développer un format documentaire', 'Develop a documentary format'],
+      Divertissement: ['Adapter ou licencier le format', 'Adapt or license the format'],
+      Talents: ['Approcher le talent', 'Approach the talent'],
+    };
+    return (map[cat] || map.Fiction)[fr ? 0 : 1];
+  }
+  function getVerdict(sig, fr) {
+    const T = VERDICT_THRESHOLDS;
+    const vel = sig.measures?.velocity7d || 0;
+    const pc = (sig.measuredPlatforms || sig.platforms || []).length;
+    const remixes = sig.breakdown?.remixes7d || 0;
+    const reliableOk = sig.certainty === 'High Confidence';
+    const days = sig.days || 0;
+    const checks = [
+      { passed: vel >= T.acceleration, label: fr ? 'Ça accélère' : 'It is accelerating',
+        detail: fr ? `${vel > 0 ? '+' : ''}${vel} % de mentions sur 7 jours (seuil : +${T.acceleration} %)` : `${vel > 0 ? '+' : ''}${vel}% mentions over 7 days (threshold: +${T.acceleration}%)` },
+      { passed: pc >= T.platforms, label: fr ? 'Ça se diffuse' : 'It is spreading',
+        detail: fr ? `Vu sur ${pc} plateformes (seuil : ${T.platforms})` : `Seen on ${pc} platforms (threshold: ${T.platforms})` },
+      { passed: remixes >= T.replication, label: fr ? 'Les créateurs s’en emparent' : 'Creators pick it up',
+        detail: fr ? `${remixes} reprises par des créateurs indépendants en 7 j (seuil : ${T.replication})` : `${remixes} remixes by independent creators in 7d (threshold: ${T.replication})` },
+      { passed: reliableOk, label: fr ? 'Le signal est fiable' : 'The signal is reliable',
+        detail: reliableOk ? (fr ? 'Confirmé par plusieurs sources indépendantes' : 'Confirmed by several independent sources') : (fr ? 'Pas encore confirmé par plusieurs sources' : 'Not yet confirmed by several sources') },
+      { passed: days <= T.windowDays, label: fr ? 'Il est encore temps' : 'There is still time',
+        detail: fr ? `Apparu il y a ${days} j (fenêtre : ${T.windowDays} j)` : `Emerged ${days}d ago (window: ${T.windowDays}d)` },
+    ];
+    const passedCount = checks.filter((c) => c.passed).length;
+    const verdict = sig.score >= T.actScore && reliableOk && passedCount >= 4 ? 'act' : sig.score >= T.watchScore || passedCount >= 3 ? 'watch' : 'early';
+    return { verdict, passedCount, checks, decisionType: decisionTypeFor(sig.category, fr) };
+  }
+  function verdictLabel(v, fr) {
+    return { act: fr ? 'Agir' : 'Act now', watch: fr ? 'Surveiller' : 'Watch', early: fr ? 'Trop tôt' : 'Too early', archive: 'Archive' }[v];
+  }
+  function verdictSentence(v, fr) {
+    return {
+      act: fr ? 'Devient une tendance : à présenter en comité cette semaine.' : 'Becoming a trend: bring it to the committee this week.',
+      watch: fr ? 'Signal prometteur mais incomplet : à revoir dans 7 jours.' : 'Promising but incomplete: review again in 7 days.',
+      early: fr ? 'Trop tôt pour conclure : on laisse le radar tourner.' : 'Too early to tell: let the radar keep running.',
+      archive: fr ? 'Tendance passée : sert de référence pour calibrer le radar.' : 'Past trend: used as a benchmark to calibrate the radar.',
+    }[v];
+  }
+
+  /* ===== Fiche PDF A4 : même mise en page que l'export du Signal Radar (exportPdf.ts, jsPDF) ===== */
+  let jsPdfLoading = null;
+  function loadJsPdf() {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+    if (!jsPdfLoading) {
+      jsPdfLoading = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = '/vendor/jspdf.umd.min.js';
+        s.onload = () => (window.jspdf && window.jspdf.jsPDF ? resolve(window.jspdf.jsPDF) : reject(new Error('jsPDF indisponible')));
+        s.onerror = () => { jsPdfLoading = null; reject(new Error('jsPDF introuvable')); };
+        document.head.appendChild(s);
+      });
+    }
+    return jsPdfLoading;
+  }
+
+  // Helvetica (WinAnsi) : ponctuation hors Latin-1 normalisée pour garder tous les accents français nets
+  function cleanPdfText(input) {
+    if (!input) return '';
+    return String(input)
+      .replace(/[\u2018\u2019\u201A\u2032]/g, "'")
+      .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
+      .replace(/[\u2013\u2014\u2212]/g, ' - ')
+      .replace(/\u2026/g, '...')
+      .replace(/\u2264/g, '<=')
+      .replace(/\u2265/g, '>=')
+      .replace(/\u0153/g, 'oe')
+      .replace(/\u0152/g, 'OE')
+      .replace(/\u2197/g, '->')
+      .replace(/\u2192/g, '->')
+      .replace(/\u2022/g, '-')
+      .replace(/\u00A0/g, ' ')
+      .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '')
+      .replace(/[ ]{2,}/g, ' ')
+      .replace(/\s+\n/g, '\n')
+      .trim();
+  }
+
+  // image recadrée en 16:9 (comme une miniature vidéo) ; null si elle ne peut pas être lue
+  async function loadImageCover16x9(url) {
+    if (!url) return null;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2500);
+      const res = await fetch(url, { mode: 'cors', signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      if (blob.size < 1000) return null;
+      const bmp = await createImageBitmap(blob);
+      const W = 960, H = 540;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const k = Math.max(W / bmp.width, H / bmp.height);
+      const dw = bmp.width * k, dh = bmp.height * k;
+      c.getContext('2d').drawImage(bmp, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      return c.toDataURL('image/jpeg', 0.86);
+    } catch {
+      return null;
+    }
+  }
+
+  async function exportTrendPdf(sig, rankNumber) {
+    const jsPDF = await loadJsPdf();
+    const isFr = state.lang !== 'en';
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+
+    const pageW = 210;
+    const pageH = 297;
+    const margin = 13;
+    const contentW = pageW - margin * 2; // 184mm
+
+    // palette Pop Stickers Mediawan
+    const INK = [29, 29, 31];
+    const INK_2 = [69, 66, 59];
+    const INK_3 = [107, 102, 89];
+    const CANVAS = [247, 241, 225];
+    const SOFT = [251, 249, 243];
+    const LINE = [217, 209, 189];
+    const POP = [255, 100, 69];
+    const LILAC = [164, 138, 255];
+    const GOLD = [209, 193, 116];
+    const ACCENT = [79, 55, 196];
+    const DANGER = [163, 38, 15];
+    const DANGER_SOFT = [255, 227, 220];
+    const WHITE = [255, 255, 255];
+
+    const today = new Date().toLocaleDateString(isFr ? 'fr-FR' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    // données du signal (mur) → champs de la fiche du Signal Radar
+    const b = sig.breakdown || { remixVelocity: 0, crossPlatformJump: 0, audienceIntent: 0, smallAccountLift: 0, remixes7d: 0, saveShareRatio: '-', anomalyMultiplier: '-', platformsCrossedDays: '-' };
+    const vel = sig.measures?.velocity7d || 0;
+    const platforms = sig.measuredPlatforms || sig.platforms || [];
+    const t0Date = sig.t0 || new Date(Date.now() - (sig.days || 0) * 86_400_000).toISOString().slice(0, 10);
+    const vids = sig.videos || [];
+    const lead = vids[0] || { title: sig.title, creator: sig.artist, platform: platforms[0] || 'TikTok', views: '' };
+    const leadId = String(lead.id || '');
+    const leadUrl = lead.url || (/^[A-Za-z0-9_-]{11}$/.test(leadId) ? `https://www.youtube.com/watch?v=${leadId}` : 'https://app.oriane.xyz');
+    const typeInfo = TREND_TYPE_INFO[sig.trendType];
+
+    const verdictRes = getVerdict(sig, isFr);
+    const verdictText = cleanPdfText(verdictLabel(verdictRes.verdict, isFr)).toUpperCase();
+    const categoryText = cleanPdfText(categoryLabel(sig.category, isFr));
+    const maturityText = cleanPdfText(isFr ? MATURITY_FR[sig.maturity] || '' : sig.maturity === 'Breakout Zone' ? 'Breakout' : sig.maturity || '');
+    const certaintyText = cleanPdfText(isFr ? CERTAINTY_FR[sig.certainty] || '' : sig.certainty || '');
+
+    const drawPill = (x, y, text, bg, fg, border = INK, fontSize = 7.2) => {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(fontSize);
+      const label = cleanPdfText(text);
+      const tw = doc.getTextWidth(label);
+      const pw = tw + 5.6;
+      const ph = 5.2;
+      doc.setFillColor(...bg);
+      doc.setDrawColor(...border);
+      doc.setLineWidth(0.32);
+      doc.roundedRect(x, y, pw, ph, 2.6, 2.6, 'FD');
+      doc.setTextColor(...fg);
+      doc.text(label, x + 2.8, y + 3.65);
+      return pw;
+    };
+
+    let y = 0;
+
+    const ensureSpace = (neededMm) => {
+      if (y + neededMm > pageH - 14) {
+        doc.addPage();
+        doc.setFillColor(...CANVAS);
+        doc.rect(0, 0, pageW, 11, 'F');
+        doc.setDrawColor(...INK);
+        doc.setLineWidth(0.45);
+        doc.line(0, 11, pageW, 11);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...INK);
+        doc.text('mediawan  |  SIGNAL RADAR', margin, 7.2);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...INK_3);
+        doc.text(cleanPdfText(sig.title).slice(0, 62), pageW - margin, 7.2, { align: 'right' });
+        y = 16;
+      }
+    };
+
+    // 1. BANDEAU D'EN-TÊTE
+    doc.setFillColor(...CANVAS);
+    doc.rect(0, 0, pageW, 24.5, 'F');
+    doc.setDrawColor(...INK);
+    doc.setLineWidth(0.65);
+    doc.line(0, 24.5, pageW, 24.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(17.5);
+    doc.setTextColor(...INK);
+    doc.text('mediawan', margin, 11.8);
+    const mwWidth = doc.getTextWidth('mediawan');
+    doc.setTextColor(...POP);
+    doc.text('*', margin + mwWidth + 0.5, 11.8);
+
+    drawPill(margin + mwWidth + 5, 7.2, 'SIGNAL RADAR', LILAC, INK, INK, 6.8);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    doc.setTextColor(...INK_2);
+    doc.text(cleanPdfText(isFr ? 'FICHE ÉDITORIALE DE VEILLE & ACQUISITIONS · DOCUMENT INTERNE' : 'EDITORIAL SIGNAL INTELLIGENCE BRIEF · INTERNAL DOCUMENT'), margin, 18.8);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    doc.setTextColor(...INK_3);
+    doc.text(cleanPdfText(`${isFr ? 'Généré le' : 'Generated'} ${today}`), pageW - margin, 9.5, { align: 'right' });
+
+    const verdictBg = verdictRes.verdict === 'act' ? POP : verdictRes.verdict === 'watch' ? LILAC : verdictRes.verdict === 'early' ? GOLD : DANGER_SOFT;
+    const verdictFg = verdictRes.verdict === 'archive' ? DANGER : INK;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    const vWidth = doc.getTextWidth(verdictText) + 6;
+    drawPill(pageW - margin - vWidth, 13.5, verdictText, verdictBg, verdictFg, INK, 7.4);
+
+    y = 29;
+
+    // 2. PASTILLES + TITRE + ACCROCHE
+    let px = margin;
+    if (rankNumber !== undefined) px += drawPill(px, y, `#${String(rankNumber).padStart(2, '0')}`, POP, INK, INK) + 1.8;
+    px += drawPill(px, y, categoryText, GOLD, INK, INK) + 1.8;
+    px += drawPill(px, y, sig.market || '', WHITE, INK_2, LINE) + 1.8;
+    drawPill(px, y, `${maturityText} · ${sig.days || 0}${isFr ? 'j' : 'd'}`, SOFT, ACCENT, LINE);
+
+    y += 9.8;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(15);
+    doc.setTextColor(...INK);
+    const titleLines = doc.splitTextToSize(cleanPdfText(sig.title), contentW);
+    doc.text(titleLines, margin, y);
+    y += titleLines.length * 6 + 1;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...INK_2);
+    const hookLines = doc.splitTextToSize(cleanPdfText(sig.why), contentW);
+    doc.text(hookLines, margin, y);
+    y += hookLines.length * 4.2 + 3.5;
+
+    // 3. BANDEAU DE 4 INDICATEURS
+    const kpiGap = 3.2;
+    const kpiW = (contentW - kpiGap * 3) / 4;
+    const kpiH = 15.5;
+    const velStr = vel >= 0 ? `+${vel}%` : `${vel}%`;
+    const kpis = [
+      { label: isFr ? 'SCORE GLOBAL' : 'OVERALL SCORE', value: `${sig.score} / 100`, accent: INK },
+      { label: isFr ? 'ÉLAN (7 JOURS)' : '7D MOMENTUM', value: velStr, accent: vel >= 0 ? ACCENT : DANGER },
+      { label: isFr ? 'DÉTECTION (t0)' : 'DETECTED (t0)', value: cleanPdfText(t0Date), accent: INK },
+      { label: isFr ? 'CERTITUDE' : 'CERTAINTY', value: certaintyText, accent: ACCENT },
+    ];
+    kpis.forEach((k, idx) => {
+      const kx = margin + idx * (kpiW + kpiGap);
+      doc.setFillColor(...SOFT);
+      doc.setDrawColor(...LINE);
+      doc.setLineWidth(0.32);
+      doc.roundedRect(kx, y, kpiW, kpiH, 2.8, 2.8, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.6);
+      doc.setTextColor(...INK_3);
+      doc.text(cleanPdfText(k.label), kx + 3, y + 4.8);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(k.value.length > 14 ? 9 : 11.8);
+      doc.setTextColor(...k.accent);
+      doc.text(cleanPdfText(k.value), kx + 3, y + 11.8);
+    });
+    y += kpiH + 4.5;
+
+    // 4. DEUX COLONNES : VIDÉO SOURCE (gauche) + 4 PILIERS (droite)
+    const colGap = 4.5;
+    const leftW = 82;
+    const rightW = contentW - leftW - colGap;
+    const midH = 58.5;
+
+    doc.setFillColor(...WHITE);
+    doc.setDrawColor(...LINE);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(margin, y, leftW, midH, 3.2, 3.2, 'FD');
+
+    const thumbH = 35;
+    const coverUrl = sig.cover ? new URL(sig.cover, location.href).href : '';
+    const thumbDataUrl = (await loadImageCover16x9(safeThumb(lead, ''))) || (await loadImageCover16x9(coverUrl));
+    if (thumbDataUrl) {
+      try {
+        doc.addImage(thumbDataUrl, 'JPEG', margin + 1.6, y + 1.6, leftW - 3.2, thumbH, undefined, 'FAST');
+      } catch {
+        doc.setFillColor(...INK);
+        doc.roundedRect(margin + 1.6, y + 1.6, leftW - 3.2, thumbH, 2.2, 2.2, 'F');
+      }
+    } else {
+      doc.setFillColor(...INK);
+      doc.roundedRect(margin + 1.6, y + 1.6, leftW - 3.2, thumbH, 2.2, 2.2, 'F');
+      doc.setFillColor(...POP);
+      doc.roundedRect(margin + leftW / 2 - 7, y + 12, 14, 10, 2.5, 2.5, 'F');
+      doc.setFillColor(...WHITE);
+      doc.triangle(margin + leftW / 2 - 2, y + 14.5, margin + leftW / 2 - 2, y + 19.5, margin + leftW / 2 + 3.2, y + 17, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...WHITE);
+      doc.text(cleanPdfText(String(lead.platform || 'Oriane').toUpperCase()), margin + 4.5, y + 8);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...GOLD);
+      doc.text(cleanPdfText(`${lead.views || '-'} ${isFr ? 'vues' : 'views'}${lead.dur ? ` · ${lead.dur}` : ''}`), margin + 4.5, y + 32.5);
+    }
+
+    const vidTextY = y + thumbH + 5;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.8);
+    doc.setTextColor(...INK);
+    const vidTitleLines = doc.splitTextToSize(cleanPdfText(lead.title), leftW - 6).slice(0, 2);
+    doc.text(vidTitleLines, margin + 3, vidTextY);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.2);
+    doc.setTextColor(...INK_2);
+    doc.text(cleanPdfText(`${lead.creator || sig.artist} · ${lead.views || '-'} ${isFr ? 'vues' : 'views'} · ${lead.platform || 'Oriane'}`), margin + 3, vidTextY + 8.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    doc.setTextColor(...ACCENT);
+    doc.textWithLink(
+      cleanPdfText(isFr ? `Ouvrir la vidéo source (${vids.length} vidéos analysées) ->` : `Open source video (${vids.length} breakout videos) ->`),
+      margin + 3, vidTextY + 13.5, { url: leadUrl }
+    );
+
+    const rx = margin + leftW + colGap;
+    doc.setFillColor(...WHITE);
+    doc.setDrawColor(...LINE);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(rx, y, rightW, midH, 3.2, 3.2, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...INK);
+    doc.text(cleanPdfText(isFr ? 'Évaluation sociale (4 piliers)' : '4-Pillar Social Scoring'), rx + 4, y + 6.4);
+
+    const pillars = [
+      { label: isFr ? 'Remix audio / format' : 'Audio / format remixes', score: b.remixVelocity, max: 30, proof: `${b.remixes7d} remixes (7${isFr ? 'j' : 'd'})` },
+      { label: isFr ? 'Passage inter-plateformes' : 'Cross-platform jump', score: b.crossPlatformJump, max: 25, proof: b.platformsCrossedDays },
+      { label: isFr ? 'Saves & profondeur univers' : 'Saves & lore depth', score: b.audienceIntent, max: 25, proof: `${b.saveShareRatio} save+share` },
+      { label: isFr ? 'Percée petits comptes' : 'Small-account lift', score: b.smallAccountLift, max: 20, proof: `${b.anomalyMultiplier}` },
+    ];
+    let py = y + 12.2;
+    for (const p of pillars) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.8);
+      doc.setTextColor(...INK);
+      doc.text(cleanPdfText(p.label), rx + 4, py);
+      doc.setTextColor(...ACCENT);
+      doc.text(`${p.score}/${p.max}`, rx + rightW - 4, py, { align: 'right' });
+      const barW = rightW - 8;
+      const fillW = Math.max(2, (Math.min(p.score, p.max) / p.max) * barW);
+      doc.setFillColor(...CANVAS);
+      doc.roundedRect(rx + 4, py + 1.4, barW, 2.2, 1.1, 1.1, 'F');
+      doc.setFillColor(...POP);
+      doc.roundedRect(rx + 4, py + 1.4, fillW, 2.2, 1.1, 1.1, 'F');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(...INK_3);
+      doc.text(cleanPdfText(p.proof), rx + 4, py + 6.6);
+      py += 11.4;
+    }
+
+    y += midH + 4.5;
+
+    // 5. RECOMMANDATION ÉDITORIALE (hauteur mesurée exactement)
+    const recInnerW = contentW - 11;
+    const remaining = Math.max(0, VERDICT_THRESHOLDS.windowDays - (sig.days || 0));
+    const rationale = [
+      sig.rec?.body,
+      verdictSentence(verdictRes.verdict, isFr),
+      `${isFr ? 'Décision éclairée' : 'Informed decision'} : ${verdictRes.decisionType}.`,
+    ].filter(Boolean).join(' ');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.8);
+    const recHeadLines = doc.splitTextToSize(cleanPdfText(sig.rec?.head || (isFr ? 'Optionner les droits d’adaptation' : 'Option the adaptation rights')), recInnerW);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.1);
+    const recRatLines = doc.splitTextToSize(cleanPdfText(rationale), recInnerW);
+
+    const metaColW = (contentW - 14) / 3;
+    const metaCols = [
+      { label: isFr ? 'FORMAT SUGGÉRÉ' : 'SUGGESTED FORMAT', val: sig.rec?.format || '-' },
+      { label: isFr ? 'PÔLE CIBLE' : 'TARGET POLE', val: sig.rec?.pole || 'Mediawan Studio' },
+      { label: isFr ? 'FENÊTRE' : 'DECISION WINDOW', val: remaining > 0
+        ? (isFr ? `${remaining} j restants sur la fenêtre de 21 j` : `${remaining}d left in the 21-day window`)
+        : (isFr ? 'Fenêtre de 21 j dépassée' : '21-day window passed') },
+    ];
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    const metaValLineGroups = metaCols.map((mc) => doc.splitTextToSize(cleanPdfText(mc.val), metaColW - 2));
+    const maxMetaLines = Math.max(...metaValLineGroups.map((g) => g.length));
+    const metaSectionH = 4 + 3.8 + maxMetaLines * 3.4 + 2.5;
+    const recBoxH = 10.5 + recHeadLines.length * 4.2 + 1.5 + recRatLines.length * 3.7 + 2 + metaSectionH;
+
+    ensureSpace(recBoxH + 4);
+
+    doc.setFillColor(...CANVAS);
+    doc.setDrawColor(...INK);
+    doc.setLineWidth(0.45);
+    doc.roundedRect(margin, y, contentW, recBoxH, 3.2, 3.2, 'FD');
+    doc.setFillColor(...POP);
+    doc.roundedRect(margin, y, 2.5, recBoxH, 1.2, 1.2, 'F');
+
+    let ry = y + 5.8;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    doc.setTextColor(...ACCENT);
+    doc.text(cleanPdfText(isFr ? 'RECOMMANDATION ÉDITORIALE MEDIAWAN' : 'MEDIAWAN EDITORIAL RECOMMENDATION'), margin + 6, ry);
+
+    ry += 4.6;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.8);
+    doc.setTextColor(...INK);
+    doc.text(recHeadLines, margin + 6, ry);
+    ry += recHeadLines.length * 4.2 + 1.2;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.1);
+    doc.setTextColor(...INK_2);
+    doc.text(recRatLines, margin + 6, ry);
+    ry += recRatLines.length * 3.7 + 1.8;
+
+    doc.setDrawColor(...LINE);
+    doc.setLineWidth(0.25);
+    doc.line(margin + 6, ry, margin + contentW - 4, ry);
+    ry += 3.8;
+
+    metaCols.forEach((mc, i) => {
+      const mx = margin + 6 + i * (metaColW + 2);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.6);
+      doc.setTextColor(...INK_3);
+      doc.text(cleanPdfText(mc.label), mx, ry);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...INK);
+      doc.text(metaValLineGroups[i], mx, ry + 3.5);
+    });
+
+    y += recBoxH + 4.5;
+
+    // 6. DEUX COLONNES : MOTEURS / LIMITES & RISQUE (tirés des 5 critères du verdict)
+    const halfW = (contentW - colGap) / 2;
+    const passed = verdictRes.checks.filter((c) => c.passed).map((c) => `${c.label} : ${c.detail}`);
+    const failed = verdictRes.checks.filter((c) => !c.passed).map((c) => `${c.label} : ${c.detail}`);
+    const drivers = passed.length ? passed : [isFr ? 'Aucun critère atteint pour l’instant' : 'No criterion met yet'];
+    const limits = failed.length ? failed : [isFr ? 'Aucun critère manquant' : 'No missing criterion'];
+    const pc = platforms.length;
+    const riskLevel = sig.certainty === 'High Confidence' ? (isFr ? 'Faible' : 'Low') : sig.certainty === 'To Confirm' ? (isFr ? 'Moyen' : 'Medium') : isFr ? 'Élevé' : 'High';
+    const riskText = sig.certainty === 'High Confidence'
+      ? (isFr ? `Confirmé sur ${pc} plateformes avec ${sig.creators} créateurs qui le reprennent.` : `Confirmed on ${pc} platforms with ${sig.creators} creators picking it up.`)
+      : sig.certainty === 'To Confirm'
+      ? (isFr ? `Vu sur ${pc} plateformes, mais pas encore assez de créateurs ou de sources pour le confirmer.` : `Seen on ${pc} platforms, but not enough creators or sources yet to confirm it.`)
+      : (sig.days || 0) < 7
+      ? (isFr ? `Apparu il y a ${sig.days} j : trop récent pour être sûr (chaque critère compte à 85 %).` : `Emerged ${sig.days}d ago: too recent to be sure (each pillar counts at 85%).`)
+      : (isFr ? 'Vu sur une seule plateforme : à confirmer par d’autres sources.' : 'Seen on a single platform: to be confirmed by other sources.');
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    const driverBlocks = drivers.map((d) => doc.splitTextToSize(`- ${cleanPdfText(d)}`, halfW - 8));
+    const limitBlocks = limits.map((l) => doc.splitTextToSize(`- ${cleanPdfText(l)}`, halfW - 8));
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(7.3);
+    const riskLines = doc.splitTextToSize(cleanPdfText(`${isFr ? 'Risque' : 'Risk'} (${riskLevel}) : ${riskText}`), halfW - 8);
+
+    const leftContentH = 11.5 + driverBlocks.reduce((acc, bl) => acc + bl.length * 3.6 + 1.6, 0) + 2;
+    const rightContentH = 11.5 + limitBlocks.reduce((acc, bl) => acc + bl.length * 3.6 + 1.6, 0) + riskLines.length * 3.4 + 3;
+    const dlBoxH = Math.max(leftContentH, rightContentH, 28);
+
+    ensureSpace(dlBoxH + 4);
+
+    doc.setFillColor(...WHITE);
+    doc.setDrawColor(...LINE);
+    doc.setLineWidth(0.32);
+    doc.roundedRect(margin, y, halfW, dlBoxH, 3.2, 3.2, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.4);
+    doc.setTextColor(...ACCENT);
+    doc.text(cleanPdfText(isFr ? 'Moteurs (Pourquoi ça prend)' : 'Growth Drivers'), margin + 4, y + 6);
+    let dy = y + 11;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(...INK_2);
+    for (const lines of driverBlocks) {
+      doc.text(lines, margin + 4, dy);
+      dy += lines.length * 3.6 + 1.6;
+    }
+
+    const lrx = margin + halfW + colGap;
+    doc.setFillColor(...WHITE);
+    doc.setDrawColor(...LINE);
+    doc.setLineWidth(0.32);
+    doc.roundedRect(lrx, y, halfW, dlBoxH, 3.2, 3.2, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.4);
+    doc.setTextColor(...DANGER);
+    doc.text(cleanPdfText(isFr ? "Limites & Risque d'incertitude" : 'Limits & Uncertainty Risk'), lrx + 4, y + 6);
+    let ly = y + 11;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(...INK_2);
+    for (const lines of limitBlocks) {
+      doc.text(lines, lrx + 4, ly);
+      ly += lines.length * 3.6 + 1.6;
+    }
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(7.3);
+    doc.setTextColor(...INK_3);
+    doc.text(riskLines, lrx + 4, ly + 0.6);
+
+    y += dlBoxH + 4.5;
+
+    // 7. TYPE DE TENDANCE, SOURCES & VOTES DE L'ÉQUIPE
+    const footerBoxH = 14.5 + 5.5;
+    ensureSpace(footerBoxH + 2);
+    doc.setFillColor(...SOFT);
+    doc.setDrawColor(...LINE);
+    doc.setLineWidth(0.32);
+    doc.roundedRect(margin, y, contentW, footerBoxH, 3.2, 3.2, 'FD');
+
+    let fy = y + 5.6;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    doc.setTextColor(...INK);
+    doc.text(
+      cleanPdfText(`${isFr ? 'Type de tendance' : 'Trend type'} : ${typeInfo ? (isFr ? typeInfo.fr : typeInfo.en) : '-'}   |   ${isFr ? 'Sources' : 'Platforms'} : ${platforms.join(', ')}`),
+      margin + 4, fy
+    );
+    fy += 5;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.8);
+    doc.setTextColor(...ACCENT);
+    doc.text(cleanPdfText(`${isFr ? 'Notes & votes équipe' : 'Team Votes & Editorial Notes'} (0)`), margin + 4, fy);
+    fy += 4;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...INK_2);
+    doc.text(cleanPdfText(isFr ? 'Aucun vote éditorial enregistré.' : 'No team votes recorded yet.'), margin + 4, fy);
+
+    // 8. PIEDS DE PAGE
+    const pageCount = doc.getNumberOfPages();
+    for (let p = 1; p <= pageCount; p++) {
+      doc.setPage(p);
+      doc.setDrawColor(...LINE);
+      doc.setLineWidth(0.28);
+      doc.line(margin, pageH - 10.5, pageW - margin, pageH - 10.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.2);
+      doc.setTextColor(...INK_3);
+      doc.text(cleanPdfText(isFr ? 'Mediawan Signal Radar · Veille Éditoriale & Acquisitions' : 'Mediawan Signal Radar · Editorial Intelligence & Acquisitions'), margin, pageH - 6.5);
+      doc.text(cleanPdfText(`Page ${p} / ${pageCount}  |  ${today}`), pageW - margin, pageH - 6.5, { align: 'right' });
+    }
+
+    const slug = String(sig.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 48);
+    const filename = `mediawan-fiche-${slug || sig.id}.pdf`;
+    doc.save(filename);
+    return filename;
+  }
+
+  async function exportBriefPdf() {
+    const sig = state.briefSig || getActiveSignal();
     if (!sig) return;
-    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Mediawan — ${esc(sig.title)}</title>
-      <style>body{font-family:Arial,sans-serif;padding:28px;color:#1b1a18}h1{margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border:1px solid #d4ccc0;padding:8px;text-align:left}</style></head>
-      <body><strong>MEDIAWAN · BRIEF SIGNAL FAIBLE ORIANE</strong><h1>${esc(sig.title)} (${esc(sig.artist)})</h1>
-      <p><strong>Score :</strong> ${sig.score}/100 · <strong>Âge :</strong> J+${sig.days} · <strong>Potentiel :</strong> ${esc(sig.vel)}</p>
-      <p>${esc(sig.why)}</p><p><strong>Recommandation :</strong> ${esc(sig.rec?.head)} — ${esc(sig.rec?.format)} (${esc(sig.rec?.pole)})</p>
-      <script>window.onload=()=>setTimeout(()=>window.print(),200)<\/script></body></html>`;
-    const w = window.open('', '_blank', 'width=840,height=920');
-    if (w) { w.document.write(html); w.document.close(); }
-    pushNotif('Export PDF généré', sig.title);
+    const btn = document.getElementById('bm-export-pdf');
+    if (btn) { btn.disabled = true; btn.textContent = 'Export…'; }
+    try {
+      const ranked = [...state.allSignals].sort((a, b) => (b.score || 0) - (a.score || 0));
+      const rank = ranked.findIndex((s) => s.id === sig.id) + 1;
+      const file = await exportTrendPdf(sig, rank > 0 ? rank : undefined);
+      pushNotif('Export PDF généré', file);
+    } catch (err) {
+      pushNotif('Export PDF impossible', err && err.message ? err.message : String(err));
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Export PDF A4'; }
+    }
   }
 
   /* Responsive 1600x893 Layout Scaling (Uncropped Contain Fit) */
