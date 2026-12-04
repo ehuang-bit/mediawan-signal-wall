@@ -211,15 +211,24 @@
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   }
 
-  .weather-chip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .weather-val { font-size: 21px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.05; }
-  .weather-desc { font-size: 10.5px; color: var(--ink-muted); text-align: right; }
-
   .v-divider { width: 1px; height: 28px; background: rgba(255, 255, 255, 0.25); }
+
+  /* bouton Release (à la place de la météo) */
+  .release-btn {
+    position: relative; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 13px 0 11px;
+    border-radius: 999px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; color: #fff;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 246, 228, 0.3); text-shadow: none;
+    transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+  }
+  .release-btn:hover, .release-btn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 246, 228, 0.6); box-shadow: 0 0 14px rgba(255, 232, 196, 0.28); }
+  .release-btn svg { color: #f3c88b; }
+  .release-btn.has-new { border-color: rgba(243, 200, 139, 0.75); }
+  .release-badge {
+    min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font-sans, inherit); font-size: 10px; font-weight: 800; letter-spacing: 0; color: #1d1d1f; background: #ff6445;
+    box-shadow: 0 0 8px rgba(255, 100, 69, 0.6);
+  }
+  .release-badge[hidden] { display: none; }
 
   .clock-box { text-align: right; }
   .clock-time { font-size: 22px; font-weight: 400; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.05; }
@@ -335,6 +344,68 @@
   .alert-item:hover { background: rgba(255, 255, 255, 0.07); }
   .alert-item-t { font-size: 11px; font-weight: 600; color: #fff; }
   .alert-item-s { font-size: 9.5px; color: var(--ink-soft); }
+
+  /* Release Popover : nouvelles tendances */
+  .release-popover {
+    position: absolute; top: 58px; right: 34px; width: 430px; max-height: 548px; overflow-y: auto; z-index: 41;
+    padding: 14px 16px 12px; border-radius: 14px; display: none; text-align: left;
+    background: rgba(20, 16, 14, 0.96); border: 1px solid rgba(255, 246, 228, 0.24);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 24px 50px rgba(0, 0, 0, 0.7);
+  }
+  .release-popover.open { display: block; animation: rl-in 0.22s var(--ease) both; }
+  @keyframes rl-in { from { opacity: 0; transform: translateY(-6px); } }
+  .rl-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .rl-head b { font-size: 16px; font-weight: 800; color: #fff; margin-right: 8px; }
+  .rl-head span { font-size: 12px; color: var(--ink-muted); }
+  .rl-refresh {
+    width: 28px; height: 28px; border-radius: 50%; font-size: 15px; color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2); display: inline-flex; align-items: center; justify-content: center;
+  }
+  .rl-refresh:hover { background: rgba(255, 255, 255, 0.12); }
+  .rl-refresh.spin { animation: rl-spin 0.9s linear infinite; }
+  @keyframes rl-spin { to { transform: rotate(360deg); } }
+  .rl-k { margin: 12px 0 7px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-soft); }
+  .rl-sigs { display: flex; flex-direction: column; gap: 4px; }
+  .rl-sig { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 8px 5px 5px; border-radius: 10px; text-align: left; transition: background-color 0.15s ease; }
+  .rl-sig:hover, .rl-sig:focus-visible { background: rgba(255, 255, 255, 0.08); outline: none; }
+  .rl-th { position: relative; flex: none; width: 30px; height: 42px; border-radius: 6px; overflow: hidden; }
+  .rl-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .rl-tx b { font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rl-tx small { font-size: 10.5px; color: var(--ink-muted); }
+  .rl-new {
+    flex: none; font-style: normal; font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 999px; color: #1d1d1f; background: #ff6445;
+  }
+  .rl-grp { padding: 10px 0 9px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+  .rl-gh { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+  .rl-gh b { font-size: 12px; font-weight: 700; color: #fff; }
+  .rl-ico svg { display: block; width: 18px; height: 18px; }
+  .rl-chip { margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 700; color: rgba(255, 250, 242, 0.75); background: rgba(255, 255, 255, 0.1); }
+  .rl-chip.ok { color: #0f2a19; background: #8fe0a8; }
+  .rl-chip.warn { color: #2a1d05; background: #f3c88b; }
+  .rl-chip.bad { color: #fff; background: rgba(255, 100, 69, 0.55); }
+  .rl-list { margin: 0; padding: 0; list-style: none; counter-reset: rl; }
+  .rl-list li {
+    counter-increment: rl; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; grid-template-areas: 'n t g s' 'n m m s';
+    column-gap: 8px; align-items: center; padding: 4px 0;
+  }
+  .rl-list li::before { content: counter(rl); grid-area: n; font-size: 10px; font-weight: 700; color: var(--ink-soft); }
+  .rl-list li.rl-note { display: block; }
+  .rl-list li.rl-note::before { content: none; }
+  .rl-list a, .rl-list .rl-t { grid-area: t; font-size: 12px; font-weight: 600; color: #fff; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rl-list a:hover { text-decoration: underline; }
+  .rl-g { grid-area: g; font-size: 11.5px; font-weight: 800; color: var(--mint); white-space: nowrap; }
+  .rl-m { grid-area: m; font-size: 10.5px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rl-scan, .rl-act {
+    grid-area: s; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.06); white-space: nowrap;
+  }
+  .rl-scan:hover, .rl-act:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 246, 228, 0.5); }
+  .rl-act { margin-top: 6px; }
+  .rl-note { margin: 0; font-size: 11px; color: var(--ink-muted); line-height: 1.45; }
+  .rl-src { margin: 4px 0 0; font-size: 9.5px; color: var(--ink-soft); }
+  .rl-foot { margin: 6px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 10px; color: var(--ink-soft); }
 
   /* =========================================================================
      LEFT FLOATING DARK-GLASS API CONFIGURATION CARD (Matches Reference Photo)
@@ -759,6 +830,20 @@
     pointer-events: none;
   }
 
+  /* rang selon le score sur 100 */
+  .card-rank {
+    position: absolute; top: 8px; left: 8px; z-index: 5; pointer-events: none;
+    display: inline-flex; align-items: baseline; gap: 4px; height: 19px; padding: 0 7px; border-radius: 10px;
+    background: rgba(14, 10, 8, 0.62); border: 1px solid rgba(255, 248, 236, 0.28);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    font-size: 10px; font-weight: 800; line-height: 17px; color: #fff; letter-spacing: 0.02em;
+  }
+  .card-rank small { font-size: 8.5px; font-weight: 600; color: rgba(255, 248, 236, 0.7); }
+  .card-rank.top1 { background: rgba(214, 170, 74, 0.86); border-color: rgba(255, 232, 170, 0.9); color: #1d1406; }
+  .card-rank.top2 { background: rgba(196, 200, 208, 0.86); border-color: rgba(240, 242, 246, 0.9); color: #15171b; }
+  .card-rank.top3 { background: rgba(190, 122, 74, 0.86); border-color: rgba(240, 190, 150, 0.9); color: #1d0f06; }
+  .card-rank.top1 small, .card-rank.top2 small, .card-rank.top3 small { color: rgba(0, 0, 0, 0.6); }
+
   .card-bottom-copy {
     position: absolute;
     left: 10px;
@@ -849,6 +934,93 @@
       0 0 10px rgba(255, 242, 214, 0.20),
       0 10px 24px rgba(0, 0, 0, 0.40);
   }
+
+  /* avis de l'équipe : j'aime / je n'aime pas / raisons, centrés sous la carte du milieu */
+  .vote-btn { gap: 8px; padding: 0 15px 0 14px; }
+  .vote-btn svg { flex: none; opacity: 0.92; }
+  .vote-n {
+    min-width: 19px; height: 19px; padding: 0 6px; margin-left: 1px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255, 248, 240, 0.16); font-size: 10px; font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums;
+  }
+  .vote-btn.up.mine { background: rgba(126, 224, 160, 0.24); border-color: rgba(160, 240, 186, 0.75); }
+  .vote-btn.down.mine { background: rgba(255, 120, 96, 0.24); border-color: rgba(255, 160, 140, 0.75); }
+  .vote-btn.mine .vote-n { background: rgba(255, 255, 255, 0.26); }
+  .vote-btn.open { border-color: rgba(255, 252, 242, 0.88); }
+
+  .vote-pop {
+    position: absolute; left: 50%; bottom: calc(100% + 12px); width: 456px; z-index: 5;
+    padding: 14px 15px 13px; border-radius: 16px; text-align: left; white-space: normal; letter-spacing: 0;
+    background: rgba(22, 17, 14, 0.95); border: 1px solid rgba(255, 242, 224, 0.24);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    box-shadow: 0 0 18px rgba(255, 234, 198, 0.14), 0 26px 60px rgba(0, 0, 0, 0.72);
+    color: #fff; opacity: 0; pointer-events: none; visibility: hidden;
+    transform: translateX(-50%) translateY(8px) scale(0.985); transform-origin: 50% 100%;
+    transition: opacity 0.2s var(--ease), transform 0.26s var(--ease), visibility 0s linear 0.26s;
+  }
+  .vote-pop.open {
+    opacity: 1; pointer-events: auto; visibility: visible; transform: translateX(-50%) translateY(0) scale(1);
+    transition: opacity 0.2s var(--ease), transform 0.26s var(--ease), visibility 0s;
+  }
+  .vote-pop::after {
+    content: ''; position: absolute; left: calc(50% + var(--ax, 0px)); bottom: -6px; width: 11px; height: 11px; transform: translateX(-50%) rotate(45deg);
+    background: rgba(22, 17, 14, 0.95); border-right: 1px solid rgba(255, 242, 224, 0.24); border-bottom: 1px solid rgba(255, 242, 224, 0.24);
+  }
+  .vp-head { display: flex; align-items: center; gap: 11px; }
+  .vp-ic { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 248, 240, 0.12); }
+  .vp-ic.up { background: rgba(126, 224, 160, 0.2); color: #b6f2c9; }
+  .vp-ic.down { background: rgba(255, 120, 96, 0.2); color: #ffb9a8; }
+  .vp-ht { flex: 1; min-width: 0; }
+  .vp-t { font-size: 14px; font-weight: 800; }
+  .vp-s { margin-top: 1px; font-size: 11px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vp-x { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.2); font-size: 11px; display: flex; align-items: center; justify-content: center; color: #fff; }
+  .vp-x:hover { background: rgba(255, 255, 255, 0.14); }
+  .vp-k { margin: 13px 0 8px; font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .vp-k span { margin-left: 6px; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--ink-muted); }
+  .vp-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .vp-chip {
+    height: 28px; padding: 0 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: rgba(255, 252, 246, 0.9);
+    background: rgba(255, 248, 240, 0.07); border: 1px solid rgba(255, 248, 240, 0.2); transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .vp-chip:hover { border-color: rgba(255, 248, 240, 0.5); }
+  .vp-chip.up.on { background: rgba(126, 224, 160, 0.24); border-color: rgba(160, 240, 186, 0.85); color: #fff; }
+  .vp-chip.down.on { background: rgba(255, 120, 96, 0.24); border-color: rgba(255, 160, 140, 0.85); color: #fff; }
+  .vp-chip.on::before { content: '✓ '; }
+  .vp-ta {
+    display: block; width: 100%; margin-top: 11px; padding: 9px 11px; resize: none; border-radius: 10px;
+    background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 248, 240, 0.18); color: #fff;
+    font: inherit; font-size: 12px; line-height: 1.45; outline: none;
+  }
+  .vp-ta:focus { border-color: rgba(255, 242, 212, 0.6); }
+  .vp-ta::placeholder { color: rgba(255, 248, 240, 0.4); }
+  .vp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  .vp-acts { display: flex; gap: 8px; }
+  .vp-btn {
+    height: 30px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; color: #fff; background: rgba(255, 248, 240, 0.08); border: 1px solid rgba(255, 248, 240, 0.22);
+  }
+  .vp-btn:hover { background: rgba(255, 248, 240, 0.18); }
+  .vp-btn svg { width: 13px; height: 13px; }
+  .vp-btn.primary { background: rgba(255, 248, 240, 0.9); border-color: transparent; color: #1d1714; }
+  .vp-btn.primary:hover { background: #fff; }
+  .vp-link { font-size: 11px; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 2px; }
+  .vp-link:hover { color: #fff; }
+  .vp-list { margin-top: 12px; max-height: 236px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 2px; }
+  .vp-empty { padding: 14px 4px; font-size: 12px; color: var(--ink-muted); line-height: 1.5; }
+  .vp-item { display: flex; gap: 10px; padding: 10px 11px; border-radius: 12px; background: rgba(255, 248, 240, 0.05); border: 1px solid rgba(255, 248, 240, 0.1); }
+  .vp-av { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+  .vp-av.up { background: rgba(126, 224, 160, 0.24); color: #c8f6d6; }
+  .vp-av.down { background: rgba(255, 120, 96, 0.24); color: #ffc7b9; }
+  .vp-body { flex: 1; min-width: 0; }
+  .vp-who { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .vp-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; }
+  .vp-tag svg { width: 12px; height: 12px; }
+  .vp-tag.up { color: #a9edbf; }
+  .vp-tag.down { color: #ffad99; }
+  .vp-when { margin-left: auto; font-size: 10.5px; color: var(--ink-muted); white-space: nowrap; }
+  .vp-rs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .vp-rs span { height: 20px; padding: 0 8px; border-radius: 10px; display: inline-flex; align-items: center; font-size: 10.5px; background: rgba(255, 248, 240, 0.1); color: rgba(255, 252, 246, 0.9); }
+  .vp-c { margin-top: 6px; font-size: 12px; line-height: 1.45; color: rgba(255, 252, 246, 0.88); overflow-wrap: anywhere; }
 
   /* =========================================================================
      VIEW 2: DOSSIERS FULL BREAKDOWN (Activated via DOSSIERS tab or binder click)
@@ -1469,6 +1641,343 @@
     .login-card, .lens-ray, #wall.mw-projecting, #wall.mw-projecting * { animation: none !important; }
     #mw-scan.run { animation: none; }
   }
+
+  /* =========================================================================
+     VUE IMMERSIVE — clic sur la carte centrale : l'affiche est projetée à gauche,
+     la caméra plonge dans le mur, puis les panneaux de verre perdent leur forme
+     (état « verre » = photo 2, état « plein écran » = photo 3)
+     ========================================================================= */
+  @property --ims { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+  @property --imt { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+
+  .wall-header, .radar-actions-row { transition: opacity 0.45s var(--ease); }
+  #wall.is-immersive > .wall-header,
+  #wall.is-immersive > .api-float-card,
+  #wall.is-immersive > .account-popover,
+  #wall.is-immersive > .alerts-popover,
+  #wall.is-immersive > .release-popover,
+  #wall.is-immersive .radar-actions-row { opacity: 0; pointer-events: none; }
+  #wall.is-immersive #card-strip { pointer-events: none; }
+
+  #immersive { position: absolute; inset: 0; z-index: 40; display: none; pointer-events: none; }
+  #immersive.on { display: block; }
+  #immersive.ready .im-hit { pointer-events: auto; }
+
+  /* l'affiche projetée : sort de la carte, s'étale à gauche et se fond dans le mur */
+  .im-poster {
+    position: absolute; left: 0; top: 0; width: 10px; height: 10px; overflow: hidden;
+    will-change: left, top, width, height;
+    -webkit-mask-image: linear-gradient(to right, #000 var(--ims), transparent 100%), linear-gradient(to bottom, transparent 0%, #000 var(--imt), #000 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, #000 var(--ims), transparent 100%), linear-gradient(to bottom, transparent 0%, #000 var(--imt), #000 100%);
+    mask-composite: intersect;
+  }
+  .im-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .im-poster::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s var(--ease);
+    background: linear-gradient(180deg, rgba(10, 7, 5, 0.5) 0%, rgba(10, 7, 5, 0) 18%, rgba(10, 7, 5, 0) 46%, rgba(10, 7, 5, 0.86) 100%);
+  }
+  .im-poster.scrim::after { opacity: 1; }
+  .im-ring {
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 2px rgba(255, 252, 245, 0.96), inset 0 0 14px rgba(255, 248, 230, 0.38);
+  }
+
+  /* éléments posés : ils apparaissent directement à leur place (disposition de la photo 2) et n'en bougent plus */
+  #immersive .im-el {
+    position: absolute;
+    transition: opacity 0.6s cubic-bezier(.2, .8, .2, 1) var(--din, 0s), transform 0.6s cubic-bezier(.2, .8, .2, 1) var(--din, 0s);
+  }
+  #immersive.st-enter .im-el { opacity: 0; transform: translateY(14px); transition: none; }
+  #immersive.st-out .im-el { opacity: 0 !important; transition: opacity 0.28s var(--ease) !important; }
+
+  /* panneaux de verre : ils arrivent en rectangles transparents, puis vers la fin de la transition
+     leur forme s'efface et seul leur contenu reste */
+  .im-glass {
+    background-color: rgba(255, 248, 240, 0.075);
+    border: 1px solid rgba(255, 248, 240, 0.2);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  #immersive .im-glass {
+    transition:
+      opacity 0.6s cubic-bezier(.2, .8, .2, 1) var(--din, 0s), transform 0.6s cubic-bezier(.2, .8, .2, 1) var(--din, 0s),
+      background-color 1s ease var(--dfade, 0s), border-color 1s ease var(--dfade, 0s), box-shadow 1s ease var(--dfade, 0s),
+      -webkit-backdrop-filter 1s ease var(--dfade, 0s), backdrop-filter 1s ease var(--dfade, 0s);
+  }
+  #immersive.st-bare .im-glass {
+    background-color: rgba(255, 248, 240, 0);
+    border-color: rgba(255, 248, 240, 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0), inset 0 0 0 rgba(255, 255, 255, 0);
+  }
+
+  /* en-tête */
+  .im-back {
+    left: 47px; top: 26px; height: 32px; display: inline-flex; align-items: center;
+    font-size: 15px; font-weight: 500; color: rgba(255, 250, 242, 0.92); white-space: nowrap;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  }
+  .im-back .ar { margin-right: 9px; }
+  .im-back:hover { color: #fff; }
+  .im-id {
+    right: 47px; top: 26px; height: 32px; display: flex; align-items: center;
+    font-size: 15px; color: rgba(255, 250, 242, 0.9); white-space: nowrap; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  }
+
+  /* bloc titre en bas à gauche */
+  .im-head { left: 47px; bottom: 166px; width: 600px; display: flex; flex-direction: column; align-items: flex-start; }
+  .im-pill {
+    margin-bottom: 11px; padding: 5px 13px 5px 11px; border-radius: 999px; white-space: nowrap;
+    background-color: rgba(255, 248, 240, 0.14); border: 1px solid rgba(255, 248, 240, 0.32);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #fff;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .im-pill i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 248, 240, 0.86); margin-right: 7px; vertical-align: 1px; }
+  .im-title {
+    margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.04; color: #fff;
+    text-transform: uppercase; text-shadow: 0 4px 26px rgba(0, 0, 0, 0.55);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  /* vidéos collectées (boîte de verre en bas à gauche) */
+  .im-vbox { left: 47px; top: 496px; height: 111px; width: var(--vbw, 310px); border-radius: 15px; }
+  .im-th { border-radius: 9px; overflow: hidden; background: #1a1411; cursor: pointer; box-shadow: 0 0 0 1px rgba(255, 248, 240, 0.12); }
+  .im-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .im-th .pl {
+    position: absolute; left: 50%; top: 50%; width: var(--pg, 24px); height: var(--pg, 24px); transform: translate(-50%, -50%);
+    border-radius: 50%; background: rgba(255, 255, 255, 0.26); border: 1px solid rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .im-th .pl::before { content: ''; border-left: 8px solid #fff; border-top: 5px solid transparent; border-bottom: 5px solid transparent; margin-left: 2px; }
+  #immersive.ready .im-th { transition: box-shadow 0.2s ease; }
+  .im-th:hover { box-shadow: 0 0 0 1.5px rgba(255, 248, 240, 0.7); }
+
+  /* analyse Oriane + courbe d'émergence */
+  .im-cpanel { left: 695px; top: 130px; width: 490px; height: 183px; border-radius: 16px; }
+  .im-an { left: 714px; top: 146px; font-size: 15px; color: rgba(255, 250, 242, 0.86); white-space: nowrap; }
+  .im-an b { font-weight: 800; color: #fff; letter-spacing: 0.01em; }
+  .im-soc { left: var(--sgx); top: 146px; display: flex; gap: 13px; color: rgba(255, 250, 242, 0.9); }
+  .im-soc svg { width: 19px; height: 19px; display: block; }
+  .im-curve { left: 697px; top: 190px; width: 486px; height: 121px; }
+  .im-curve svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 226, 180, 0.55)); }
+  .im-curve .c-main { fill: none; stroke: #fff2dc; stroke-width: 2.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .im-curve .c-ghost { fill: none; stroke: rgba(255, 232, 200, 0.42); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  /* le voile sous la courbe s'efface avec le panneau (sinon il garderait le bord droit du rectangle) */
+  .im-curve .c-area { transition: opacity 1s ease 0.05s; }
+  #immersive.st-bare .im-curve .c-area { opacity: 0; }
+
+  /* courbe interactive : % d'évolution sur 21 j, et au survol / toucher la date et le + % du point */
+  .cv-host { position: relative; }
+  .cv-box { height: 58px; }
+  .cv-box svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  .cv-layer { position: absolute; inset: 0; cursor: crosshair; touch-action: pan-y; --cv: #fff2dc; }
+  .cv-layer.cv-mini { --cv: #f3c88b; }
+  .cv-pt {
+    position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
+    background: var(--cv); opacity: 0.55; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  .cv-layer.on .cv-pt { opacity: 0.9; }
+  .cv-end {
+    position: absolute; transform: translate(calc(-100% - 9px), calc(-100% - 5px)); pointer-events: none; white-space: nowrap;
+    padding: 3px 8px; border-radius: 999px; font-size: 11px; color: rgba(255, 250, 242, 0.82);
+    background: rgba(20, 16, 24, 0.55); border: 1px solid rgba(255, 255, 255, 0.16); transition: opacity 0.2s ease;
+  }
+  .cv-end b { font-size: 12.5px; font-weight: 800; color: var(--cv); }
+  .cv-im .cv-end { padding: 4px 10px; font-size: 13px; }
+  .cv-im .cv-end b { font-size: 15px; color: #fff; }
+  .cv-layer.on .cv-end { opacity: 0; }
+  .cv-guide {
+    position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed rgba(255, 245, 225, 0.5);
+    opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+  }
+  .cv-dot {
+    position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%;
+    background: var(--cv); box-shadow: 0 0 0 3px rgba(20, 16, 24, 0.55), 0 0 12px rgba(255, 226, 180, 0.8);
+    opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+  }
+  .cv-tip {
+    --tx: -50%; --ty: calc(-100% - 13px);
+    position: absolute; z-index: 3; transform: translate(var(--tx), var(--ty)); pointer-events: none;
+    display: flex; flex-direction: column; gap: 1px; padding: 7px 11px 8px; border-radius: 10px; white-space: nowrap;
+    background: rgba(16, 13, 22, 0.94); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    color: rgba(255, 250, 242, 0.75); font-size: 11px; line-height: 1.35; text-align: left;
+    opacity: 0; transition: opacity 0.15s ease;
+  }
+  .cv-tip.flip-l { --tx: calc(-100% + 14px); }
+  .cv-tip.flip-r { --tx: -14px; }
+  .cv-tip.below { --ty: 14px; }
+  .cv-tip .p { font-size: 17px; font-weight: 800; color: var(--cv); letter-spacing: -0.01em; }
+  .cv-tip .d { font-weight: 700; color: #fff; }
+  .cv-layer.on .cv-guide, .cv-layer.on .cv-dot, .cv-layer.on .cv-tip { opacity: 1; }
+  #immersive.st-out .cv-layer { opacity: 0; }
+
+  /* chiffres clés */
+  .im-kpi { top: 333px; width: 151px; height: 142px; border-radius: 16px; }
+  .im-kpi .v, .im-kpi .l { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  .im-kpi .v { top: 34px; font-size: 38px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+  .im-kpi .v small { font-size: 0.56em; font-weight: 600; color: rgba(255, 250, 242, 0.62); letter-spacing: 0; }
+  .im-kpi .l { top: 90px; font-size: 15px; color: rgba(255, 250, 242, 0.8); }
+
+  /* boutons : ils gardent leur forme pour rester repérables */
+  .im-btn {
+    top: 496px; width: 151px; height: 42px; border-radius: 13px;
+    background-color: rgba(255, 248, 240, 0.1); border: 1px solid rgba(255, 248, 240, 0.24);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    white-space: nowrap; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  }
+  #immersive.ready .im-btn { transition: background-color 0.2s ease, border-color 0.2s ease; }
+  #immersive .im-btn:hover { background-color: rgba(255, 248, 240, 0.26); border-color: rgba(255, 252, 242, 0.85); }
+  .im-btn[disabled] { opacity: 0.6; cursor: progress; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #immersive .im-el, #immersive .im-glass { transition-duration: 0.01s !important; transition-delay: 0s !important; }
+  }
+
+  /* =========================================================================
+     VUE « DÉTAILS » : ce qui explique le score (indicateurs, 4 piliers, recommandation,
+     raisons de percer, limites), avec les couleurs de la fiche PDF
+     ========================================================================= */
+  #details-modal .modal-body { padding: 18px 22px 24px; background: rgba(0, 0, 0, 0.22); }
+  .ds-sheet {
+    --ink: #1d1d1f; --ink2: #45423b; --ink3: #6b6659; --canvas: #f7f1e1; --soft: #fbf9f3; --line: #d9d1bd;
+    --pop: #ff6445; --lilac: #a48aff; --gold: #d1c174; --accent: #4f37c4; --danger: #a3260f; --danger-soft: #ffe3dc;
+    --good: #1f7a45; --good-soft: #e3f4e8;
+    max-width: 1120px; margin: 0 auto; padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 16px;
+    background: #fff; color: var(--ink); text-align: left;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; line-height: 1.4;
+    border-radius: 10px; box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
+  }
+  #details-modal.open .ds-sheet { animation: ds-in 0.42s var(--ease) both; }
+  @keyframes ds-in { from { opacity: 0; transform: translateY(18px); } }
+  .ds-sheet * { box-sizing: border-box; }
+  .ds-sec-k { margin: 0 0 9px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink3); }
+  .ds-card { background: #fff; border: 1.4px solid var(--line); border-radius: 13px; padding: 15px 17px; }
+  .ds-card h4 { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: var(--ink); }
+
+  /* indicateurs, chacun avec son explication */
+  .ds-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .ds-kpi {
+    display: flex; flex-direction: column; align-items: flex-start;
+    padding: 13px 15px 14px; background: var(--soft); border: 1.3px solid var(--line); border-radius: 12px;
+  }
+  .ds-kpi .l { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink3); }
+  .ds-kpi .v { margin-top: 6px; font-size: 22px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .ds-kpi .v small { font-size: 13px; font-weight: 700; color: var(--ink3); }
+  .ds-kpi .x { flex: 1; margin-top: 8px; font-size: 11.5px; color: var(--ink2); line-height: 1.45; }
+  .ds-kpi .x b { color: var(--ink); }
+  .ds-ok {
+    display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; height: 20px; padding: 0 9px;
+    border-radius: 10px; font-size: 10.5px; font-weight: 700; white-space: nowrap; border: 1.2px solid transparent;
+  }
+  .ds-ok.yes { background: var(--good-soft); color: var(--good); }
+  .ds-ok.no { background: var(--danger-soft); color: var(--danger); }
+  .ds-ok.v-act { background: var(--pop); border-color: var(--ink); color: var(--ink); }
+  .ds-ok.v-watch { background: var(--lilac); border-color: var(--ink); color: var(--ink); }
+  .ds-ok.v-early { background: var(--gold); border-color: var(--ink); color: var(--ink); }
+  .ds-ok.v-archive { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+
+  /* 4 piliers à gauche (pleine hauteur) ; recommandation puis « pourquoi ça va percer » à droite */
+  .ds-grid { display: grid; grid-template-columns: 1.05fr 1fr; grid-template-rows: auto 1fr; gap: 16px; }
+  .ds-pillars { grid-row: 1 / span 2; display: flex; flex-direction: column; }
+  .ds-pls { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 12px; }
+  .ds-pl-top { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 700; }
+  .ds-pl-top b { color: var(--accent); }
+  .ds-bar { height: 8px; margin-top: 5px; border-radius: 4px; background: var(--canvas); overflow: hidden; }
+  .ds-bar i { display: block; height: 100%; border-radius: 4px; background: var(--pop); }
+  .ds-proof { margin-top: 4px; font-size: 11px; color: var(--ink2); }
+  .ds-how { margin-top: 1px; font-size: 10.5px; color: var(--ink3); }
+  .ds-rec {
+    position: relative; display: flex; flex-direction: column; overflow: hidden;
+    padding: 15px 18px 15px 26px; background: var(--canvas); border: 1.9px solid var(--ink); border-radius: 13px;
+  }
+  .ds-rec::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--pop); }
+  .ds-rec-k { font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; color: var(--accent); }
+  .ds-rec-h { margin: 8px 0 6px; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+  .ds-rec-p { margin: 0; font-size: 12.5px; color: var(--ink2); line-height: 1.55; }
+  /* pôle, format et fenêtre empilés : ce que l'équipe doit retenir */
+  .ds-meta { display: flex; flex-direction: column; margin-top: 12px; }
+  .ds-meta > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .ds-meta > div:last-child { padding-bottom: 0; }
+  .ds-meta .l { flex: none; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink3); }
+  .ds-meta .v { font-size: 14.5px; font-weight: 700; line-height: 1.3; text-align: right; color: var(--ink); }
+
+  /* pourquoi ça va percer / limites */
+  .ds-checks.why h4 { color: var(--accent); }
+  .ds-checks.lim h4 { color: var(--danger); }
+  .ds-checks ul { margin: 0; padding: 0; list-style: none; }
+  .ds-checks li { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 8px; font-size: 12px; color: var(--ink2); line-height: 1.45; }
+  .ds-checks li:last-child { margin-bottom: 0; }
+  .ds-checks li b { color: var(--ink); }
+  .ds-checks li.none { color: var(--ink3); }
+  .ds-checks li i {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
+    border-radius: 50%; font-style: normal; font-size: 10px; font-weight: 700;
+  }
+  .ds-checks li i.yes { background: var(--good-soft); color: var(--good); }
+  .ds-checks li i.no { background: var(--danger-soft); color: var(--danger); }
+  .ds-risk { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 11.5px; font-style: italic; color: var(--ink3); line-height: 1.45; }
+  @media (prefers-reduced-motion: reduce) { #details-modal.open .ds-sheet { animation: none; } }
+
+  /* =========================================================================
+     CLASSEMENT : signaux triés par score sur 100
+     ========================================================================= */
+  .rk-wrap { max-width: 1080px; margin: 0 auto; }
+  .rk-intro { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-muted); line-height: 1.5; }
+  .rk-intro b { color: #fff; }
+  .rk-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .rk-row {
+    display: grid; grid-template-columns: 34px 40px minmax(0, 1fr) 210px 104px 84px 92px; align-items: center; gap: 14px;
+    width: 100%; padding: 7px 14px 7px 10px; border-radius: 12px; text-align: left; color: #fff;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  }
+  button.rk-row { cursor: pointer; }
+  button.rk-row:hover, button.rk-row:focus-visible { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 240, 215, 0.32); transform: translateX(2px); outline: none; }
+  .rk-row.cur { border-color: rgba(243, 200, 139, 0.6); background: rgba(243, 200, 139, 0.08); }
+  .rk-head {
+    margin-bottom: 6px; padding-top: 0; padding-bottom: 0; background: none; border: none;
+    font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft);
+  }
+  .rk-pos {
+    display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%;
+    font-size: 13px; font-weight: 800; color: rgba(255, 250, 242, 0.85); background: rgba(255, 255, 255, 0.07);
+  }
+  .rk-row.top1 .rk-pos { background: linear-gradient(145deg, #f7dc8a, #c99a2e); color: #2a1d05; }
+  .rk-row.top2 .rk-pos { background: linear-gradient(145deg, #eef0f3, #a7adb6); color: #1d2026; }
+  .rk-row.top3 .rk-pos { background: linear-gradient(145deg, #e9b38a, #a8653a); color: #2a1406; }
+  .rk-th { position: relative; width: 40px; height: 56px; border-radius: 7px; overflow: hidden; }
+  .rk-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rk-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .rk-t { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rk-t em {
+    flex: none; font-style: normal; font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 999px; color: #2a1d05; background: #f3c88b;
+  }
+  .rk-m { font-size: 11px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rk-sc { display: flex; align-items: baseline; gap: 2px; }
+  .rk-sc .rk-bar { align-self: center; flex: 1; height: 7px; margin-right: 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+  .rk-sc .rk-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #f3c88b, #ff6445); }
+  .rk-sc b { font-size: 18px; font-weight: 800; }
+  .rk-sc small { font-size: 11px; color: var(--ink-soft); }
+  .rk-v {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 11px;
+    font-size: 11px; font-weight: 700; color: #1d1d1f; white-space: nowrap;
+  }
+  .rk-v.v-act { background: #ff6445; }
+  .rk-v.v-watch { background: #a48aff; }
+  .rk-v.v-early { background: #d1c174; }
+  .rk-v.v-archive { background: rgba(255, 255, 255, 0.12); color: rgba(255, 250, 242, 0.75); }
+  .rk-el { font-size: 13px; font-weight: 800; color: var(--mint); white-space: nowrap; }
+  .rk-el.neg { color: #ff9a85; }
+  .rk-vt { display: flex; gap: 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .rk-vt .up { color: #8fe0a8; }
+  .rk-vt .down { color: #ff9a85; }
 </style>
 </head>
 <body>
@@ -1499,20 +2008,12 @@
 
           <div class="header-right-stack">
             <div class="telemetry-row">
-              <div class="weather-chip" title="Paris · Veille Studio">
-                <svg width="24" height="22" viewBox="0 0 28 24" fill="none" aria-hidden="true">
-                  <circle cx="19" cy="8" r="4.5" stroke="#f7f3ec" stroke-width="1.3"/>
-                  <path d="M19 1.5V2.8M25.5 8H24.2M23.5 3.5L22.5 4.5" stroke="#f7f3ec" stroke-width="1.2" stroke-linecap="round"/>
-                  <path d="M7.5 19.5H19.5C21.7 19.5 23.5 17.8 23.5 15.6C23.5 13.6 22 12 20 11.8C19.3 8.9 16.7 6.8 13.5 6.8C9.8 6.8 6.8 9.8 6.8 13.5C4.9 13.8 3.5 15.4 3.5 17.3C3.5 18.5 5.2 19.5 7.5 19.5Z" fill="rgba(255,255,255,0.08)" stroke="#f7f3ec" stroke-width="1.4" stroke-linejoin="round"/>
-                </svg>
-                <div>
-                  <div class="weather-val">18°C</div>
-                  <div class="weather-desc" id="weather-lbl">En nuage</div>
-                </div>
-              </div>
-
-              <div class="v-divider"></div>
-
+              <!-- Release : nouveaux signaux du radar + tendances en direct (Wikipédia, YouTube, Facebook, TikTok/Instagram via Oriane) -->
+              <button type="button" class="release-btn" id="release-btn" aria-haspopup="dialog" aria-expanded="false" title="Voir les nouvelles tendances">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+                <span id="lbl-release">RELEASE</span>
+                <b class="release-badge" id="release-badge" hidden>0</b>
+              </button>
               <div class="clock-box">
                 <div class="clock-time" id="clock-time">22:45</div>
                 <div class="clock-date" id="clock-date">Mercredi 2 Décembre</div>
@@ -1532,6 +2033,8 @@
               <button type="button" class="nav-link active" id="btn-nav-radar" role="tab" aria-selected="true">RADAR</button>
               <span class="nav-dot">•</span>
               <button type="button" class="nav-link" id="btn-nav-dossiers" role="tab" aria-selected="false">DOSSIERS</button>
+              <span class="nav-dot">•</span>
+              <button type="button" class="nav-link" id="btn-nav-ranking" title="Classement des signaux selon le score sur 100">CLASSEMENT</button>
               <span class="nav-dot">•</span>
               <button type="button" class="nav-link active-panel" id="btn-nav-api" title="Afficher/Masquer Configuration des Clés API">
                 <span>GESTION API</span>
@@ -1565,6 +2068,9 @@
           <div id="alerts-list"></div>
         </div>
 
+        <!-- Release Popover : nouvelles tendances -->
+        <div class="release-popover" id="release-popover" role="dialog" aria-label="Nouvelles tendances"></div>
+
         <!-- Left Floating Dark-Glass Panel: CONFIGURATION DES CLÉS API -->
         <aside class="api-float-card" id="api-float-card" aria-label="Configuration des clés API">
           <div class="api-card-head">
@@ -1581,6 +2087,7 @@
               <option value="tiktok">TikTok Research API</option>
               <option value="instagram">Instagram Graph API</option>
               <option value="youtube">YouTube Data API</option>
+              <option value="facebook">Facebook Graph API (jeton de Page)</option>
               <option value="oriane">Oriane Core API (Recommandé)</option>
             </select>
             <input type="text" class="mini-input" id="new-key-value" placeholder="Coller la clé / token API…" required />
@@ -1602,22 +2109,29 @@
             <div class="card-track" id="card-track"></div>
           </div>
 
-          <div class="radar-actions-row">
-            <button type="button" class="radar-pill-btn primary" id="btn-analyze-oriane">
-              <span>▶</span>
-              <span id="lbl-analyze">ANALYSER AVEC ORIANE</span>
+          <!-- avis de l'équipe sur la carte du milieu : j'aime / je n'aime pas (raisons + commentaire) et les raisons de chacun -->
+          <div class="radar-actions-row vote-row" id="vote-row">
+            <button type="button" class="radar-pill-btn vote-btn up" data-vote="up" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+              <span id="lbl-like">J’AIME</span><b class="vote-n" id="vote-n-up">0</b>
             </button>
-            <button type="button" class="radar-pill-btn" id="btn-open-scores">
-              <span id="lbl-scores">SCORES</span>
+            <button type="button" class="radar-pill-btn vote-btn down" data-vote="down" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>
+              <span id="lbl-dislike">JE N’AIME PAS</span><b class="vote-n" id="vote-n-down">0</b>
             </button>
-            <button type="button" class="radar-pill-btn" id="btn-open-adapt">
-              <span id="lbl-adapt">ADAPTER</span>
+            <button type="button" class="radar-pill-btn vote-btn reasons" data-vote="list" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span id="lbl-reasons">RAISONS</span><b class="vote-n" id="vote-n-all">0</b>
             </button>
+            <div class="vote-pop" id="vote-pop" role="dialog" aria-hidden="true"></div>
           </div>
         </section>
 
         <!-- VIEW 2: DOSSIERS FULL BREAKDOWN -->
         <section id="dossiers-stage" aria-label="Dossier actif"></section>
+
+        <!-- VUE IMMERSIVE : la carte centrale projetée en plein mur -->
+        <section id="immersive" aria-label="Signal en plein écran" aria-hidden="true"></section>
 
         <!-- MODAL: ORIANE VIDEO THEATER + MULTI-NETWORK WEAK-SIGNAL SCANNER -->
         <div class="modal-overlay" id="oriane-modal" role="dialog" aria-modal="true" aria-label="Analyse avec Oriane">
@@ -1672,6 +2186,29 @@
             </div>
           </div>
           <div class="modal-body" id="bm-body"></div>
+        </div>
+
+        <!-- MODAL: DÉTAILS (ce qui explique le score : indicateurs, 4 piliers, recommandation, raisons, limites) -->
+        <div class="modal-overlay" id="details-modal" role="dialog" aria-modal="true" aria-label="Détails du signal">
+          <div class="modal-head">
+            <span class="modal-title" id="ds-title">Détails</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button type="button" class="radar-pill-btn" id="ds-export-pdf" style="height:28px;font-size:9px">Export PDF A4</button>
+              <button type="button" class="modal-close" id="ds-close" aria-label="Fermer">✕</button>
+            </div>
+          </div>
+          <div class="modal-body" id="ds-body"></div>
+        </div>
+
+        <!-- MODAL: CLASSEMENT des signaux selon le score sur 100 -->
+        <div class="modal-overlay" id="ranking-modal" role="dialog" aria-modal="true" aria-label="Classement des signaux">
+          <div class="modal-head">
+            <span class="modal-title" id="rk-title">Classement des signaux · score sur 100</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button type="button" class="modal-close" id="rk-close" aria-label="Fermer">✕</button>
+            </div>
+          </div>
+          <div class="modal-body" id="rk-body"></div>
         </div>
       </main>
 
@@ -2101,6 +2638,12 @@
     if (p.includes('you')) {
       return `<svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#dc2626"/><polygon points="10,8.2 16.5,12 10,15.8" fill="#fff"/></svg>`;
     }
+    if (p.includes('facebook')) {
+      return `<svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1877f2"/><path d="M13.3 19.5v-6.2h2.1l.3-2.5h-2.4V9.3c0-.7.2-1.2 1.2-1.2h1.3V5.9c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3v1.8H8.6v2.5h2.1v6.2h2.6z" fill="#fff"/></svg>`;
+    }
+    if (p.includes('wiki')) {
+      return `<svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#f4f4f2"/><text x="12" y="16.6" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="12.5" font-weight="700" fill="#111">W</text></svg>`;
+    }
     return `<svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#4f46e5"/><circle cx="12" cy="12" r="5" stroke="#fff" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="1.8" fill="#fff"/></svg>`;
   }
 
@@ -2230,6 +2773,7 @@
         writeJson(STORAGE.KEYS, state.apiKeys);
         if (state.selectedKeyId === id) state.selectedKeyId = state.apiKeys[0]?.id || null;
         renderApiPanel();
+        if (removed && (removed.provider === 'youtube' || removed.provider === 'facebook')) releaseCache = null;
         if (removed) pushNotif('Clé API supprimée', removed.provider.toUpperCase());
       });
     });
@@ -2274,21 +2818,21 @@
     }
     if (state.focusIdx < 0 || state.focusIdx >= list.length) state.focusIdx = 0;
 
+    // rang de chaque signal selon son score sur 100 (badge en haut à gauche de la carte)
+    const rankOf = new Map([...state.allSignals].sort((a, b) => (b.score || 0) - (a.score || 0)).map((s, i) => [s.id, i + 1]));
+
     track.innerHTML = list.map((s, idx) => {
       const focused = idx === state.focusIdx;
       const thumb = s.cover || '';
-      const phoneOrPoster = s.isHeroPoster
-        ? `<img class="portrait-bg" src="${esc(thumb)}" alt="${esc(s.title)}" onerror="this.style.display='none'" />
-           ${s.showPlayOverlay ? '<span class="hero-play-circle">▶</span>' : ''}`
-        : `<div class="portrait-bg" style="background:${s.cardGrad || 'linear-gradient(145deg,#334155,#0f172a)'}"></div>
-           <div class="phone-frame">
-             ${thumb ? `<img src="${esc(thumb)}" alt="${esc(s.title)}" onerror="this.style.display='none'" />` : ''}
-             <span class="phone-play-circle">▶</span>
-           </div>`;
+      // la photo remplit toute la carte ; le dégradé de la carte ne sert plus que de fond si l'image ne charge pas
+      const media = `${thumb ? `<img class="portrait-bg" src="${esc(thumb)}" alt="${esc(s.title)}" onerror="this.style.display='none'" />` : ''}
+           ${!s.isHeroPoster || s.showPlayOverlay ? '<span class="hero-play-circle">▶</span>' : ''}`;
+      const rank = rankOf.get(s.id);
 
       return `<div class="trend-card-slot ${focused ? 'focused' : ''}" data-card-idx="${idx}" role="button" tabindex="0" aria-label="${esc(s.title)}">
-        <div class="portrait-card">
-          ${phoneOrPoster}
+        <div class="portrait-card" style="background:${s.cardGrad || 'linear-gradient(145deg,#334155,#0f172a)'}">
+          ${media}
+          ${rank ? `<span class="card-rank${rank <= 3 ? ` top${rank}` : ''}" title="${state.lang !== 'en' ? 'Classement selon le score' : 'Ranking by score'}">#${rank}<small>${s.score}</small></span>` : ''}
           <div class="portrait-scrim"></div>
           <div class="card-bottom-copy">${buildCardCopyHtml(s, focused)}</div>
         </div>
@@ -2301,7 +2845,7 @@
         if (suppressDragClick) return;
         AudioFx.click();
         if (idx === state.focusIdx) {
-          openOrianeModal(list[idx], 0);
+          openImmersive(list[idx]);
         } else {
           setFocusCard(idx);
         }
@@ -2309,6 +2853,8 @@
     });
 
     positionCardTrack(false);
+    renderVoteRow();
+    renderReleaseBadge();
   }
 
   function setFocusCard(nextIdx, opts = {}) {
@@ -2330,6 +2876,8 @@
     });
     positionCardTrack(true);
     syncShelfHighlight();
+    if (votePop && votePop.sig.id !== item?.id) closeVotePop();
+    else renderVoteRow();
   }
 
   function positionCardTrack(animate = true) {
@@ -2427,7 +2975,7 @@
   }
 
   /* DOSSIERS Full Breakdown Stage */
-  function buildSvgCurve(curvePts) {
+  function buildSvgCurve(curvePts, sig = null) {
     const pts = curvePts && curvePts.length ? curvePts : [14, 22, 34, 48, 66, 82, 94];
     const W = 220, H = 68;
     const coords = pts.map((v, i) => ({ x: (i / (pts.length - 1)) * (W - 12) + 6, y: H - 8 - (v / 100) * (H - 16) }));
@@ -2437,11 +2985,100 @@
       d += ` C ${mx} ${coords[i].y.toFixed(1)}, ${mx} ${coords[i + 1].y.toFixed(1)}, ${coords[i + 1].x.toFixed(1)} ${coords[i + 1].y.toFixed(1)}`;
     }
     const area = `${d} L ${coords[coords.length - 1].x.toFixed(1)} ${H - 6} L ${coords[0].x.toFixed(1)} ${H - 6} Z`;
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="58">
-      <defs><linearGradient id="cGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3c88b" stop-opacity="0.45"/><stop offset="100%" stop-color="#f3c88b" stop-opacity="0.02"/></linearGradient></defs>
-      <path d="${area}" fill="url(#cGrad)"/>
-      <path d="${d}" fill="none" stroke="#f3c88b" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>`;
+    // étiré sur toute la boîte (preserveAspectRatio none) pour que l'infobulle tombe pile sur les points
+    return `<div class="cv-host cv-box">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="cGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3c88b" stop-opacity="0.45"/><stop offset="100%" stop-color="#f3c88b" stop-opacity="0.02"/></linearGradient></defs>
+        <path d="${area}" fill="url(#cGrad)"/>
+        <path d="${d}" fill="none" stroke="#f3c88b" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      ${curveLayerHtml(sig || { curve: pts }, 'mini')}
+    </div>`;
+  }
+
+  /* ===== Courbe d'émergence : % d'évolution affiché, et au survol / toucher la date et le + % du point ===== */
+  const CURVE_SPAN_DAYS = 21;
+  const CURVE_GEOM = {
+    im: (v, i, n) => ({ x: (i / (n - 1)) * 100, y: 96 - (Math.max(0, Math.min(100, v)) / 100) * 88 }),
+    mini: (v, i, n) => ({ x: (((i / (n - 1)) * 208 + 6) / 220) * 100, y: ((60 - (Math.max(0, Math.min(100, v)) / 100) * 52) / 68) * 100 }),
+  };
+  function curveModel(sig) {
+    const pts = sig && sig.curve && sig.curve.length > 1 ? sig.curve : [14, 22, 34, 48, 66, 82, 94];
+    const n = pts.length;
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const base = Math.max(1, pts[0]);
+    const ago = (i) => Math.round(CURVE_SPAN_DAYS * (1 - i / (n - 1)));
+    return pts.map((v, i) => ({
+      v, i, n,
+      date: new Date(today.getTime() - ago(i) * 86_400_000),
+      cum: Math.round((v / base - 1) * 100),
+      step: i ? Math.round((v / Math.max(1, pts[i - 1]) - 1) * 100) : null,
+      stepDays: i ? ago(i - 1) - ago(i) : 0,
+    }));
+  }
+  function fmtPct(p) {
+    return `${p > 0 ? '+' : ''}${p}${state.lang !== 'en' ? ' ' : ''}%`;
+  }
+  function curveLayerHtml(sig, kind) {
+    const fr = state.lang !== 'en';
+    const model = curveModel(sig);
+    const g = CURVE_GEOM[kind];
+    const last = model[model.length - 1];
+    const lp = g(last.v, last.i, last.n);
+    return `<div class="cv-layer cv-${kind}" data-kind="${kind}">
+      ${model.map((m) => { const p = g(m.v, m.i, m.n); return `<i class="cv-pt" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%"></i>`; }).join('')}
+      <div class="cv-end" style="left:${lp.x.toFixed(2)}%;top:${lp.y.toFixed(2)}%"><b>${esc(fmtPct(last.cum))}</b> ${fr ? `en ${CURVE_SPAN_DAYS} j` : `in ${CURVE_SPAN_DAYS}d`}</div>
+      <i class="cv-guide"></i><i class="cv-dot"></i>
+      <div class="cv-tip" role="status" aria-live="polite"><b class="p"></b><span class="d"></span><span class="s"></span></div>
+    </div>`;
+  }
+  // relie l'infobulle de chaque courbe trouvée dans root au signal
+  function wireCurveHovers(root, sig) {
+    if (!root || !sig) return;
+    const fr = state.lang !== 'en';
+    const model = curveModel(sig);
+    root.querySelectorAll('.cv-layer').forEach((layer) => {
+      const g = CURVE_GEOM[layer.dataset.kind] || CURVE_GEOM.im;
+      const pos = model.map((m) => g(m.v, m.i, m.n));
+      const tip = layer.querySelector('.cv-tip');
+      const guide = layer.querySelector('.cv-guide');
+      const dot = layer.querySelector('.cv-dot');
+      let hideTimer = null;
+      const show = (e) => {
+        clearTimeout(hideTimer);
+        const r = layer.getBoundingClientRect();
+        if (!r.width) return;
+        const xPct = ((e.clientX - r.left) / r.width) * 100;
+        let k = 0;
+        pos.forEach((p, i) => { if (Math.abs(p.x - xPct) < Math.abs(pos[k].x - xPct)) k = i; });
+        const m = model[k];
+        const p = pos[k];
+        tip.querySelector('.p').textContent = k ? fmtPct(m.cum) : (fr ? 'Départ' : 'Start');
+        const ds = m.date.toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+        tip.querySelector('.d').textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
+        tip.querySelector('.s').textContent = k
+          ? (fr ? `${fmtPct(m.step)} en ${m.stepDays} j · indice ${m.v}` : `${fmtPct(m.step)} in ${m.stepDays}d · index ${m.v}`)
+          : (fr ? `indice ${m.v} · base du calcul` : `index ${m.v} · baseline`);
+        guide.style.left = dot.style.left = `${p.x}%`;
+        dot.style.top = `${p.y}%`;
+        tip.style.left = `${p.x}%`;
+        tip.style.top = `${p.y}%`;
+        tip.classList.toggle('flip-l', p.x > 78);
+        tip.classList.toggle('flip-r', p.x < 22);
+        tip.classList.toggle('below', p.y < 42);
+        layer.classList.add('on');
+      };
+      const hide = (e) => {
+        clearTimeout(hideTimer);
+        // au doigt, l'infobulle reste un instant après avoir relevé le doigt
+        hideTimer = setTimeout(() => layer.classList.remove('on'), e && e.pointerType === 'touch' ? 1800 : 0);
+      };
+      layer.addEventListener('pointermove', show);
+      layer.addEventListener('pointerdown', show);
+      layer.addEventListener('pointerleave', hide);
+      layer.addEventListener('pointercancel', hide);
+    });
   }
 
   function renderDossiersStage() {
@@ -2462,7 +3099,7 @@
         <div class="dos-metrics-row">
           <div class="dos-box">
             <div class="dos-box-lbl">Courbe Émergence Oriane</div>
-            ${buildSvgCurve(sig.curve)}
+            ${buildSvgCurve(sig.curve, sig)}
           </div>
           <div class="dos-box">
             <div class="dos-box-lbl">Pertinence</div>
@@ -2485,6 +3122,7 @@
       </div>
     </div>`;
 
+    wireCurveHovers(box, sig);
     document.getElementById('dos-btn-back')?.addEventListener('click', () => setViewMode('radar'));
     document.getElementById('dos-btn-oriane')?.addEventListener('click', () => openOrianeModal(sig, 0));
     document.getElementById('dos-btn-scores')?.addEventListener('click', () => openBriefModal('scores', sig));
@@ -2493,6 +3131,7 @@
 
   function setViewMode(mode) {
     closeModals();
+    closeVotePop();
     state.viewMode = mode;
     document.getElementById('wall')?.classList.toggle('is-dossiers', mode === 'dossiers');
     const bR = document.getElementById('btn-nav-radar');
@@ -2512,6 +3151,496 @@
       syncShelfHighlight();
     }
     setViewMode('dossiers');
+  }
+
+  /* =========================================================================
+     VUE IMMERSIVE (clic sur la carte centrale)
+     1) l'affiche sort de la carte et se projette sur la moitié gauche du mur, les autres cartes s'écartent
+     2) la caméra plonge vers le mur : panneaux de verre à droite (photo 2)
+     3) en entrant en plein écran, les panneaux perdent leur forme : courbe libre, chiffres en ligne,
+        boutons sous le titre, vidéos collectées à droite (photo 3)
+     ========================================================================= */
+  const IM = {
+    CAM_GLASS: { x: 123, y: 0, w: 1292, h: 727 },
+    CAM_FULL: { x: 153, y: 12, w: 1232, h: 692 },
+    POSTER_GLASS: { x: 0, y: 0, w: 640, h: 654, ims: 50, imt: 4, pos: '50% 32%' },
+    PLATFORM_ORDER: ['TikTok', 'Instagram', 'X', 'YouTube', 'Reddit', 'Google Trends', 'Wikipedia'],
+  };
+  const IM_ICONS = {
+    TikTok: '<path fill="currentColor" d="M14.2 3c.35 2.3 1.7 3.9 4.3 4.1v3.1a7.2 7.2 0 0 1-4.2-1.3v6.2a5.3 5.3 0 1 1-5.3-5.3c.3 0 .6 0 .9.1v3.2a2.2 2.2 0 1 0 1.3 2V3h3z"/>',
+    Instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.2" cy="6.8" r="1.15" fill="currentColor"/>',
+    X: '<path fill="currentColor" d="M4 4h4.7l3.8 5.3L17.1 4H20l-6.1 7.1L20.4 20h-4.7l-4.1-5.7L6.7 20H3.9l6.3-7.3z"/>',
+    YouTube: '<path fill="currentColor" fill-rule="evenodd" d="M6.2 5.8h11.6a3.7 3.7 0 0 1 3.7 3.7v5a3.7 3.7 0 0 1-3.7 3.7H6.2a3.7 3.7 0 0 1-3.7-3.7v-5a3.7 3.7 0 0 1 3.7-3.7zm3.8 3.4v5.6l4.9-2.8z"/>',
+    Reddit: '<circle cx="12" cy="13.6" r="6.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.5" cy="13.1" r="1.15" fill="currentColor"/><circle cx="14.5" cy="13.1" r="1.15" fill="currentColor"/><circle cx="17.4" cy="5.4" r="1.4" fill="currentColor"/><path d="M12 7l1.3-3.3 3.2.9M9.6 16c1.4 1 3.4 1 4.8 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+    'Google Trends': '<path d="M3 17l5.2-5.2 4 3 8-8.3M15 6.5h5.2v5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    Wikipedia: '<text x="12" y="17.5" text-anchor="middle" font-size="15" font-weight="700" font-family="Georgia, serif" fill="currentColor">W</text>',
+  };
+  let imRun = null;
+  let camAnim = null;
+
+  /* caméra : cadre (en coordonnées du canvas 1600×893) ajusté à la fenêtre, null = vue d'ensemble */
+  function cameraTransform(rect) {
+    const r = rect || { x: 0, y: 0, w: 1600, h: 893 };
+    const k = Math.min(window.innerWidth / r.w, window.innerHeight / r.h) || 1;
+    const dx = 800 - (r.x + r.w / 2);
+    const dy = 446.5 - (r.y + r.h / 2);
+    return `translate(-50%, -50%) scale(${k.toFixed(5)}) translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+  }
+
+  function setCamera(rect, duration = 0, easing = 'ease') {
+    state.camera = rect || null;
+    const canvas = document.getElementById('canvas');
+    if (!canvas) return;
+    const to = cameraTransform(state.camera);
+    let from = canvas.style.transform || cameraTransform(null);
+    if (camAnim) { from = getComputedStyle(canvas).transform; camAnim.cancel(); camAnim = null; }
+    canvas.style.transform = to;
+    if (!duration) return;
+    camAnim = canvas.animate([{ transform: from }, { transform: to }], { duration, easing });
+    camAnim.onfinish = () => { camAnim = null; };
+  }
+
+  /* rectangle d'un élément en coordonnées du mur (1232×654), quel que soit le zoom de la caméra */
+  function wallRectOf(el) {
+    const wall = document.getElementById('wall');
+    if (!el || !wall) return { x: 0, y: 0, w: 0, h: 0 };
+    const wr = wall.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const s = wr.width / 1232 || 1;
+    return { x: (r.left - wr.left) / s, y: (r.top - wr.top) / s, w: r.width / s, h: r.height / s };
+  }
+
+  /* pose l'état final en style puis anime depuis l'état de départ (fill backwards : pas de saut pendant le délai) */
+  function imAnimate(el, from, to, opts) {
+    if (!el) return null;
+    Object.entries(to).forEach(([k, v]) => { if (k.startsWith('--')) el.style.setProperty(k, v); else el.style[k] = v; });
+    if (!opts || !opts.duration) return null;
+    const a = el.animate([from, to], { fill: 'backwards', ...opts });
+    if (imRun) imRun.anims.push(a);
+    return a;
+  }
+
+  function imVelocity(sig, fr) {
+    const v = sig.measures && sig.measures.velocity7d;
+    if (v > 0) return { val: `+${v}%`, lbl: fr ? 'Vélocité' : 'Velocity' };
+    const m = String(sig.vel || '').match(/[+-]\s?\d+\s?%/);
+    if (m) return { val: m[0].replace(/\s/g, ''), lbl: fr ? 'Vélocité' : 'Velocity' };
+    const a = sig.measures && sig.measures.anomalyX;
+    return a ? { val: `${a}×`, lbl: fr ? 'Anomalie' : 'Anomaly' } : { val: '—', lbl: fr ? 'Vélocité' : 'Velocity' };
+  }
+
+  function imCurveSvg(pts) {
+    const p = pts && pts.length > 1 ? pts : [14, 22, 34, 48, 66, 82, 94];
+    const n = p.length;
+    const toXY = (vals) => vals.map((v, i) => [(i / (n - 1)) * 100, 96 - (Math.max(0, Math.min(100, v)) / 100) * 88]);
+    const path = (xy) => {
+      let d = `M ${xy[0][0].toFixed(2)} ${xy[0][1].toFixed(2)}`;
+      for (let i = 0; i < xy.length - 1; i++) {
+        const mx = ((xy[i][0] + xy[i + 1][0]) / 2).toFixed(2);
+        d += ` C ${mx} ${xy[i][1].toFixed(2)}, ${mx} ${xy[i + 1][1].toFixed(2)}, ${xy[i + 1][0].toFixed(2)} ${xy[i + 1][1].toFixed(2)}`;
+      }
+      return d;
+    };
+    const main = path(toXY(p));
+    const ghost = path(toXY(p.map((v, i) => p[Math.max(0, i - 1)] * 0.78 + 6)));
+    return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="imGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d8a8" stop-opacity="0.34"/><stop offset="1" stop-color="#f6d8a8" stop-opacity="0"/></linearGradient></defs>
+      <path class="c-area" d="${main} L 100 100 L 0 100 Z" fill="url(#imGrad)"/>
+      <path class="c-ghost" d="${ghost}"/>
+      <path class="c-main" d="${main}"/>
+    </svg>`;
+  }
+
+  function buildImmersiveHtml(sig, vids) {
+    const fr = state.lang !== 'en';
+    const vel = imVelocity(sig, fr);
+    const remixes = (sig.breakdown && sig.breakdown.remixes7d) ?? (sig.measures && sig.measures.remixes7d) ?? sig.creators ?? '—';
+    const userName = document.getElementById('header-user-name')?.textContent || '';
+    const clock = document.getElementById('clock-time')?.textContent || '';
+
+    // vidéos : grande vignette + petites, dans la boîte de verre en bas à gauche
+    const nSmall = Math.max(0, vids.length - 1);
+    const lastEnd = nSmall ? 253 + (nSmall - 1) * 114 + 104 : 243;
+    const thumbs = vids.map((v, i) => {
+      const g = i === 0 ? { x: 57, y: 505, w: 186, h: 93, p: 40 } : { x: 253 + (i - 1) * 114, y: 521, w: 104, h: 61, p: 22 };
+      return `<button type="button" class="im-el im-hit im-th" data-vid="${i}" title="${esc(v.title || sig.title)}"
+        style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px;--pg:${g.p}px;--din:${(0.24 + i * 0.05).toFixed(2)}s">
+        <img src="${esc(safeThumb(v, sig.cover))}" alt="" onerror="this.style.visibility='hidden'" /><span class="pl"></span></button>`;
+    }).join('');
+
+    const plats = [...new Set(sig.measuredPlatforms || sig.platforms || [])]
+      .sort((a, b) => (IM.PLATFORM_ORDER.indexOf(a) + 99) % 99 - (IM.PLATFORM_ORDER.indexOf(b) + 99) % 99)
+      .filter((p) => IM_ICONS[p]).slice(0, 6);
+    const socW = plats.length * 19 + Math.max(0, plats.length - 1) * 13;
+    const soc = plats.map((p) => `<svg viewBox="0 0 24 24" role="img" aria-label="${esc(p)}"><title>${esc(p)}</title>${IM_ICONS[p]}</svg>`).join('');
+
+    // les panneaux s'effacent l'un après l'autre : courbe, chiffres, vidéos
+    const kpis = [
+      { v: `${sig.score}<small>/100</small>`, l: fr ? 'Pertinence' : 'Relevance', x: 695 },
+      { v: esc(vel.val), l: vel.lbl, x: 864 },
+      { v: esc(String(remixes)), l: fr ? 'Reprises 7 j' : 'Remixes 7d', x: 1033 },
+    ].map((k, i) => `<div class="im-el im-glass im-kpi" style="left:${k.x}px;--din:${(0.16 + i * 0.06).toFixed(2)}s;--dfade:${(0.12 + i * 0.07).toFixed(2)}s">
+        <div class="v">${k.v}</div><div class="l">${esc(k.l)}</div></div>`).join('');
+
+    const btn = (act, x, label, din) => `<button type="button" class="im-el im-hit im-btn" data-act="${act}" style="left:${x}px;--din:${din}s">${esc(label)}</button>`;
+
+    return `
+      <div class="im-poster"><img src="${esc(sig.cover || '')}" alt="" />${imRun && imRun.isHero ? '<div class="im-ring"></div>' : ''}</div>
+
+      <button type="button" class="im-el im-hit im-back" style="--din:0s"><span class="ar">←</span>Radar</button>
+      <div class="im-el im-id" style="--din:0.04s"><span style="font-weight:600">Mediawan</span>&nbsp;<span style="opacity:.5">|</span>&nbsp;${esc(userName)}&nbsp;·&nbsp;${esc(clock)}</div>
+
+      <div class="im-el im-head" style="--din:0.08s">
+        <div class="im-pill"><i></i>${fr ? 'Signal faible' : 'Weak signal'} · ${sig.score}/100</div>
+        <h2 class="im-title">${esc(sig.title)}</h2>
+      </div>
+
+      <div class="im-el im-glass im-vbox" style="--vbw:${lastEnd + 10 - 47}px;--din:0.18s;--dfade:0.32s"></div>
+      ${thumbs}
+
+      <div class="im-el im-glass im-cpanel" style="--din:0.1s;--dfade:0s"></div>
+      <div class="im-el im-an" style="--din:0.14s">${fr ? 'Analyse par' : 'Analysis by'} <b>ORIANE</b> · ${fr ? 'Émergence' : 'Emergence'} 21j</div>
+      <div class="im-el im-soc" style="--sgx:${1169 - socW}px;--din:0.18s">${soc}</div>
+      <div class="im-el im-hit im-curve cv-host cv-im" style="--din:0.2s">${imCurveSvg(sig.curve)}${curveLayerHtml(sig, 'im')}</div>
+
+      ${kpis}
+
+      ${btn('scores', 695, fr ? 'Score 4 Piliers' : '4-Pillar Score', 0.3)}
+      ${btn('pdf', 864, 'Export PDF', 0.34)}
+      ${btn('details', 1033, fr ? 'Détails' : 'Details', 0.38)}`;
+  }
+
+  function openImmersive(sig) {
+    if (imRun || !sig || state.viewMode !== 'radar') return;
+    const wall = document.getElementById('wall');
+    const box = document.getElementById('immersive');
+    const slot = document.querySelector('#card-track .trend-card-slot.focused');
+    if (!wall || !box || !slot) { openOrianeModal(sig, 0); return; }
+    closeModals();
+    closeVotePop();
+    const D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.05 : 1;
+    const isHero = !slot.querySelector('.phone-frame');
+    const srcImg = slot.querySelector('.phone-frame img') || slot.querySelector('img.portrait-bg');
+    const src = srcImg && srcImg.style.display !== 'none' ? srcImg : slot.querySelector('.portrait-card');
+    const start = wallRectOf(src);
+    const vids = (sig.videos && sig.videos.length ? sig.videos : [{ title: sig.title, creator: sig.artist }]).slice(0, 3);
+    imRun = { sig, slot, start, radius: isHero ? 15 : 13, isHero, vids, timers: [], anims: [] };
+    state.immersive = true;
+
+    box.innerHTML = buildImmersiveHtml(sig, vids);
+    box.className = 'on st-enter';
+    box.setAttribute('aria-hidden', 'false');
+    wall.classList.add('is-immersive');
+
+    // affiche : de la carte vers la moitié gauche du mur, en perdant le cadre néon de la carte
+    const poster = box.querySelector('.im-poster');
+    const pImg = poster.querySelector('img');
+    const ring = poster.querySelector('.im-ring');
+    const G = IM.POSTER_GLASS;
+    const geo = (r, rad, ims, imt) => ({ left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px`, borderRadius: `${rad}px`, '--ims': `${ims}%`, '--imt': `${imt}%` });
+    imAnimate(poster, geo(start, imRun.radius, 100, 0), geo(G, 0, G.ims, G.imt), { duration: 920 * D, easing: 'cubic-bezier(.7, 0, .2, 1)' });
+    imAnimate(pImg, { objectPosition: '50% 50%' }, { objectPosition: G.pos }, { duration: 920 * D, easing: 'cubic-bezier(.7, 0, .2, 1)' });
+    imAnimate(ring, { opacity: 1 }, { opacity: 0 }, { duration: 320 * D, easing: 'ease-out' });
+
+    // les autres cartes s'écartent vers les bords, la carte d'origine laisse place à l'affiche
+    const slots = [...document.querySelectorAll('#card-track .trend-card-slot')];
+    const fIdx = slots.indexOf(slot);
+    slot.style.opacity = '0';
+    slots.forEach((s, i) => {
+      if (i === fIdx) return;
+      const dir = i < fIdx ? -1 : 1;
+      imAnimate(s.querySelector('.portrait-card'), { transform: 'none', opacity: 1 }, { transform: `translateX(${dir * 190}px) scale(0.9)`, opacity: 0 },
+        { duration: 620 * D, delay: (Math.abs(i - fIdx) - 1) * 45 * D, easing: 'cubic-bezier(.5, 0, .75, 0)' });
+    });
+
+    // la caméra plonge vers le mur
+    setCamera(IM.CAM_GLASS, 1150 * D, 'cubic-bezier(.65, 0, .25, 1)');
+
+    const at = (ms, fn) => imRun.timers.push(setTimeout(fn, ms * D));
+    // la disposition apparaît en place : analyse, courbe et chiffres dans leurs rectangles de verre
+    at(380, () => {
+      box.classList.remove('st-enter');
+      poster.classList.add('scrim');
+    });
+    // fin de la transition : la caméra entre dans le mur et les formes transparentes s'effacent (rien ne bouge)
+    at(1450, () => {
+      box.classList.add('st-bare');
+      setCamera(IM.CAM_FULL, 950 * D, 'cubic-bezier(.45, 0, .2, 1)');
+    });
+    at(2500, () => {
+      box.classList.add('ready');
+      box.querySelector('.im-back')?.focus({ preventScroll: true, focusVisible: false });
+    });
+
+    wireCurveHovers(box, sig);
+    box.querySelector('.im-back').addEventListener('click', () => { AudioFx.click(); closeImmersive(); });
+    box.querySelector('[data-act="details"]').addEventListener('click', () => { AudioFx.click(); openDetailsModal(sig); });
+    box.querySelector('[data-act="scores"]').addEventListener('click', () => { AudioFx.click(); openBriefModal('scores', sig); });
+    box.querySelector('[data-act="pdf"]').addEventListener('click', (e) => { AudioFx.click(); exportSignalPdf(sig, e.currentTarget); });
+    box.querySelectorAll('.im-th').forEach((t) => t.addEventListener('click', () => { AudioFx.click(); openOrianeModal(sig, Number(t.dataset.vid) || 0); }));
+  }
+
+  function closeImmersive() {
+    const run = imRun;
+    if (!run || run.closing) return;
+    run.closing = true;
+    closeModals();
+    run.timers.forEach(clearTimeout);
+    run.timers = [];
+    const D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.05 : 1;
+    const wall = document.getElementById('wall');
+    const box = document.getElementById('immersive');
+    const poster = box.querySelector('.im-poster');
+    const pImg = poster && poster.querySelector('img');
+    const ring = poster && poster.querySelector('.im-ring');
+
+    // la carte a pu être redessinée entre-temps : on vise la carte centrale actuelle
+    const slot = run.slot.isConnected ? run.slot : document.querySelector('#card-track .trend-card-slot.focused');
+    const srcImg = slot && (slot.querySelector('.phone-frame img') || slot.querySelector('img.portrait-bg'));
+    const end = srcImg ? wallRectOf(srcImg) : run.start;
+
+    // état courant (fermeture possible en pleine animation)
+    const cs = poster ? getComputedStyle(poster) : null;
+    const from = cs ? { left: cs.left, top: cs.top, width: cs.width, height: cs.height, borderRadius: cs.borderRadius, '--ims': cs.getPropertyValue('--ims').trim() || '50%', '--imt': cs.getPropertyValue('--imt').trim() || '4%' } : null;
+    const fromPos = pImg ? getComputedStyle(pImg).objectPosition : '50% 50%';
+    const cards = [...document.querySelectorAll('#card-track .trend-card-slot')];
+    const cardFrom = cards.map((s) => {
+      const pc = s.querySelector('.portrait-card');
+      const c = getComputedStyle(pc);
+      return { transform: c.transform === 'none' ? 'none' : c.transform, opacity: c.opacity };
+    });
+    run.anims.forEach((a) => { try { a.cancel(); } catch {} });
+    run.anims = [];
+
+    box.classList.remove('ready');
+    box.classList.add('st-out');
+    if (poster) poster.classList.remove('scrim');
+    if (poster && from) {
+      imAnimate(poster, from, { left: `${end.x}px`, top: `${end.y}px`, width: `${end.w}px`, height: `${end.h}px`, borderRadius: `${run.radius}px`, '--ims': '100%', '--imt': '0%' },
+        { duration: 800 * D, delay: 100 * D, easing: 'cubic-bezier(.6, 0, .2, 1)' });
+      imAnimate(pImg, { objectPosition: fromPos }, { objectPosition: '50% 50%' }, { duration: 800 * D, delay: 100 * D, easing: 'cubic-bezier(.6, 0, .2, 1)' });
+      imAnimate(ring, { opacity: 0 }, { opacity: 1 }, { duration: 260 * D, delay: 660 * D, easing: 'ease-in' });
+    }
+    setCamera(null, 900 * D, 'cubic-bezier(.5, 0, .2, 1)');
+    const fIdx = slot ? cards.indexOf(slot) : -1;
+    cards.forEach((s, i) => {
+      if (s === slot) return;
+      const dist = fIdx >= 0 ? Math.abs(i - fIdx) : 1;
+      imAnimate(s.querySelector('.portrait-card'), cardFrom[i], { transform: 'none', opacity: 1 },
+        { duration: 560 * D, delay: (300 + (dist - 1) * 45) * D, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    });
+    setTimeout(() => wall && wall.classList.remove('is-immersive'), 420 * D);
+    setTimeout(() => {
+      if (imRun !== run) return;
+      run.anims.forEach((a) => { try { a.cancel(); } catch {} });
+      document.querySelectorAll('#card-track .trend-card-slot').forEach((s) => {
+        s.style.opacity = '';
+        const pc = s.querySelector('.portrait-card');
+        if (pc) { pc.style.transform = ''; pc.style.opacity = ''; }
+      });
+      box.className = '';
+      box.innerHTML = '';
+      box.setAttribute('aria-hidden', 'true');
+      state.immersive = false;
+      imRun = null;
+    }, 960 * D);
+  }
+
+  /* ===== Avis de l'équipe : j'aime / je n'aime pas, avec raisons et commentaire =====
+     Un avis par personne et par signal (le renvoyer le remplace), gardé dans ce navigateur. */
+  const VOTE_KEY = 'mw-signal-votes-v1';
+  const VOTE_REASONS = {
+    up: [
+      ['adapt', 'Format adaptable', 'Adaptable format'],
+      ['audience', 'Fort potentiel d’audience', 'Strong audience potential'],
+      ['talent', 'Talent à suivre', 'Talent to watch'],
+      ['timing', 'Bon timing', 'Good timing'],
+      ['world', 'Univers original', 'Original world'],
+      ['line', 'Colle à notre ligne éditoriale', 'Fits our editorial line'],
+    ],
+    down: [
+      ['niche', 'Trop niche', 'Too niche'],
+      ['seen', 'Déjà vu, marché saturé', 'Already saturated'],
+      ['early', 'Trop tôt pour juger', 'Too early to tell'],
+      ['offline', 'Hors ligne éditoriale', 'Off our editorial line'],
+      ['rights', 'Droits trop compliqués', 'Rights too complex'],
+      ['fad', 'Effet de mode passager', 'Passing fad'],
+    ],
+  };
+  const VOTE_ICONS = {
+    up: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>',
+    down: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>',
+    list: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  };
+  let votePop = null; // { mode: 'up' | 'down' | 'list', sig }
+
+  function loadVotes() {
+    try { return JSON.parse(localStorage.getItem(VOTE_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  function signalVotes(sigId) {
+    const list = loadVotes()[sigId];
+    return Array.isArray(list) ? list.filter((x) => x && (x.v === 'up' || x.v === 'down')) : [];
+  }
+  function saveSignalVotes(sigId, list) {
+    const all = loadVotes();
+    if (list.length) all[sigId] = list; else delete all[sigId];
+    try { localStorage.setItem(VOTE_KEY, JSON.stringify(all)); } catch {}
+  }
+  function voterName() {
+    return (document.getElementById('header-user-name')?.textContent || '').trim() || (state.lang !== 'en' ? 'Moi' : 'Me');
+  }
+  function voteReasonLabel(v, id, fr) {
+    const r = (VOTE_REASONS[v] || []).find((x) => x[0] === id);
+    return r ? r[fr ? 1 : 2] : id;
+  }
+  function voteTally(sigId) {
+    const list = signalVotes(sigId).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const me = voterName();
+    return { list, up: list.filter((x) => x.v === 'up').length, down: list.filter((x) => x.v === 'down').length, mine: list.find((x) => x.by === me) || null };
+  }
+  function voteAgo(iso, fr) {
+    const t = new Date(iso).getTime();
+    if (!t) return '';
+    const min = Math.round((Date.now() - t) / 60000);
+    if (min < 1) return fr ? 'à l’instant' : 'just now';
+    if (min < 60) return fr ? `il y a ${min} min` : `${min} min ago`;
+    const h = Math.round(min / 60);
+    if (h < 24) return fr ? `il y a ${h} h` : `${h}h ago`;
+    return new Date(t).toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' });
+  }
+
+  // compteurs et état des 3 boutons pour la carte du milieu
+  function renderVoteRow() {
+    const sig = getActiveSignal();
+    const row = document.getElementById('vote-row');
+    if (!row) return;
+    const t = sig ? voteTally(sig.id) : { up: 0, down: 0, list: [], mine: null };
+    const set = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = String(n); };
+    set('vote-n-up', t.up);
+    set('vote-n-down', t.down);
+    set('vote-n-all', t.list.length);
+    row.querySelectorAll('.vote-btn').forEach((b) => {
+      const m = b.dataset.vote;
+      const mine = (m === 'up' || m === 'down') && t.mine && t.mine.v === m;
+      b.classList.toggle('mine', !!mine);
+      b.classList.toggle('open', !!(votePop && votePop.mode === m));
+      b.setAttribute('aria-pressed', mine ? 'true' : 'false');
+    });
+  }
+
+  function voteFormHtml(sig, mode, fr) {
+    const t = voteTally(sig.id);
+    const prev = t.mine && t.mine.v === mode ? t.mine : null;
+    const picked = new Set(prev ? prev.reasons || [] : []);
+    return `
+      <div class="vp-head">
+        <span class="vp-ic ${mode}">${VOTE_ICONS[mode]}</span>
+        <div class="vp-ht">
+          <div class="vp-t">${mode === 'up' ? (fr ? 'J’aime ce signal' : 'I like this signal') : (fr ? 'Je n’aime pas ce signal' : 'I dislike this signal')}</div>
+          <div class="vp-s">${esc(sig.title)}</div>
+        </div>
+        <button type="button" class="vp-x" data-act="close" aria-label="${fr ? 'Fermer' : 'Close'}">✕</button>
+      </div>
+      <div class="vp-k">${fr ? 'Pourquoi ?' : 'Why?'} <span>${fr ? 'plusieurs choix possibles' : 'pick any'}</span></div>
+      <div class="vp-chips">
+        ${VOTE_REASONS[mode].map(([id, frL, enL]) => `<button type="button" class="vp-chip ${mode}${picked.has(id) ? ' on' : ''}" data-r="${id}" aria-pressed="${picked.has(id)}">${esc(fr ? frL : enL)}</button>`).join('')}
+      </div>
+      <textarea class="vp-ta" maxlength="280" rows="3" placeholder="${fr ? 'Ajouter un commentaire (facultatif)…' : 'Add a comment (optional)…'}">${esc(prev ? prev.comment || '' : '')}</textarea>
+      <div class="vp-foot">
+        ${t.mine ? `<button type="button" class="vp-link" data-act="remove">${fr ? 'Retirer mon avis' : 'Remove my vote'}</button>` : '<span></span>'}
+        <div class="vp-acts">
+          <button type="button" class="vp-btn" data-act="close">${fr ? 'Annuler' : 'Cancel'}</button>
+          <button type="button" class="vp-btn primary ${mode}" data-act="send">${prev ? (fr ? 'Mettre à jour' : 'Update') : (fr ? 'Envoyer l’avis' : 'Send')}</button>
+        </div>
+      </div>`;
+  }
+
+  function voteListHtml(sig, fr) {
+    const t = voteTally(sig.id);
+    const items = t.list.map((x) => `
+      <div class="vp-item">
+        <div class="vp-av ${x.v}">${esc(String(x.by || '?').trim().charAt(0).toUpperCase())}</div>
+        <div class="vp-body">
+          <div class="vp-who"><b>${esc(x.by || '')}</b><span class="vp-tag ${x.v}">${VOTE_ICONS[x.v]}${x.v === 'up' ? (fr ? 'J’aime' : 'Likes') : (fr ? 'N’aime pas' : 'Dislikes')}</span><span class="vp-when">${esc(voteAgo(x.at, fr))}</span></div>
+          ${(x.reasons || []).length ? `<div class="vp-rs">${x.reasons.map((r) => `<span>${esc(voteReasonLabel(x.v, r, fr))}</span>`).join('')}</div>` : ''}
+          ${x.comment ? `<div class="vp-c">« ${esc(x.comment)} »</div>` : ''}
+        </div>
+      </div>`).join('');
+    return `
+      <div class="vp-head">
+        <span class="vp-ic list">${VOTE_ICONS.list}</span>
+        <div class="vp-ht">
+          <div class="vp-t">${fr ? 'Raisons de l’équipe' : 'Team reasons'}</div>
+          <div class="vp-s">${esc(sig.title)} · ${t.up} ${fr ? 'j’aime' : 'likes'} · ${t.down} ${fr ? 'je n’aime pas' : 'dislikes'}</div>
+        </div>
+        <button type="button" class="vp-x" data-act="close" aria-label="${fr ? 'Fermer' : 'Close'}">✕</button>
+      </div>
+      <div class="vp-list">${items || `<div class="vp-empty">${fr ? 'Aucun avis pour l’instant. Donnez le vôtre avec J’aime ou Je n’aime pas.' : 'No votes yet. Add yours with Like or Dislike.'}</div>`}</div>
+      <div class="vp-foot">
+        <span></span>
+        <div class="vp-acts">
+          <button type="button" class="vp-btn up" data-act="go-up">${VOTE_ICONS.up}${fr ? 'J’aime' : 'Like'}</button>
+          <button type="button" class="vp-btn down" data-act="go-down">${VOTE_ICONS.down}${fr ? 'Je n’aime pas' : 'Dislike'}</button>
+        </div>
+      </div>`;
+  }
+
+  function openVotePop(mode) {
+    const sig = getActiveSignal();
+    const pop = document.getElementById('vote-pop');
+    if (!sig || !pop || state.immersive || state.viewMode !== 'radar') return;
+    const fr = state.lang !== 'en';
+    votePop = { mode, sig };
+    const wasOpen = pop.classList.contains('open');
+    pop.className = `vote-pop mode-${mode}${wasOpen ? ' open' : ''}`;
+    // la petite flèche pointe vers le bouton qui a ouvert la fenêtre
+    const row = document.getElementById('vote-row');
+    const src = row?.querySelector(`.vote-btn[data-vote="${mode}"]`);
+    if (row && src) pop.style.setProperty('--ax', `${Math.round(src.offsetLeft + src.offsetWidth / 2 - row.offsetWidth / 2)}px`);
+    pop.innerHTML = mode === 'list' ? voteListHtml(sig, fr) : voteFormHtml(sig, mode, fr);
+    pop.setAttribute('aria-label', mode === 'list' ? (fr ? 'Raisons de l’équipe' : 'Team reasons') : (fr ? 'Donner son avis' : 'Give your opinion'));
+    pop.setAttribute('aria-hidden', 'false');
+    if (!wasOpen) requestAnimationFrame(() => { if (votePop) pop.classList.add('open'); });
+
+    pop.querySelectorAll('[data-act="close"]').forEach((b) => b.addEventListener('click', () => closeVotePop()));
+    pop.querySelector('[data-act="go-up"]')?.addEventListener('click', () => { AudioFx.click(); openVotePop('up'); });
+    pop.querySelector('[data-act="go-down"]')?.addEventListener('click', () => { AudioFx.click(); openVotePop('down'); });
+    pop.querySelectorAll('.vp-chip').forEach((c) => c.addEventListener('click', () => {
+      c.classList.toggle('on');
+      c.setAttribute('aria-pressed', c.classList.contains('on') ? 'true' : 'false');
+    }));
+    pop.querySelector('[data-act="send"]')?.addEventListener('click', () => {
+      const me = voterName();
+      const entry = {
+        by: me, v: mode, at: new Date().toISOString(),
+        reasons: [...pop.querySelectorAll('.vp-chip.on')].map((c) => c.dataset.r),
+        comment: (pop.querySelector('.vp-ta')?.value || '').trim().slice(0, 280),
+      };
+      saveSignalVotes(sig.id, [...signalVotes(sig.id).filter((x) => x.by !== me), entry]);
+      AudioFx.click();
+      openVotePop('list');
+    });
+    pop.querySelector('[data-act="remove"]')?.addEventListener('click', () => {
+      const me = voterName();
+      saveSignalVotes(sig.id, signalVotes(sig.id).filter((x) => x.by !== me));
+      AudioFx.click();
+      openVotePop('list');
+    });
+    renderVoteRow();
+    const first = pop.querySelector('.vp-chip, .vp-btn');
+    first?.focus({ preventScroll: true, focusVisible: false });
+  }
+
+  function closeVotePop() {
+    const pop = document.getElementById('vote-pop');
+    const wasOpen = !!votePop;
+    votePop = null;
+    if (pop) {
+      pop.classList.remove('open');
+      pop.setAttribute('aria-hidden', 'true');
+      if (wasOpen && pop.contains(document.activeElement)) document.activeElement.blur();
+    }
+    renderVoteRow();
   }
 
   /* Modals */
@@ -2790,8 +3919,8 @@
       <div class="brief-grid">
         ${trendTypeHtml(sig)}
         <div class="glass-box">
-          <div class="dos-box-lbl">Courbe d’émergence (60j → Auj.)</div>
-          <div style="margin-top:8px">${buildSvgCurve(sig.curve)}</div>
+          <div class="dos-box-lbl">${fr ? 'Courbe d’émergence (21 j → auj.)' : 'Emergence curve (21d → today)'}</div>
+          <div style="margin-top:8px">${buildSvgCurve(sig.curve, sig)}</div>
           <p style="font-size:12px;color:var(--ink-muted);margin:8px 0 0;line-height:1.45">${esc(sig.why)}</p>
         </div>
         <div class="glass-box">
@@ -2813,6 +3942,7 @@
         </div>
       </div>`;
 
+    wireCurveHovers(document.getElementById('bm-body'), sig);
     document.getElementById('wall').classList.add('modal-open');
     document.getElementById('brief-modal').classList.add('open');
     fetchWikiCheck(sig);
@@ -2867,6 +3997,85 @@
       early: fr ? 'Trop tôt pour conclure : on laisse le radar tourner.' : 'Too early to tell: let the radar keep running.',
       archive: fr ? 'Tendance passée : sert de référence pour calibrer le radar.' : 'Past trend: used as a benchmark to calibrate the radar.',
     }[v];
+  }
+
+  /* ===== Contenu de la fiche signal : une seule source pour l'export PDF et la vue « Détails » ===== */
+  function signalRank(sig) {
+    const ranked = [...state.allSignals].sort((a, b) => (b.score || 0) - (a.score || 0));
+    const rank = ranked.findIndex((s) => s.id === sig.id) + 1;
+    return rank > 0 ? rank : undefined;
+  }
+
+  function trendSheetData(sig, isFr) {
+    const b = sig.breakdown || { remixVelocity: 0, crossPlatformJump: 0, audienceIntent: 0, smallAccountLift: 0, remixes7d: 0, saveShareRatio: '-', anomalyMultiplier: '-', platformsCrossedDays: '-' };
+    const vel = sig.measures?.velocity7d || 0;
+    const platforms = sig.measuredPlatforms || sig.platforms || [];
+    const vids = sig.videos || [];
+    const lead = vids[0] || { title: sig.title, creator: sig.artist, platform: platforms[0] || 'TikTok', views: '' };
+    const leadId = String(lead.id || '');
+    const typeInfo = TREND_TYPE_INFO[sig.trendType];
+    const verdictRes = getVerdict(sig, isFr);
+    const remaining = Math.max(0, VERDICT_THRESHOLDS.windowDays - (sig.days || 0));
+    const passed = verdictRes.checks.filter((c) => c.passed).map((c) => `${c.label} : ${c.detail}`);
+    const failed = verdictRes.checks.filter((c) => !c.passed).map((c) => `${c.label} : ${c.detail}`);
+    const pc = platforms.length;
+    // « Calculé avec » de chaque pilier (mêmes phrases que la fenêtre Scores)
+    const growth = `${vel > 0 ? '+' : ''}${vel}${isFr ? ' ' : ''}%`;
+    const anomaly = `${parseFloat(b.anomalyMultiplier) || 1}×`;
+    const how = sig.breakdown ? {
+      remix: isFr ? `Calculé avec : ${growth} de mentions sur 7 j et ${b.remixes7d} reprises par des créateurs` : `Computed from: ${growth} mentions over 7d and ${b.remixes7d} creator remixes`,
+      cross: isFr ? `Calculé avec : présent sur ${pc} plateforme${pc > 1 ? 's' : ''} (maximum compté : 5)` : `Computed from: seen on ${pc} platform${pc > 1 ? 's' : ''} (counted up to 5)`,
+      intent: isFr ? `Calculé avec : ${anomaly} son niveau habituel et ${pc} plateformes` : `Computed from: ${anomaly} its usual level and ${pc} platforms`,
+      lift: isFr ? `Calculé avec : ${anomaly} son niveau habituel` : `Computed from: ${anomaly} its usual level`,
+    } : {};
+    return {
+      today: new Date().toLocaleDateString(isFr ? 'fr-FR' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      vel,
+      velStr: vel >= 0 ? `+${vel}%` : `${vel}%`,
+      platforms,
+      t0Date: sig.t0 || new Date(Date.now() - (sig.days || 0) * 86_400_000).toISOString().slice(0, 10),
+      vids,
+      videosLinkText: isFr
+        ? `Ouvrir la vidéo source (${vids.length} vidéo${vids.length > 1 ? 's' : ''} analysée${vids.length > 1 ? 's' : ''})`
+        : `Open source video (${vids.length} breakout video${vids.length > 1 ? 's' : ''})`,
+      lead,
+      leadUrl: lead.url || (/^[A-Za-z0-9_-]{11}$/.test(leadId) ? `https://www.youtube.com/watch?v=${leadId}` : 'https://app.oriane.xyz'),
+      trendTypeText: typeInfo ? (isFr ? typeInfo.fr : typeInfo.en) : '-',
+      verdictRes,
+      verdictText: verdictLabel(verdictRes.verdict, isFr),
+      categoryText: categoryLabel(sig.category, isFr),
+      maturityText: isFr ? MATURITY_FR[sig.maturity] || '' : sig.maturity === 'Breakout Zone' ? 'Breakout' : sig.maturity || '',
+      certaintyText: isFr ? CERTAINTY_FR[sig.certainty] || '' : sig.certainty || '',
+      pillars: [
+        { label: isFr ? 'Remix audio / format' : 'Audio / format remixes', score: b.remixVelocity, max: 30, proof: `${b.remixes7d} remixes (7${isFr ? 'j' : 'd'})`, how: how.remix },
+        { label: isFr ? 'Passage inter-plateformes' : 'Cross-platform jump', score: b.crossPlatformJump, max: 25, proof: b.platformsCrossedDays, how: how.cross },
+        { label: isFr ? 'Saves & profondeur univers' : 'Saves & lore depth', score: b.audienceIntent, max: 25, proof: `${b.saveShareRatio} save+share`, how: how.intent },
+        { label: isFr ? 'Percée petits comptes' : 'Small-account lift', score: b.smallAccountLift, max: 20, proof: `${b.anomalyMultiplier}`, how: how.lift },
+      ],
+      recHead: sig.rec?.head || (isFr ? 'Optionner les droits d’adaptation' : 'Option the adaptation rights'),
+      rationale: [
+        sig.rec?.body,
+        verdictSentence(verdictRes.verdict, isFr),
+        `${isFr ? 'Décision éclairée' : 'Informed decision'} : ${verdictRes.decisionType}.`,
+      ].filter(Boolean).join(' '),
+      metaCols: [
+        { label: isFr ? 'FORMAT SUGGÉRÉ' : 'SUGGESTED FORMAT', val: sig.rec?.format || '-' },
+        { label: isFr ? 'PÔLE CIBLE' : 'TARGET POLE', val: sig.rec?.pole || 'Mediawan Studio' },
+        { label: isFr ? 'FENÊTRE' : 'DECISION WINDOW', val: remaining > 0
+          ? (isFr ? `${remaining} j restants sur la fenêtre de 21 j` : `${remaining}d left in the 21-day window`)
+          : (isFr ? 'Fenêtre de 21 j dépassée' : '21-day window passed') },
+      ],
+      drivers: passed.length ? passed : [isFr ? 'Aucun critère atteint pour l’instant' : 'No criterion met yet'],
+      limits: failed.length ? failed : [isFr ? 'Aucun critère manquant' : 'No missing criterion'],
+      riskLevel: sig.certainty === 'High Confidence' ? (isFr ? 'Faible' : 'Low') : sig.certainty === 'To Confirm' ? (isFr ? 'Moyen' : 'Medium') : isFr ? 'Élevé' : 'High',
+      riskText: sig.certainty === 'High Confidence'
+        ? (isFr ? `Confirmé sur ${pc} plateformes avec ${sig.creators} créateurs qui le reprennent.` : `Confirmed on ${pc} platforms with ${sig.creators} creators picking it up.`)
+        : sig.certainty === 'To Confirm'
+        ? (isFr ? `Vu sur ${pc} plateformes, mais pas encore assez de créateurs ou de sources pour le confirmer.` : `Seen on ${pc} platforms, but not enough creators or sources yet to confirm it.`)
+        : (sig.days || 0) < 7
+        ? (isFr ? `Apparu il y a ${sig.days} j : trop récent pour être sûr (chaque critère compte à 85 %).` : `Emerged ${sig.days}d ago: too recent to be sure (each pillar counts at 85%).`)
+        : (isFr ? 'Vu sur une seule plateforme : à confirmer par d’autres sources.' : 'Seen on a single platform: to be confirmed by other sources.'),
+    };
   }
 
   /* ===== Fiche PDF A4 : même mise en page que l'export du Signal Radar (exportPdf.ts, jsPDF) ===== */
@@ -2956,24 +4165,13 @@
     const DANGER_SOFT = [255, 227, 220];
     const WHITE = [255, 255, 255];
 
-    const today = new Date().toLocaleDateString(isFr ? 'fr-FR' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-
-    // données du signal (mur) → champs de la fiche du Signal Radar
-    const b = sig.breakdown || { remixVelocity: 0, crossPlatformJump: 0, audienceIntent: 0, smallAccountLift: 0, remixes7d: 0, saveShareRatio: '-', anomalyMultiplier: '-', platformsCrossedDays: '-' };
-    const vel = sig.measures?.velocity7d || 0;
-    const platforms = sig.measuredPlatforms || sig.platforms || [];
-    const t0Date = sig.t0 || new Date(Date.now() - (sig.days || 0) * 86_400_000).toISOString().slice(0, 10);
-    const vids = sig.videos || [];
-    const lead = vids[0] || { title: sig.title, creator: sig.artist, platform: platforms[0] || 'TikTok', views: '' };
-    const leadId = String(lead.id || '');
-    const leadUrl = lead.url || (/^[A-Za-z0-9_-]{11}$/.test(leadId) ? `https://www.youtube.com/watch?v=${leadId}` : 'https://app.oriane.xyz');
-    const typeInfo = TREND_TYPE_INFO[sig.trendType];
-
-    const verdictRes = getVerdict(sig, isFr);
-    const verdictText = cleanPdfText(verdictLabel(verdictRes.verdict, isFr)).toUpperCase();
-    const categoryText = cleanPdfText(categoryLabel(sig.category, isFr));
-    const maturityText = cleanPdfText(isFr ? MATURITY_FR[sig.maturity] || '' : sig.maturity === 'Breakout Zone' ? 'Breakout' : sig.maturity || '');
-    const certaintyText = cleanPdfText(isFr ? CERTAINTY_FR[sig.certainty] || '' : sig.certainty || '');
+    // données du signal (mur) → champs de la fiche du Signal Radar (mêmes données que la vue « Détails »)
+    const sheet = trendSheetData(sig, isFr);
+    const { today, vel, platforms, t0Date, vids, lead, leadUrl, verdictRes } = sheet;
+    const verdictText = cleanPdfText(sheet.verdictText).toUpperCase();
+    const categoryText = cleanPdfText(sheet.categoryText);
+    const maturityText = cleanPdfText(sheet.maturityText);
+    const certaintyText = cleanPdfText(sheet.certaintyText);
 
     const drawPill = (x, y, text, bg, fg, border = INK, fontSize = 7.2) => {
       doc.setFont('helvetica', 'bold');
@@ -3075,7 +4273,7 @@
     const kpiGap = 3.2;
     const kpiW = (contentW - kpiGap * 3) / 4;
     const kpiH = 15.5;
-    const velStr = vel >= 0 ? `+${vel}%` : `${vel}%`;
+    const { velStr } = sheet;
     const kpis = [
       { label: isFr ? 'SCORE GLOBAL' : 'OVERALL SCORE', value: `${sig.score} / 100`, accent: INK },
       { label: isFr ? 'ÉLAN (7 JOURS)' : '7D MOMENTUM', value: velStr, accent: vel >= 0 ? ACCENT : DANGER },
@@ -3153,7 +4351,7 @@
     doc.setFontSize(7.4);
     doc.setTextColor(...ACCENT);
     doc.textWithLink(
-      cleanPdfText(isFr ? `Ouvrir la vidéo source (${vids.length} vidéos analysées) ->` : `Open source video (${vids.length} breakout videos) ->`),
+      cleanPdfText(`${sheet.videosLinkText} ->`),
       margin + 3, vidTextY + 13.5, { url: leadUrl }
     );
 
@@ -3168,12 +4366,7 @@
     doc.setTextColor(...INK);
     doc.text(cleanPdfText(isFr ? 'Évaluation sociale (4 piliers)' : '4-Pillar Social Scoring'), rx + 4, y + 6.4);
 
-    const pillars = [
-      { label: isFr ? 'Remix audio / format' : 'Audio / format remixes', score: b.remixVelocity, max: 30, proof: `${b.remixes7d} remixes (7${isFr ? 'j' : 'd'})` },
-      { label: isFr ? 'Passage inter-plateformes' : 'Cross-platform jump', score: b.crossPlatformJump, max: 25, proof: b.platformsCrossedDays },
-      { label: isFr ? 'Saves & profondeur univers' : 'Saves & lore depth', score: b.audienceIntent, max: 25, proof: `${b.saveShareRatio} save+share` },
-      { label: isFr ? 'Percée petits comptes' : 'Small-account lift', score: b.smallAccountLift, max: 20, proof: `${b.anomalyMultiplier}` },
-    ];
+    const { pillars } = sheet;
     let py = y + 12.2;
     for (const p of pillars) {
       doc.setFont('helvetica', 'bold');
@@ -3199,28 +4392,16 @@
 
     // 5. RECOMMANDATION ÉDITORIALE (hauteur mesurée exactement)
     const recInnerW = contentW - 11;
-    const remaining = Math.max(0, VERDICT_THRESHOLDS.windowDays - (sig.days || 0));
-    const rationale = [
-      sig.rec?.body,
-      verdictSentence(verdictRes.verdict, isFr),
-      `${isFr ? 'Décision éclairée' : 'Informed decision'} : ${verdictRes.decisionType}.`,
-    ].filter(Boolean).join(' ');
+    const { rationale, metaCols } = sheet;
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.8);
-    const recHeadLines = doc.splitTextToSize(cleanPdfText(sig.rec?.head || (isFr ? 'Optionner les droits d’adaptation' : 'Option the adaptation rights')), recInnerW);
+    const recHeadLines = doc.splitTextToSize(cleanPdfText(sheet.recHead), recInnerW);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.1);
     const recRatLines = doc.splitTextToSize(cleanPdfText(rationale), recInnerW);
 
     const metaColW = (contentW - 14) / 3;
-    const metaCols = [
-      { label: isFr ? 'FORMAT SUGGÉRÉ' : 'SUGGESTED FORMAT', val: sig.rec?.format || '-' },
-      { label: isFr ? 'PÔLE CIBLE' : 'TARGET POLE', val: sig.rec?.pole || 'Mediawan Studio' },
-      { label: isFr ? 'FENÊTRE' : 'DECISION WINDOW', val: remaining > 0
-        ? (isFr ? `${remaining} j restants sur la fenêtre de 21 j` : `${remaining}d left in the 21-day window`)
-        : (isFr ? 'Fenêtre de 21 j dépassée' : '21-day window passed') },
-    ];
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     const metaValLineGroups = metaCols.map((mc) => doc.splitTextToSize(cleanPdfText(mc.val), metaColW - 2));
@@ -3277,19 +4458,7 @@
 
     // 6. DEUX COLONNES : MOTEURS / LIMITES & RISQUE (tirés des 5 critères du verdict)
     const halfW = (contentW - colGap) / 2;
-    const passed = verdictRes.checks.filter((c) => c.passed).map((c) => `${c.label} : ${c.detail}`);
-    const failed = verdictRes.checks.filter((c) => !c.passed).map((c) => `${c.label} : ${c.detail}`);
-    const drivers = passed.length ? passed : [isFr ? 'Aucun critère atteint pour l’instant' : 'No criterion met yet'];
-    const limits = failed.length ? failed : [isFr ? 'Aucun critère manquant' : 'No missing criterion'];
-    const pc = platforms.length;
-    const riskLevel = sig.certainty === 'High Confidence' ? (isFr ? 'Faible' : 'Low') : sig.certainty === 'To Confirm' ? (isFr ? 'Moyen' : 'Medium') : isFr ? 'Élevé' : 'High';
-    const riskText = sig.certainty === 'High Confidence'
-      ? (isFr ? `Confirmé sur ${pc} plateformes avec ${sig.creators} créateurs qui le reprennent.` : `Confirmed on ${pc} platforms with ${sig.creators} creators picking it up.`)
-      : sig.certainty === 'To Confirm'
-      ? (isFr ? `Vu sur ${pc} plateformes, mais pas encore assez de créateurs ou de sources pour le confirmer.` : `Seen on ${pc} platforms, but not enough creators or sources yet to confirm it.`)
-      : (sig.days || 0) < 7
-      ? (isFr ? `Apparu il y a ${sig.days} j : trop récent pour être sûr (chaque critère compte à 85 %).` : `Emerged ${sig.days}d ago: too recent to be sure (each pillar counts at 85%).`)
-      : (isFr ? 'Vu sur une seule plateforme : à confirmer par d’autres sources.' : 'Seen on a single platform: to be confirmed by other sources.');
+    const { drivers, limits, riskLevel, riskText } = sheet;
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.8);
@@ -3346,8 +4515,18 @@
 
     y += dlBoxH + 4.5;
 
-    // 7. TYPE DE TENDANCE, SOURCES & VOTES DE L'ÉQUIPE
-    const footerBoxH = 14.5 + 5.5;
+    // 7. TYPE DE TENDANCE, SOURCES & AVIS DE L'ÉQUIPE (j'aime / je n'aime pas, raisons, commentaires)
+    const tally = voteTally(sig.id);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    const voteLines = tally.list.length
+      ? tally.list.slice(0, 4).flatMap((x) => {
+        const reasons = (x.reasons || []).map((r) => voteReasonLabel(x.v, r, isFr)).join(', ');
+        const who = `${x.by} (${x.v === 'up' ? (isFr ? 'J’aime' : 'Likes') : (isFr ? 'N’aime pas' : 'Dislikes')})`;
+        return doc.splitTextToSize(cleanPdfText(`- ${who}${reasons ? ` : ${reasons}` : ''}${x.comment ? ` - « ${x.comment} »` : ''}`), contentW - 8);
+      })
+      : [cleanPdfText(isFr ? 'Aucun vote éditorial enregistré.' : 'No team votes recorded yet.')];
+    const footerBoxH = 16.4 + voteLines.length * 3.6;
     ensureSpace(footerBoxH + 2);
     doc.setFillColor(...SOFT);
     doc.setDrawColor(...LINE);
@@ -3359,19 +4538,20 @@
     doc.setFontSize(7.4);
     doc.setTextColor(...INK);
     doc.text(
-      cleanPdfText(`${isFr ? 'Type de tendance' : 'Trend type'} : ${typeInfo ? (isFr ? typeInfo.fr : typeInfo.en) : '-'}   |   ${isFr ? 'Sources' : 'Platforms'} : ${platforms.join(', ')}`),
+      cleanPdfText(`${isFr ? 'Type de tendance' : 'Trend type'} : ${sheet.trendTypeText}   |   ${isFr ? 'Sources' : 'Platforms'} : ${platforms.join(', ')}`),
       margin + 4, fy
     );
     fy += 5;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.8);
     doc.setTextColor(...ACCENT);
-    doc.text(cleanPdfText(`${isFr ? 'Notes & votes équipe' : 'Team Votes & Editorial Notes'} (0)`), margin + 4, fy);
+    doc.text(cleanPdfText(`${isFr ? 'Notes & votes équipe' : 'Team Votes & Editorial Notes'} (${tally.list.length})${tally.list.length
+      ? ` · ${isFr ? 'J’aime' : 'Likes'} ${tally.up} · ${isFr ? 'Je n’aime pas' : 'Dislikes'} ${tally.down}` : ''}`), margin + 4, fy);
     fy += 4;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(...INK_2);
-    doc.text(cleanPdfText(isFr ? 'Aucun vote éditorial enregistré.' : 'No team votes recorded yet.'), margin + 4, fy);
+    doc.text(voteLines, margin + 4, fy, { lineHeightFactor: 3.6 / (7.5 * 0.3528) });
 
     // 8. PIEDS DE PAGE
     const pageCount = doc.getNumberOfPages();
@@ -3394,20 +4574,410 @@
   }
 
   async function exportBriefPdf() {
-    const sig = state.briefSig || getActiveSignal();
-    if (!sig) return;
-    const btn = document.getElementById('bm-export-pdf');
+    await exportSignalPdf(state.briefSig || getActiveSignal(), document.getElementById('bm-export-pdf'));
+  }
+
+  async function exportSignalPdf(sig, btn) {
+    if (!sig || (btn && btn.disabled)) return;
+    const idle = btn ? btn.innerHTML : '';
     if (btn) { btn.disabled = true; btn.textContent = 'Export…'; }
     try {
-      const ranked = [...state.allSignals].sort((a, b) => (b.score || 0) - (a.score || 0));
-      const rank = ranked.findIndex((s) => s.id === sig.id) + 1;
-      const file = await exportTrendPdf(sig, rank > 0 ? rank : undefined);
+      const file = await exportTrendPdf(sig, signalRank(sig));
       pushNotif('Export PDF généré', file);
     } catch (err) {
       pushNotif('Export PDF impossible', err && err.message ? err.message : String(err));
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Export PDF A4'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = idle; }
     }
+  }
+
+  /* ===== Vue « Détails » : ce qui explique le score (mêmes données que l'export PDF A4) ===== */
+  function detailsSheetHtml(sig) {
+    const fr = state.lang !== 'en';
+    const d = trendSheetData(sig, fr);
+    const b = sig.breakdown;
+    const [cAccel, , , cReliable, cWindow] = d.verdictRes.checks;
+    const days = sig.days || 0;
+
+    // score : somme des 4 piliers, pondérée selon l'âge du signal
+    const parts = b ? [b.remixVelocity, b.crossPlatformJump, b.audienceIntent, b.smallAccountLift].map((n) => Number(n) || 0) : null;
+    const sum = parts ? parts.reduce((a, n) => a + n, 0) : null;
+    const clamped = parts && sum !== sig.score && ((sum > 98 && sig.score === 98) || (sum < 30 && sig.score === 30));
+    const ageNote = days > 21
+      ? (fr ? 'Plus de 21 jours : chaque pilier compte à 55 %.' : 'Over 21 days: each pillar counts at 55%.')
+      : days < 7
+      ? (fr ? 'Moins de 7 jours : chaque pilier compte à 85 %.' : 'Under 7 days: each pillar counts at 85%.')
+      : (fr ? 'Entre 7 et 21 jours : les piliers comptent à 100 %.' : 'Between 7 and 21 days: pillars count in full.');
+    const scoreX = parts
+      ? `${fr ? 'Somme des 4 piliers' : 'Sum of the 4 pillars'} : <b>${parts.join(' + ')}${sum === sig.score ? ` = ${sig.score}` : clamped ? ` = ${sum}` : ''}</b>${clamped ? (fr ? `, ramené à ${sig.score} (score entre 30 et 98)` : `, capped at ${sig.score} (score kept between 30 and 98)`) : ''}. ${esc(ageNote)}`
+      : esc(verdictSentence(d.verdictRes.verdict, fr));
+
+    let t0Nice = String(d.t0Date);
+    const t0 = new Date(`${d.t0Date}T12:00:00`);
+    if (!Number.isNaN(t0.getTime())) t0Nice = t0.toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    const badge = (ok, yes, no) => `<span class="ds-ok ${ok ? 'yes' : 'no'}">${ok ? '✓' : '✕'} ${esc(ok ? yes : no)}</span>`;
+    const kpis = [
+      {
+        l: fr ? 'SCORE GLOBAL' : 'OVERALL SCORE',
+        v: `${sig.score}<small> / 100</small>`,
+        x: scoreX,
+        tag: `<span class="ds-ok v-${d.verdictRes.verdict}">${fr ? 'Verdict' : 'Verdict'} : ${esc(d.verdictText)}</span>`,
+      },
+      {
+        l: fr ? 'ÉLAN (7 JOURS)' : '7D MOMENTUM',
+        v: esc(d.velStr), c: d.vel >= 0 ? 'var(--accent)' : 'var(--danger)',
+        x: `${fr ? 'Hausse des mentions sur 7 jours' : 'Growth in mentions over 7 days'} : <b>${esc(d.velStr)}</b>. ${fr ? 'Seuil d’accélération' : 'Acceleration threshold'} : +${VERDICT_THRESHOLDS.acceleration} %.`,
+        tag: badge(cAccel.passed, fr ? 'Ça accélère' : 'It is accelerating', fr ? 'Pas encore d’accélération' : 'Not accelerating yet'),
+      },
+      {
+        l: fr ? 'DÉTECTION (t0)' : 'DETECTED (t0)',
+        v: esc(t0Nice),
+        x: `${fr ? `Apparu il y a <b>${days} j</b>` : `Emerged <b>${days}d</b> ago`}${d.maturityText ? ` (${esc(d.maturityText)})` : ''}. ${esc(d.metaCols[2].val)}.`,
+        tag: badge(cWindow.passed, fr ? 'Il est encore temps' : 'There is still time', fr ? 'Fenêtre de 21 j dépassée' : '21-day window passed'),
+      },
+      {
+        l: fr ? 'CERTITUDE' : 'CERTAINTY',
+        v: esc(d.certaintyText || '-'), c: 'var(--accent)',
+        x: `${esc(d.riskText)} ${fr ? 'Risque' : 'Risk'} : <b>${esc(d.riskLevel.toLowerCase())}</b>.`,
+        tag: badge(cReliable.passed, fr ? 'Signal fiable' : 'Reliable signal', fr ? 'À confirmer' : 'To be confirmed'),
+      },
+    ];
+
+    const bar = (p) => Math.max(2, Math.min(100, (Math.min(p.score || 0, p.max) / p.max) * 100)).toFixed(1);
+    const checks = (list, ok, empty) => `<ul>${list.length
+      ? list.map((c) => `<li><i class="${ok ? 'yes' : 'no'}">${ok ? '✓' : '✕'}</i><span><b>${esc(c.label)}</b> : ${esc(c.detail)}</span></li>`).join('')
+      : `<li class="none">${esc(empty)}</li>`}</ul>`;
+    const passed = d.verdictRes.checks.filter((c) => c.passed);
+    const failed = d.verdictRes.checks.filter((c) => !c.passed);
+    const meta = [
+      { l: fr ? 'PÔLE CIBLE' : 'TARGET POLE', v: d.metaCols[1].val },
+      { l: fr ? 'FORMAT SUGGÉRÉ' : 'SUGGESTED FORMAT', v: d.metaCols[0].val },
+      { l: fr ? 'FENÊTRE DE DÉCISION' : 'DECISION WINDOW', v: d.metaCols[2].val },
+    ];
+
+    return `
+      <article class="ds-sheet">
+        <section>
+          <h3 class="ds-sec-k">${fr ? 'Ce qui explique le score' : 'What explains the score'}</h3>
+          <div class="ds-kpis">
+            ${kpis.map((k) => `<div class="ds-kpi">
+              <div class="l">${esc(k.l)}</div>
+              <div class="v"${k.c ? ` style="color:${k.c}"` : ''}>${k.v}</div>
+              <div class="x">${k.x}</div>
+              ${k.tag}
+            </div>`).join('')}
+          </div>
+        </section>
+
+        <div class="ds-grid">
+          <section class="ds-card ds-pillars">
+            <h4>${fr ? 'Évaluation sociale : 4 piliers' : 'Social scoring: 4 pillars'}</h4>
+            <div class="ds-pls">
+              ${d.pillars.map((p) => `<div class="ds-pl">
+                <div class="ds-pl-top"><span>${esc(p.label)}</span><b>${p.score ?? 0}/${p.max}</b></div>
+                <div class="ds-bar"><i style="width:${bar(p)}%"></i></div>
+                <div class="ds-proof">${esc(String(p.proof ?? '-'))}</div>
+                ${p.how ? `<div class="ds-how">${esc(p.how)}</div>` : ''}
+              </div>`).join('')}
+            </div>
+          </section>
+
+          <section class="ds-rec">
+            <div class="ds-rec-k">${fr ? 'RECOMMANDATION ÉDITORIALE MEDIAWAN' : 'MEDIAWAN EDITORIAL RECOMMENDATION'}</div>
+            <div class="ds-rec-h">${esc(d.recHead)}</div>
+            <p class="ds-rec-p">${esc(d.rationale)}</p>
+            <div class="ds-meta">
+              ${meta.map((m) => `<div><div class="l">${esc(m.l)}</div><div class="v">${esc(m.v)}</div></div>`).join('')}
+            </div>
+          </section>
+
+          <section class="ds-card ds-checks why">
+            <h4>${fr ? 'Pourquoi ça va percer' : 'Why it will break out'}</h4>
+            ${checks(passed, true, fr ? 'Aucun critère atteint pour l’instant' : 'No criterion met yet')}
+          </section>
+        </div>
+
+        <section class="ds-card ds-checks lim">
+          <h4>${fr ? 'Limites' : 'Limits'}</h4>
+          ${checks(failed, false, fr ? 'Aucun critère manquant' : 'No missing criterion')}
+          <p class="ds-risk">${fr ? 'Risque' : 'Risk'} (${esc(d.riskLevel)}) : ${esc(d.riskText)}</p>
+        </section>
+      </article>`;
+  }
+
+  function openDetailsModal(customSig = null) {
+    const sig = customSig || getActiveSignal();
+    if (!sig) return;
+    closeModals();
+    state.detailsSig = sig;
+    const fr = state.lang !== 'en';
+    document.getElementById('ds-title').textContent = `${fr ? 'Détails' : 'Details'} · ${sig.title}`;
+    const body = document.getElementById('ds-body');
+    body.innerHTML = detailsSheetHtml(sig);
+    body.scrollTop = 0;
+    document.getElementById('wall').classList.add('modal-open');
+    document.getElementById('details-modal').classList.add('open');
+    document.getElementById('ds-close')?.focus({ preventScroll: true, focusVisible: false });
+  }
+
+  /* ===== Release : nouveaux signaux du radar + tendances en direct des plateformes (/api/trends) ===== */
+  const RELEASE_SEEN_KEY = 'mw-release-seen-v1';
+  const RELEASE_FRESH_DAYS = 7;
+  let releaseCache = null; // { at, lang, data }
+  let releaseLoading = null;
+  let releaseUnseen = new Set(); // signaux encore « nouveaux » au moment de l'ouverture
+  let releaseError = '';
+
+  function releaseSeen() {
+    try { return new Set(JSON.parse(localStorage.getItem(RELEASE_SEEN_KEY) || '[]')); } catch { return new Set(); }
+  }
+  function freshSignals() {
+    return state.allSignals
+      .filter((s) => (s.days ?? 99) <= RELEASE_FRESH_DAYS)
+      .sort((a, b) => (a.days || 0) - (b.days || 0) || (b.score || 0) - (a.score || 0));
+  }
+  function renderReleaseBadge() {
+    const seen = releaseSeen();
+    const n = freshSignals().filter((s) => !seen.has(s.id)).length;
+    const b = document.getElementById('release-badge');
+    if (b) { b.textContent = String(n); b.hidden = !n; }
+    document.getElementById('release-btn')?.classList.toggle('has-new', n > 0);
+  }
+  // clé réelle uniquement (les jetons de démonstration ne sont jamais envoyés)
+  function platformKey(provider, re) {
+    const k = state.apiKeys.find((x) => x.provider === provider && re.test(String(x.value || '').trim()));
+    return k ? String(k.value).trim() : '';
+  }
+  function loadReleaseTrends(force = false) {
+    const lang = state.lang === 'en' ? 'en' : 'fr';
+    if (!force && releaseCache && releaseCache.lang === lang && Date.now() - releaseCache.at < 10 * 60_000) return Promise.resolve(releaseCache.data);
+    if (releaseLoading) return releaseLoading;
+    const headers = {};
+    const yt = platformKey('youtube', /^AIza[0-9A-Za-z_-]{30,}$/);
+    const fb = platformKey('facebook', /^EAA[0-9A-Za-z]{20,}$/);
+    if (yt) headers['x-youtube-api-key'] = yt;
+    if (fb) headers['x-facebook-token'] = fb;
+    releaseLoading = fetch(`/api/trends?lang=${lang}`, { headers })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((d) => { releaseCache = { at: Date.now(), lang, data: d }; releaseError = ''; return d; })
+      .catch((err) => { releaseError = String(err && err.message || err); return releaseCache ? releaseCache.data : null; })
+      .finally(() => { releaseLoading = null; });
+    return releaseLoading;
+  }
+  function fmtCompact(n, fr) {
+    return new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(n) || 0);
+  }
+  function fmtGrowth(p, fr) {
+    return `+${new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB').format(p)}${fr ? ' ' : ''}%`;
+  }
+
+  function releaseHtml() {
+    const fr = state.lang !== 'en';
+    const live = releaseCache && releaseCache.data ? releaseCache.data.sources || {} : null;
+    const loading = !!releaseLoading;
+    const rankOf = new Map(rankedSignals().map((s, i) => [s.id, i + 1]));
+
+    const fresh = freshSignals().slice(0, 5);
+    const sigs = fresh.length
+      ? fresh.map((s) => `<button type="button" class="rl-sig" data-id="${esc(s.id)}">
+          <span class="rl-th" style="background:${s.cardGrad || '#2a2420'}">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>
+          <span class="rl-tx"><b>${esc(s.title)}</b><small>${fr ? `Détecté il y a ${s.days || 0} j` : `Detected ${s.days || 0}d ago`} · ${s.score}/100${rankOf.get(s.id) ? ` · #${rankOf.get(s.id)}` : ''}</small></span>
+          ${releaseUnseen.has(s.id) ? `<em class="rl-new">${fr ? 'Nouveau' : 'New'}</em>` : ''}
+        </button>`).join('')
+      : `<p class="rl-note">${fr ? 'Aucun nouveau signal cette semaine.' : 'No new signal this week.'}</p>`;
+
+    const chip = (st) => {
+      const map = {
+        live: [fr ? 'En direct' : 'Live', 'ok'],
+        needs_key: [fr ? 'Clé requise' : 'Key needed', 'warn'],
+        invalid: [fr ? 'Clé refusée' : 'Key rejected', 'bad'],
+        error: [fr ? 'Indisponible' : 'Unavailable', 'bad'],
+        loading: [fr ? 'Chargement…' : 'Loading…', ''],
+      };
+      const [t, c] = map[st] || map.loading;
+      return `<span class="rl-chip ${c}">${esc(t)}</span>`;
+    };
+    const group = (icon, name, src, body) => `<section class="rl-grp">
+        <div class="rl-gh"><span class="rl-ico">${platformIconSvg(icon)}</span><b>${esc(name)}</b>${chip(src ? src.status : (loading ? 'loading' : 'error'))}</div>
+        ${body}
+      </section>`;
+    const noteOf = (src) => src && src.note ? `<p class="rl-note">${esc(src.note)}</p>` : '';
+    const addKey = (prov, label) => `<button type="button" class="rl-act" data-add="${prov}">${esc(label)}</button>`;
+
+    const wiki = live && live.wikipedia;
+    const wikiBody = wiki && wiki.status === 'live'
+      ? `<ol class="rl-list">${(wiki.items || []).slice(0, 5).map((it) => `<li>
+          <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>
+          <span class="rl-g">${it.isNew ? (fr ? 'nouveau' : 'new') : esc(fmtGrowth(it.growthPct, fr))}</span>
+          <span class="rl-m">${esc(fmtCompact(it.views, fr))} ${fr ? 'vues' : 'views'}</span>
+          <button type="button" class="rl-scan" data-q="${esc(it.title)}" title="${fr ? 'Chercher les vidéos de ce sujet avec Oriane' : 'Search videos on this topic with Oriane'}">${fr ? 'Scanner' : 'Scan'}</button>
+        </li>`).join('') || `<li class="rl-note">${fr ? 'Pas de forte hausse hier.' : 'No sharp rise yesterday.'}</li>`}</ol>
+        <p class="rl-src">${fr ? 'Hausse des pages vues sur 7 jours' : 'Page-view rise over 7 days'}${wiki.date ? ` (${fr ? 'journée du' : 'day of'} ${esc(new Date(`${wiki.date}T12:00:00`).toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long' }))})` : ''} · ${fr ? 'source Wikimédia' : 'source: Wikimedia'}</p>`
+      : noteOf(wiki);
+
+    const yt = live && live.youtube;
+    const ytBody = yt && yt.status === 'live'
+      ? `<ol class="rl-list">${(yt.items || []).slice(0, 4).map((it) => `<li>
+          <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>
+          <span class="rl-g">${esc(fmtCompact(it.viewsPerHour, fr))}/h</span>
+          <span class="rl-m">${esc(it.channel)} · ${esc(fmtCompact(it.views, fr))} ${fr ? 'vues' : 'views'}</span>
+        </li>`).join('')}</ol>`
+      : `${noteOf(yt)}${yt && (yt.status === 'needs_key' || yt.status === 'invalid') ? addKey('youtube', fr ? 'Ajouter une clé YouTube' : 'Add a YouTube key') : ''}`;
+
+    const fb = live && live.facebook;
+    const fbBody = fb && fb.status === 'live'
+      ? `<ol class="rl-list">${(fb.items || []).slice(0, 4).map((it) => `<li>
+          ${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>` : `<span class="rl-t">${esc(it.title)}</span>`}
+          <span class="rl-g">${esc(fmtCompact(it.reactions, fr))} ♥</span>
+          <span class="rl-m">${esc(fmtCompact(it.comments, fr))} ${fr ? 'commentaires' : 'comments'} · ${esc(fmtCompact(it.shares, fr))} ${fr ? 'partages' : 'shares'}</span>
+        </li>`).join('') || `<li class="rl-note">${fr ? 'Aucune publication.' : 'No post.'}</li>`}</ol>${noteOf(fb)}`
+      : `${noteOf(fb)}${fb && (fb.status === 'needs_key' || fb.status === 'invalid') ? addKey('facebook', fr ? 'Ajouter un jeton Facebook' : 'Add a Facebook token') : ''}`;
+
+    const orianeOk = !!state.orianeOnline;
+    const social = `<section class="rl-grp">
+        <div class="rl-gh"><span class="rl-ico">${platformIconSvg('tiktok')}</span><span class="rl-ico">${platformIconSvg('instagram')}</span><b>TikTok · Instagram</b><span class="rl-chip ${orianeOk ? 'ok' : 'warn'}">${orianeOk ? (fr ? 'Via Oriane' : 'Via Oriane') : (fr ? 'Oriane en démo' : 'Oriane demo')}</span></div>
+        <p class="rl-note">${fr
+          ? 'Les API officielles de TikTok et d’Instagram sont réservées (validation TikTok Research et Meta). Leurs tendances arrivent par Oriane, qui scanne Reels, TikTok et Shorts.'
+          : 'The official TikTok and Instagram APIs are restricted (TikTok Research and Meta review). Their trends come through Oriane, which scans Reels, TikTok and Shorts.'}</p>
+        <button type="button" class="rl-act" data-oriane="1">${fr ? 'Scanner avec Oriane' : 'Scan with Oriane'}</button>
+      </section>`;
+
+    const at = releaseCache ? new Date(releaseCache.at).toLocaleTimeString(fr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+    return `<div class="rl-head">
+        <div><b>Release</b><span>${fr ? 'Nouvelles tendances' : 'New trends'}</span></div>
+        <button type="button" class="rl-refresh${loading ? ' spin' : ''}" id="rl-refresh" title="${fr ? 'Actualiser' : 'Refresh'}" aria-label="${fr ? 'Actualiser' : 'Refresh'}">↻</button>
+      </div>
+      <div class="rl-k">${fr ? 'Nouveaux sur le radar (7 derniers jours)' : 'New on the radar (last 7 days)'}</div>
+      <div class="rl-sigs">${sigs}</div>
+      <div class="rl-k">${fr ? 'En direct des plateformes' : 'Live from the platforms'}</div>
+      ${group('wikipedia', fr ? 'Wikipédia · France' : 'Wikipedia · English', wiki, wikiBody)}
+      ${group('youtube', fr ? 'YouTube · France' : 'YouTube · UK', yt, ytBody)}
+      ${group('facebook', 'Facebook', fb, fbBody)}
+      ${social}
+      <p class="rl-foot">${releaseError && !live ? (fr ? 'Tendances en direct injoignables pour le moment.' : 'Live trends unreachable right now.') : at ? `${fr ? 'Mis à jour à' : 'Updated at'} ${esc(at)}` : (fr ? 'Récupération des tendances…' : 'Fetching trends…')}</p>`;
+  }
+
+  function renderReleasePop() {
+    const pop = document.getElementById('release-popover');
+    if (!pop || !pop.classList.contains('open')) return;
+    const keepScroll = pop.scrollTop;
+    pop.innerHTML = releaseHtml();
+    pop.scrollTop = keepScroll;
+    pop.querySelectorAll('.rl-sig').forEach((b) => b.addEventListener('click', () => { AudioFx.click(); closeReleasePop(); focusSignalOnRadar(b.dataset.id); }));
+    pop.querySelectorAll('.rl-scan').forEach((b) => b.addEventListener('click', () => { AudioFx.click(); closeReleasePop(); openOrianeScanFor(b.dataset.q); }));
+    pop.querySelector('[data-oriane]')?.addEventListener('click', () => { AudioFx.click(); closeReleasePop(); openOrianeScanFor(''); });
+    pop.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => { AudioFx.click(); closeReleasePop(); openAddKeyFor(b.dataset.add); }));
+    pop.querySelector('#rl-refresh')?.addEventListener('click', () => {
+      AudioFx.click();
+      const p = loadReleaseTrends(true);
+      renderReleasePop();
+      p.then(renderReleasePop);
+    });
+  }
+  function openReleasePop() {
+    const pop = document.getElementById('release-popover');
+    if (!pop) return;
+    document.getElementById('alerts-popover')?.classList.remove('open');
+    document.getElementById('account-popover')?.classList.remove('open');
+    const seen = releaseSeen();
+    releaseUnseen = new Set(freshSignals().filter((s) => !seen.has(s.id)).map((s) => s.id));
+    pop.classList.add('open');
+    document.getElementById('release-btn')?.setAttribute('aria-expanded', 'true');
+    const p = loadReleaseTrends();
+    renderReleasePop();
+    p.then(renderReleasePop);
+    // ouverts = vus : le compteur repart de zéro (les étiquettes « Nouveau » restent jusqu'à la fermeture)
+    try { localStorage.setItem(RELEASE_SEEN_KEY, JSON.stringify([...new Set([...seen, ...freshSignals().map((s) => s.id)])])); } catch {}
+    renderReleaseBadge();
+  }
+  function closeReleasePop() {
+    const pop = document.getElementById('release-popover');
+    if (!pop || !pop.classList.contains('open')) return;
+    pop.classList.remove('open');
+    document.getElementById('release-btn')?.setAttribute('aria-expanded', 'false');
+    releaseUnseen = new Set();
+  }
+  // ouvre la fenêtre Oriane, avec le sujet prêt à scanner
+  function openOrianeScanFor(q) {
+    openOrianeModal();
+    const input = document.getElementById('scan-query');
+    if (input && q) input.value = q;
+    input?.focus({ preventScroll: true });
+  }
+  // ouvre le panneau Gestion API sur l'ajout d'une clé de ce fournisseur
+  function openAddKeyFor(provider) {
+    state.apiPanelOpen = true;
+    document.getElementById('api-float-card')?.classList.remove('collapsed');
+    document.getElementById('add-key-form')?.classList.add('open');
+    const sel = document.getElementById('new-key-provider');
+    if (sel) sel.value = provider;
+    document.getElementById('new-key-value')?.focus({ preventScroll: true });
+  }
+
+  /* ===== Classement : tous les signaux triés selon leur score sur 100 ===== */
+  function rankedSignals() {
+    return [...state.allSignals].sort((a, b) => (b.score || 0) - (a.score || 0));
+  }
+  function rankingHtml() {
+    const fr = state.lang !== 'en';
+    const list = rankedSignals();
+    const active = getActiveSignal();
+    const head = `<div class="rk-row rk-head" aria-hidden="true">
+      <span>#</span><span></span><span>${fr ? 'Signal' : 'Signal'}</span><span>${fr ? 'Score / 100' : 'Score / 100'}</span>
+      <span>Verdict</span><span>${fr ? 'Élan 7 j' : '7d momentum'}</span><span>${fr ? 'Avis équipe' : 'Team votes'}</span></div>`;
+    const rows = list.map((s, i) => {
+      const rank = i + 1;
+      const v = getVerdict(s, fr).verdict;
+      const t = voteTally(s.id);
+      const type = TREND_TYPE_INFO[s.trendType] ? TREND_TYPE_INFO[s.trendType][fr ? 'fr' : 'en'] : '';
+      const meta = [categoryLabel(s.category, fr) || s.category, s.market, `J+${s.days || 0}`, type].filter(Boolean).map(esc).join(' · ');
+      const score = Math.max(0, Math.min(100, s.score || 0));
+      return `<li><button type="button" class="rk-row${rank <= 3 ? ` top${rank}` : ''}${active && active.id === s.id ? ' cur' : ''}" data-id="${esc(s.id)}">
+        <span class="rk-pos">${rank}</span>
+        <span class="rk-th" style="background:${s.cardGrad || '#2a2420'}">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>
+        <span class="rk-main"><span class="rk-t">${esc(s.title)}${active && active.id === s.id ? `<em>${fr ? 'au centre du radar' : 'centred on the radar'}</em>` : ''}</span><span class="rk-m">${meta}</span></span>
+        <span class="rk-sc"><span class="rk-bar"><i style="width:${score}%"></i></span><b>${s.score}</b><small>/100</small></span>
+        <span><span class="rk-v v-${v}">${esc(verdictLabel(v, fr))}</span></span>
+        <span class="rk-el${(s.measures?.velocity7d || 0) < 0 ? ' neg' : ''}">${s.measures?.velocity7d ? esc(fmtPct(Math.round(s.measures.velocity7d))) : '—'}</span>
+        <span class="rk-vt"><span class="up">▲ ${t.up}</span><span class="down">▼ ${t.down}</span></span>
+      </button></li>`;
+    }).join('');
+    return `<div class="rk-wrap">
+      <p class="rk-intro">${fr
+        ? `<b>${list.length} signaux</b> classés selon leur score sur 100 (somme des 4 piliers de l’évaluation sociale). Le rang est aussi affiché en haut à gauche de chaque carte. Cliquez sur une ligne pour placer le signal au centre du radar.`
+        : `<b>${list.length} signals</b> ranked by their score out of 100 (sum of the 4 social-scoring pillars). The rank also appears at the top left of each card. Click a row to centre the signal on the radar.`}</p>
+      ${head}
+      <ol class="rk-list">${rows}</ol>
+    </div>`;
+  }
+  function openRankingModal() {
+    if (imRun) closeImmersive();
+    closeModals();
+    closeVotePop();
+    const fr = state.lang !== 'en';
+    document.getElementById('rk-title').textContent = fr ? 'Classement des signaux · score sur 100' : 'Signal ranking · score out of 100';
+    const body = document.getElementById('rk-body');
+    body.innerHTML = rankingHtml();
+    body.scrollTop = 0;
+    body.querySelectorAll('.rk-row[data-id]').forEach((row) => row.addEventListener('click', () => { AudioFx.click(); focusSignalOnRadar(row.dataset.id); }));
+    document.getElementById('wall').classList.add('modal-open');
+    document.getElementById('ranking-modal').classList.add('open');
+    document.getElementById('rk-close')?.focus({ preventScroll: true, focusVisible: false });
+  }
+  // place un signal au centre du radar (en levant le filtre de catégorie s'il le cache)
+  function focusSignalOnRadar(id) {
+    closeModals();
+    if (state.viewMode !== 'radar') setViewMode('radar');
+    let idx = getFilteredSignals().findIndex((s) => s.id === id);
+    if (idx < 0) {
+      state.category = 'Tous';
+      idx = getFilteredSignals().findIndex((s) => s.id === id);
+      if (idx < 0) return;
+      state.focusIdx = idx;
+      renderCardCarousel();
+    }
+    setFocusCard(idx);
   }
 
   /* Responsive 1600x893 Layout Scaling (Uncropped Contain Fit) */
@@ -3417,7 +4987,7 @@
     const scale = Math.min(vw / 1600, vh / 893);
     state.canvasScale = scale || 1;
     const canvas = document.getElementById('canvas');
-    if (canvas) canvas.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    if (canvas && !camAnim) canvas.style.transform = cameraTransform(state.camera);
 
     const wall = document.getElementById('wall');
     if (wall) {
@@ -3464,13 +5034,15 @@
     setTxt('lg-foot', fr ? 'Accès réservé aux équipes Mediawan' : 'Restricted to Mediawan teams');
     setTxt('lens-skip', fr ? 'Passer l’intro ›' : 'Skip intro ›');
     document.getElementById('mode-subtitle').textContent = fr ? 'Mode Veille - Analyse Oriane' : 'Watch Mode - Oriane Engine';
-    document.getElementById('weather-lbl').textContent = fr ? 'En nuage' : 'Cloudy';
     document.getElementById('api-panel-title').textContent = fr ? 'CONFIGURATION DES CLÉS API' : 'API KEYS CONFIGURATION';
     document.getElementById('api-sub-lbl').textContent = fr ? 'Gérer un token' : 'Manage token';
     document.getElementById('comment-lbl').textContent = fr ? 'Commentaire optionnel' : 'Optional comment';
-    document.getElementById('lbl-analyze').textContent = fr ? 'ANALYSER AVEC ORIANE' : 'ANALYZE WITH ORIANE';
-    document.getElementById('lbl-scores').textContent = fr ? 'SCORES' : 'SCORES';
-    document.getElementById('lbl-adapt').textContent = fr ? 'ADAPTER' : 'ADAPT';
+    setTxt('lbl-like', fr ? 'J’AIME' : 'LIKE');
+    setTxt('lbl-dislike', fr ? 'JE N’AIME PAS' : 'DISLIKE');
+    setTxt('lbl-reasons', fr ? 'RAISONS' : 'REASONS');
+    setTxt('btn-nav-ranking', fr ? 'CLASSEMENT' : 'RANKING');
+    closeReleasePop();
+    closeVotePop();
     const kh = document.getElementById('kbd-hint');
     if (kh) {
       kh.textContent = fr
@@ -3486,16 +5058,25 @@
     // Nav tabs
     document.getElementById('btn-nav-radar')?.addEventListener('click', () => { AudioFx.click(); setViewMode('radar'); });
     document.getElementById('btn-nav-dossiers')?.addEventListener('click', () => { AudioFx.click(); setViewMode('dossiers'); });
+    document.getElementById('btn-nav-ranking')?.addEventListener('click', () => { AudioFx.click(); openRankingModal(); });
+    document.getElementById('rk-close')?.addEventListener('click', () => { AudioFx.click(); closeModals(); });
     document.getElementById('btn-nav-api')?.addEventListener('click', () => {
       AudioFx.click();
       state.apiPanelOpen = !state.apiPanelOpen;
       document.getElementById('api-float-card')?.classList.toggle('collapsed', !state.apiPanelOpen);
     });
 
-    // Bottom radar pills
-    document.getElementById('btn-analyze-oriane')?.addEventListener('click', () => { AudioFx.click(); openOrianeModal(getActiveSignal(), 0); });
-    document.getElementById('btn-open-scores')?.addEventListener('click', () => { AudioFx.click(); openBriefModal('scores', getActiveSignal()); });
-    document.getElementById('btn-open-adapt')?.addEventListener('click', () => { AudioFx.click(); openBriefModal('adapt', getActiveSignal()); });
+    // Avis de l'équipe sous la carte du milieu (j'aime / je n'aime pas / raisons)
+    document.querySelectorAll('#vote-row .vote-btn').forEach((btn) => btn.addEventListener('click', () => {
+      AudioFx.click();
+      const mode = btn.dataset.vote;
+      if (votePop && votePop.mode === mode) closeVotePop();
+      else openVotePop(mode);
+    }));
+    // un clic ailleurs referme la fenêtre d'avis
+    document.addEventListener('pointerdown', (e) => {
+      if (votePop && !e.target.closest('#vote-row')) closeVotePop();
+    }, true);
 
     // API Keys form & optional comment
     document.getElementById('btn-toggle-add-key')?.addEventListener('click', () => {
@@ -3519,6 +5100,7 @@
       document.getElementById('new-key-value').value = '';
       document.getElementById('add-key-form')?.classList.remove('open');
       renderApiPanel();
+      if (prov === 'youtube' || prov === 'facebook') releaseCache = null; // le prochain Release relit les tendances avec la nouvelle clé
       pushNotif(`Clé ${prov.toUpperCase()} ajoutée`, cmt || 'Sans commentaire');
       if (prov === 'oriane') await verifyOrianeStatus();
     });
@@ -3534,6 +5116,8 @@
     document.getElementById('om-close')?.addEventListener('click', closeModals);
     document.getElementById('bm-close')?.addEventListener('click', closeModals);
     document.getElementById('bm-export-pdf')?.addEventListener('click', exportBriefPdf);
+    document.getElementById('ds-close')?.addEventListener('click', closeModals);
+    document.getElementById('ds-export-pdf')?.addEventListener('click', (e) => exportSignalPdf(state.detailsSig || getActiveSignal(), e.currentTarget));
     document.getElementById('oriane-scan-form')?.addEventListener('submit', (e) => { e.preventDefault(); runOrianeScan(); });
 
     // Notifications & Account popovers
@@ -3544,12 +5128,25 @@
     bell?.addEventListener('click', (e) => {
       e.stopPropagation();
       accPop?.classList.remove('open');
+      closeReleasePop();
       pop?.classList.toggle('open');
     });
     avatarBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       pop?.classList.remove('open');
+      closeReleasePop();
       accPop?.classList.toggle('open');
+    });
+    const relBtn = document.getElementById('release-btn');
+    const relPop = document.getElementById('release-popover');
+    relBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      AudioFx.click();
+      if (relPop?.classList.contains('open')) closeReleasePop();
+      else openReleasePop();
+    });
+    document.addEventListener('click', (e) => {
+      if (relPop?.classList.contains('open') && !relPop.contains(e.target) && !relBtn?.contains(e.target)) closeReleasePop();
     });
     document.getElementById('btn-mark-read')?.addEventListener('click', () => {
       state.notifications.forEach((n) => { n.unread = false; });
@@ -3662,9 +5259,25 @@
       if (!document.getElementById('login-gate')?.classList.contains('hidden')) return;
 
       if (e.key === 'Escape') {
+        if (votePop) {
+          e.preventDefault();
+          closeVotePop();
+          return;
+        }
+        if (document.getElementById('release-popover')?.classList.contains('open')) {
+          e.preventDefault();
+          closeReleasePop();
+          document.getElementById('release-btn')?.focus({ preventScroll: true });
+          return;
+        }
         if (document.querySelector('.modal-overlay.open')) {
           e.preventDefault();
           closeModals();
+          return;
+        }
+        if (state.immersive) {
+          e.preventDefault();
+          closeImmersive();
           return;
         }
         if (state.viewMode === 'dossiers') {
@@ -3677,8 +5290,11 @@
       const ae = document.activeElement;
       const tag = ae?.tagName || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae?.isContentEditable) return;
+      // boutons d'avis : Entrée / Espace les activent normalement, les flèches ne changent pas de carte
+      if (ae && ae.closest && ae.closest('#vote-row')) return;
 
       if (document.querySelector('.modal-overlay.open')) return;
+      if (state.immersive) return;
 
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
@@ -3691,9 +5307,11 @@
           const nxt = list[(cur + dir + list.length) % list.length];
           if (nxt) openDossiersView(nxt);
         }
-      } else if ((e.key === 'Enter' || e.key === ' ') && state.viewMode === 'radar') {
+      } else if ((e.key === 'Enter' || e.key === ' ') && state.viewMode === 'radar'
+        && !(ae && ae.closest && ae.closest('.wall-header button, #release-popover'))) {
+        // (Entrée sur un bouton de l'en-tête ou du Release active ce bouton, pas la vue immersive)
         e.preventDefault();
-        openOrianeModal(getActiveSignal(), 0);
+        openImmersive(getActiveSignal());
       }
     });
 

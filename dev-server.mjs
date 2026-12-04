@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GET as discoverGet, POST as discoverPost } from './api/discover.js';
+import { GET as trendsGet } from './api/trends.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HTML_PATH = path.join(__dirname, 'index.html');
@@ -21,6 +22,13 @@ const server = http.createServer(async (req, res) => {
         body: req.method === 'POST' ? bodyBuf : undefined,
       });
       const webRes = req.method === 'POST' ? await discoverPost(webReq) : await discoverGet(webReq);
+      const text = await webRes.text();
+      res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
+      res.end(text);
+      return;
+    }
+    if (reqUrl.pathname === '/api/trends') {
+      const webRes = await trendsGet(new Request(reqUrl.toString(), { method: 'GET', headers: req.headers }));
       const text = await webRes.text();
       res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
       res.end(text);

@@ -4,6 +4,9 @@
   "functions": {
     "api/discover.js": {
       "maxDuration": 60
+    },
+    "api/trends.js": {
+      "maxDuration": 30
     }
   }
 }
