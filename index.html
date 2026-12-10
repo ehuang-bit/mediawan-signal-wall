@@ -345,291 +345,170 @@
   .alert-item-t { font-size: 11px; font-weight: 600; color: #fff; }
   .alert-item-s { font-size: 9.5px; color: var(--ink-soft); }
 
-  /* Release Popover : nouvelles tendances */
-  .release-popover {
-    position: absolute; top: 58px; right: 34px; width: 430px; max-height: 548px; overflow-y: auto; z-index: 41;
-    padding: 14px 16px 12px; border-radius: 14px; display: none; text-align: left;
-    background: rgba(20, 16, 14, 0.96); border: 1px solid rgba(255, 246, 228, 0.24);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 24px 50px rgba(0, 0, 0, 0.7);
-  }
-  .release-popover.open { display: block; animation: rl-in 0.22s var(--ease) both; }
-  @keyframes rl-in { from { opacity: 0; transform: translateY(-6px); } }
-  .rl-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-  .rl-head b { font-size: 16px; font-weight: 800; color: #fff; margin-right: 8px; }
-  .rl-head span { font-size: 12px; color: var(--ink-muted); }
-  .rl-refresh {
-    width: 28px; height: 28px; border-radius: 50%; font-size: 15px; color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.2); display: inline-flex; align-items: center; justify-content: center;
-  }
-  .rl-refresh:hover { background: rgba(255, 255, 255, 0.12); }
-  .rl-refresh.spin { animation: rl-spin 0.9s linear infinite; }
+  /* Release : le bouton tourne pendant le rechargement, puis un bandeau résume ce qui a changé */
+  .release-btn.loading { pointer-events: none; border-color: rgba(243, 200, 139, 0.75); }
+  .release-btn.loading svg { animation: rl-spin 1s linear infinite; }
   @keyframes rl-spin { to { transform: rotate(360deg); } }
-  .rl-k { margin: 12px 0 7px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-soft); }
-  .rl-sigs { display: flex; flex-direction: column; gap: 4px; }
-  .rl-sig { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 8px 5px 5px; border-radius: 10px; text-align: left; transition: background-color 0.15s ease; }
-  .rl-sig:hover, .rl-sig:focus-visible { background: rgba(255, 255, 255, 0.08); outline: none; }
-  .rl-th { position: relative; flex: none; width: 30px; height: 42px; border-radius: 6px; overflow: hidden; }
-  .rl-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .rl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .rl-tx b { font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rl-tx small { font-size: 10.5px; color: var(--ink-muted); }
-  .rl-new {
-    flex: none; font-style: normal; font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-    padding: 2px 7px; border-radius: 999px; color: #1d1d1f; background: #ff6445;
+  .release-toast {
+    position: absolute; top: 104px; right: 34px; z-index: 72; width: 372px; padding: 12px 14px 11px; border-radius: 14px;
+    display: flex; flex-direction: column; gap: 4px; text-align: left;
+    background: rgba(20, 16, 14, 0.95); border: 1px solid rgba(255, 246, 228, 0.26); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.6);
+    opacity: 0; transform: translateY(-6px); pointer-events: none; visibility: hidden;
+    transition: opacity 0.22s var(--ease), transform 0.22s var(--ease), visibility 0s linear 0.22s;
   }
-  .rl-grp { padding: 10px 0 9px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-  .rl-gh { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
-  .rl-gh b { font-size: 12px; font-weight: 700; color: #fff; }
-  .rl-ico svg { display: block; width: 18px; height: 18px; }
-  .rl-chip { margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 700; color: rgba(255, 250, 242, 0.75); background: rgba(255, 255, 255, 0.1); }
-  .rl-chip.ok { color: #0f2a19; background: #8fe0a8; }
-  .rl-chip.warn { color: #2a1d05; background: #f3c88b; }
-  .rl-chip.bad { color: #fff; background: rgba(255, 100, 69, 0.55); }
-  .rl-list { margin: 0; padding: 0; list-style: none; counter-reset: rl; }
-  .rl-list li {
-    counter-increment: rl; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; grid-template-areas: 'n t g s' 'n m m s';
-    column-gap: 8px; align-items: center; padding: 4px 0;
+  .release-toast.show { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity 0.22s var(--ease), transform 0.22s var(--ease), visibility 0s; }
+  .release-toast.bad { border-color: rgba(255, 100, 69, 0.6); }
+  .release-toast > b { font-size: 13px; font-weight: 800; color: #fff; }
+  .release-toast > span { font-size: 11.5px; color: var(--ink-muted); line-height: 1.4; }
+  .rt-srcs { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 6px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+  .rt-src { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--ink-muted); }
+  .rt-src b { color: #fff; font-weight: 700; }
+  .rt-src .akm-light { width: 7px; height: 7px; margin: 0; }
+  /* pastille verte fixe des cartes en direct (pas d'animation : rien ne bouge pendant l'intro) */
+  .live-noimg {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 34px 14px 70px; text-align: center;
   }
-  .rl-list li::before { content: counter(rl); grid-area: n; font-size: 10px; font-weight: 700; color: var(--ink-soft); }
-  .rl-list li.rl-note { display: block; }
-  .rl-list li.rl-note::before { content: none; }
-  .rl-list a, .rl-list .rl-t { grid-area: t; font-size: 12px; font-weight: 600; color: #fff; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rl-list a:hover { text-decoration: underline; }
-  .rl-g { grid-area: g; font-size: 11.5px; font-weight: 800; color: var(--mint); white-space: nowrap; }
-  .rl-m { grid-area: m; font-size: 10.5px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rl-scan, .rl-act {
-    grid-area: s; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.06); white-space: nowrap;
+  .live-noimg b { font-size: 19px; font-weight: 800; line-height: 1.12; letter-spacing: -0.01em; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); overflow-wrap: anywhere; }
+  .live-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.9); }
+
+  .api-oriane-pill {
+    display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 8px; padding: 2px 7px; border-radius: 999px;
+    background: rgba(134, 239, 172, 0.14); color: var(--mint); border: 1px solid rgba(134, 239, 172, 0.28);
   }
-  .rl-scan:hover, .rl-act:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 246, 228, 0.5); }
-  .rl-act { margin-top: 6px; }
-  .rl-note { margin: 0; font-size: 11px; color: var(--ink-muted); line-height: 1.45; }
-  .rl-src { margin: 4px 0 0; font-size: 9.5px; color: var(--ink-soft); }
-  .rl-foot { margin: 6px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 10px; color: var(--ink-soft); }
+  .api-oriane-pill.off { background: rgba(243, 200, 139, 0.12); color: var(--accent); border-color: rgba(243, 200, 139, 0.28); }
 
   /* =========================================================================
-     LEFT FLOATING DARK-GLASS API CONFIGURATION CARD (Matches Reference Photo)
+     GESTION DES CLÉS API : fenêtre de verre au centre du mur (le radar s'efface derrière)
      ========================================================================= */
-  .api-float-card {
-    position: absolute;
-    left: 42px;
-    top: 161px;
-    width: 308px;
-    min-height: 408px;
-    max-height: 444px;
-    display: flex;
-    flex-direction: column;
-    border-radius: 12px;
-    background: rgba(22, 17, 15, 0.92);
-    border: 1px solid rgba(255, 244, 228, 0.12);
-    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.70);
-    backdrop-filter: blur(18px);
-    padding: 20px 18px 20px;
-    z-index: 25;
-    transition: opacity 0.25s var(--ease), transform 0.28s var(--ease);
+  .modal-overlay.api-modal {
+    inset: 104px 14px 14px; border-radius: 0; background: transparent; border: none; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none; align-items: center; justify-content: center;
   }
-  .api-float-card.collapsed,
-  #wall.is-dossiers .api-float-card {
-    opacity: 0;
-    transform: translateX(-18px);
-    pointer-events: none;
+  .modal-overlay.api-modal.open { border: none; box-shadow: none; }
+  #wall.api-open #radar-stage, #wall.api-open #dossiers-stage { opacity: 0; pointer-events: none; transition: opacity 0.22s var(--ease); }
+  #wall.api-open .nav-link.active:not(#btn-nav-api):not(#btn-nav-import) { color: rgba(255, 255, 255, 0.68); font-weight: inherit; }
+  #wall.api-open .nav-link.active:not(#btn-nav-api):not(#btn-nav-import)::after { opacity: 0; }
+  .akm-panel {
+    width: 1040px; max-height: 100%; display: flex; flex-direction: column; overflow: hidden;
+    padding: 22px 26px 18px; border-radius: 22px; text-align: left; color: #fff;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.06));
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 30px 70px rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(26px) saturate(1.2); backdrop-filter: blur(26px) saturate(1.2);
   }
+  .akm-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+  .akm-head h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.06em; }
+  .akm-head p { margin: 4px 0 0; font-size: 12.5px; color: rgba(255, 255, 255, 0.72); }
+  .akm-close {
+    width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; transition: background-color 0.16s ease;
+  }
+  .akm-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .akm-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 24px; }
+  .akm-form { display: flex; flex-direction: column; }
+  .akm-lbl { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, 0.86); }
+  .akm-input { position: relative; margin-bottom: 14px; }
+  .akm-input input {
+    width: 100%; height: 42px; padding: 0 42px 0 14px; border-radius: 11px; font-size: 13px; color: #fff; outline: none;
+    background: rgba(10, 8, 7, 0.42); border: 1px solid rgba(255, 255, 255, 0.2); user-select: text; -webkit-user-select: text;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .akm-input input::placeholder { color: rgba(255, 255, 255, 0.42); }
+  .akm-input input:focus { border-color: rgba(255, 232, 190, 0.8); box-shadow: 0 0 0 3px rgba(243, 200, 139, 0.18); }
+  .akm-input > svg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, 0.55); pointer-events: none; }
+  .akm-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; padding: 5px; border-radius: 7px; color: rgba(255, 255, 255, 0.62); }
+  .akm-eye:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+  .akm-hint { min-height: 15px; margin: -6px 0 10px; font-size: 11px; line-height: 1.4; color: rgba(255, 255, 255, 0.64); }
+  .akm-submit {
+    height: 44px; border-radius: 12px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; color: #2a1a06;
+    background: linear-gradient(135deg, #f8dc9b, #e3a54f 55%, #c9822e);
+    box-shadow: 0 10px 24px rgba(201, 130, 46, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5); transition: filter 0.16s ease, transform 0.16s ease;
+  }
+  .akm-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .akm-safe { margin: 12px 0 0; font-size: 10.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.56); }
+  .akm-keys { min-height: 0; display: flex; flex-direction: column; }
+  .akm-count { margin-bottom: 8px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.78); }
+  .akm-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 4px; }
+  .akm-list::-webkit-scrollbar { width: 5px; }
+  .akm-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 4px; }
+  .akm-row {
+    display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 12px; align-items: start;
+    padding: 10px 12px; border-radius: 13px; background: rgba(10, 8, 7, 0.34); border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .akm-row.is-off { border-color: rgba(239, 68, 68, 0.3); }
+  .akm-light { flex: none; display: inline-block; width: 10px; height: 10px; margin-top: 4px; padding: 0; border-radius: 50%; background: #9ca3af; }
+  .akm-light.on { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.85); }
+  .akm-light.off { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.85); }
+  .akm-light.wait { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.8); animation: akm-pulse 1s ease-in-out infinite; }
+  .akm-light.idle { background: #9ca3af; box-shadow: none; }
+  @keyframes akm-pulse { 50% { opacity: 0.35; } }
+  .akm-nm { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .akm-nl { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+  .akm-nl b { font-size: 13.5px; font-weight: 800; }
+  .akm-api {
+    font-family: var(--font-mono); font-size: 9.5px; color: #f3c88b; text-decoration: none;
+    padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(243, 200, 139, 0.38);
+  }
+  .akm-api:hover { background: rgba(243, 200, 139, 0.14); }
+  .akm-feed {
+    font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 1px 6px; border-radius: 999px; color: #0f2a19; background: #8fe0a8;
+  }
+  .akm-feed.no { color: rgba(255, 255, 255, 0.82); background: rgba(255, 255, 255, 0.14); }
+  .akm-use { margin: 0; font-size: 11.3px; line-height: 1.42; color: rgba(255, 255, 255, 0.8); }
+  .akm-st { font-size: 10.5px; color: rgba(255, 255, 255, 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .akm-st.on { color: #86efac; }
+  .akm-st.off { color: #fca5a5; }
+  .akm-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .akm-val {
+    max-width: 200px; padding: 3px 8px; border-radius: 7px; font-family: var(--font-mono); font-size: 11px; color: #fff;
+    background: rgba(255, 255, 255, 0.08); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .akm-val.plain { padding: 3px 0; background: none; color: rgba(255, 255, 255, 0.62); }
+  .akm-acts { display: flex; gap: 2px; }
+  .akm-ic { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.75); transition: background-color 0.15s ease, color 0.15s ease; }
+  .akm-ic:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .akm-ic.danger:hover { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .akm-ic.done { color: #86efac; }
+  .akm-addkey { height: 26px; padding: 0 11px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #2a1a06; background: linear-gradient(135deg, #f8dc9b, #e3a54f); }
+  .akm-addkey:hover { filter: brightness(1.07); }
+  .akm-foot { margin: 10px 0 0; font-size: 10.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); }
+  .akm-foot .akm-light { width: 8px; height: 8px; margin: 0 2px 0 0; vertical-align: 0; }
 
-  .api-card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
+  /* IMPORTER DES TENDANCES : même fenêtre de verre que la gestion des clés */
+  .imp-panel .akm-grid { grid-template-columns: 340px minmax(0, 1fr); }
+  .imp-text {
+    width: 100%; min-height: 150px; max-height: 300px; resize: vertical; margin-bottom: 10px; padding: 11px 14px; border-radius: 11px;
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.55; color: #fff; outline: none;
+    background: rgba(10, 8, 7, 0.42); border: 1px solid rgba(255, 255, 255, 0.2); user-select: text; -webkit-user-select: text;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
   }
-  .api-card-title {
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #fff;
+  .imp-text::placeholder { color: rgba(255, 255, 255, 0.4); }
+  .imp-text:focus { border-color: rgba(255, 232, 190, 0.8); box-shadow: 0 0 0 3px rgba(243, 200, 139, 0.18); }
+  .imp-drop {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 12px; border-radius: 11px; cursor: pointer;
+    font-size: 11.5px; line-height: 1.35; color: rgba(255, 255, 255, 0.78); border: 1px dashed rgba(255, 255, 255, 0.34);
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
   }
-  .api-oriane-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-family: var(--font-mono);
-    font-size: 8px;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: rgba(134, 239, 172, 0.14);
-    color: var(--mint);
-    border: 1px solid rgba(134, 239, 172, 0.28);
-  }
-  .api-oriane-pill.off {
-    background: rgba(243, 200, 139, 0.12);
-    color: var(--accent);
-    border-color: rgba(243, 200, 139, 0.28);
-  }
+  .imp-drop svg { flex: none; color: #f3c88b; }
+  .imp-drop u { color: #f3c88b; text-underline-offset: 2px; }
+  .imp-drop:hover, .imp-drop.over { color: #fff; border-color: rgba(255, 232, 190, 0.85); background: rgba(243, 200, 139, 0.1); }
+  .akm-submit:disabled { opacity: 0.65; cursor: progress; transform: none; filter: none; }
+  #imp-hint .akm-light { width: 8px; height: 8px; margin: 0 4px 0 0; vertical-align: 0; }
+  .imp-row { grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; }
+  .imp-th { position: relative; width: 52px; height: 52px; overflow: hidden; border-radius: 10px; background: #2a2420; }
+  .imp-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .imp-th .akm-light { position: absolute; left: 50%; top: 50%; margin: -5px 0 0 -5px; }
+  .imp-row .akm-use { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .imp-sc { display: flex; align-items: baseline; gap: 2px; }
+  .imp-sc b { font-size: 20px; font-weight: 800; line-height: 1; }
+  .imp-sc small { font-size: 10px; color: rgba(255, 255, 255, 0.6); }
+  .imp-v { font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; color: #2a1a06; background: #f3c88b; }
+  .imp-src { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 9.5px; color: rgba(255, 255, 255, 0.8); }
+  .imp-src svg { width: 12px; height: 12px; }
+  .imp-empty { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: rgba(255, 255, 255, 0.66); }
+  .imp-empty code { font-family: var(--font-mono); font-size: 11px; color: #f3c88b; }
 
-  .api-sub-lbl {
-    font-size: 10.5px;
-    color: var(--ink-muted);
-    margin-bottom: 7px;
-  }
-
-  .token-list {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    max-height: 158px;
-    overflow-y: auto;
-    padding-right: 2px;
-  }
-  .token-list::-webkit-scrollbar { width: 4px; }
-  .token-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
-
-  .token-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .token-plat-ico {
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    overflow: hidden;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #1c1917;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-  }
-
-  .token-box {
-    flex: 1;
-    min-width: 0;
-    height: 28px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    padding: 0 9px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    cursor: pointer;
-    transition: border-color 0.18s var(--ease), background 0.18s var(--ease);
-  }
-  .token-box:hover, .token-row.selected .token-box {
-    border-color: rgba(255, 242, 212, 0.75);
-    background: rgba(255, 255, 255, 0.09);
-    box-shadow: 0 0 10px rgba(255, 228, 180, 0.28), inset 0 0 6px rgba(255, 242, 212, 0.12);
-  }
-  .token-text {
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    color: rgba(255, 255, 255, 0.85);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .token-del-btn {
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #c95843;
-    flex-shrink: 0;
-    transition: background 0.16s var(--ease), color 0.16s var(--ease);
-  }
-  .token-del-btn:hover { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-
-  .add-key-btn {
-    margin-top: 10px;
-    width: 142px;
-    height: 30px;
-    border-radius: 999px;
-    background: rgba(255, 248, 240, 0.14);
-    border: 1px solid rgba(255, 248, 240, 0.20);
-    color: #ffffff;
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    transition: all 0.18s var(--ease);
-  }
-  .add-key-btn:hover {
-    background: rgba(255, 248, 240, 0.24);
-    border-color: rgba(255, 248, 232, 0.72);
-    box-shadow: 0 0 14px rgba(255, 236, 200, 0.30);
-  }
-
-  .add-key-drawer {
-    display: none;
-    margin-top: 9px;
-    padding: 9px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    flex-direction: column;
-    gap: 6px;
-  }
-  .add-key-drawer.open { display: flex; }
-
-  .mini-select, .mini-input {
-    width: 100%;
-    height: 27px;
-    border-radius: 6px;
-    background: rgba(12, 10, 9, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    padding: 0 8px;
-    font-size: 10.5px;
-    color: #fff;
-    user-select: text;
-    -webkit-user-select: text;
-  }
-  .mini-row-btns { display: flex; gap: 6px; justify-content: flex-end; }
-  .mini-save-btn {
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--accent);
-    color: #19130f;
-    font-size: 9.5px;
-    font-weight: 800;
-  }
-  .mini-cancel-btn {
-    padding: 4px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
-    font-size: 9.5px;
-  }
-
-  .comment-wrap {
-    margin-top: 18px;
-    padding-top: 0;
-    border-top: none;
-  }
-  .comment-input {
-    width: 100%;
-    height: 30px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    padding: 0 10px;
-    font-size: 10.5px;
-    color: var(--ink);
-    user-select: text;
-    -webkit-user-select: text;
-  }
-  .comment-input::placeholder { color: rgba(255, 255, 255, 0.45); }
-  .comment-input:focus {
-    border-color: rgba(255, 242, 212, 0.72);
-    box-shadow: 0 0 10px rgba(255, 228, 180, 0.25), inset 0 0 6px rgba(255, 242, 212, 0.10);
-  }
 
   /* =========================================================================
      VIEW 1: RADAR STAGE — VERTICAL 9:16 CARDS CAROUSEL + 3 BOTTOM PILLS
@@ -1282,12 +1161,16 @@
     opacity: 0;
     pointer-events: none;
     transform: scale(0.985);
-    transition: opacity 0.24s var(--ease), transform 0.26s var(--ease);
+    /* fermée : plus du tout rendue (son flou d'arrière-plan ne coûte rien pendant l'intro et les animations) */
+    visibility: hidden;
+    transition: opacity 0.24s var(--ease), transform 0.26s var(--ease), visibility 0s linear 0.26s;
   }
   .modal-overlay.open {
     opacity: 1;
     pointer-events: auto;
     transform: scale(1);
+    visibility: visible;
+    transition: opacity 0.24s var(--ease), transform 0.26s var(--ease), visibility 0s;
     border-color: rgba(255, 248, 232, 0.38);
     box-shadow: 0 0 22px rgba(255, 234, 198, 0.20), 0 30px 70px rgba(0, 0, 0, 0.86);
   }
@@ -1598,13 +1481,12 @@
 
   /* Projection du Signal Wall après la plongée */
   #wall.mw-preproject > .wall-header,
-  #wall.mw-preproject > .api-float-card,
   #wall.mw-preproject .portrait-card,
   #wall.mw-preproject .radar-actions-row { opacity: 0.001; } /* invisible mais déjà peint : pas de rendu tardif à la projection */
   #wall.mw-projecting { animation: mwProject 1.15s linear both; }
   /* chaque élément est DÉVOILÉ PAR la ligne néon : la découpe descend exactement à sa vitesse et à sa position
      (délai --wd et durée --wt calculés par lens-intro.js à partir de la géométrie réelle), puis l'élément se pose */
-  #wall.mw-projecting > .wall-header, #wall.mw-projecting > .api-float-card,
+  #wall.mw-projecting > .wall-header,
   #wall.mw-projecting .portrait-card, #wall.mw-projecting .radar-actions-row {
     will-change: clip-path, opacity, translate;
     animation: mwWipe var(--wt, 0.3s) linear var(--wd, 0s) backwards, mwSettle 0.7s cubic-bezier(.2, .8, .2, 1) var(--wd, 0s) backwards;
@@ -1652,11 +1534,11 @@
 
   .wall-header, .radar-actions-row { transition: opacity 0.45s var(--ease); }
   #wall.is-immersive > .wall-header,
-  #wall.is-immersive > .api-float-card,
   #wall.is-immersive > .account-popover,
   #wall.is-immersive > .alerts-popover,
-  #wall.is-immersive > .release-popover,
-  #wall.is-immersive .radar-actions-row { opacity: 0; pointer-events: none; }
+  #wall.is-immersive > .release-toast,
+  #wall.is-immersive .radar-actions-row,
+  #wall.is-immersive .cat-bar { opacity: 0; pointer-events: none; }
   #wall.is-immersive #card-strip { pointer-events: none; }
 
   #immersive { position: absolute; inset: 0; z-index: 40; display: none; pointer-events: none; }
@@ -1818,10 +1700,11 @@
 
   /* chiffres clés */
   .im-kpi { top: 333px; width: 151px; height: 142px; border-radius: 16px; }
-  .im-kpi .v, .im-kpi .l { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  .im-kpi .v, .im-kpi .l, .im-kpi .s { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
   .im-kpi .v { top: 34px; font-size: 38px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
   .im-kpi .v small { font-size: 0.56em; font-weight: 600; color: rgba(255, 250, 242, 0.62); letter-spacing: 0; }
-  .im-kpi .l { top: 90px; font-size: 15px; color: rgba(255, 250, 242, 0.8); }
+  .im-kpi .l { top: 86px; font-size: 15px; color: rgba(255, 250, 242, 0.8); }
+  .im-kpi .s { top: 109px; font-size: 11px; color: rgba(255, 250, 242, 0.5); }
 
   /* boutons : ils gardent leur forme pour rester repérables */
   .im-btn {
@@ -1859,6 +1742,19 @@
   .ds-sec-k { margin: 0 0 9px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink3); }
   .ds-card { background: #fff; border: 1.4px solid var(--line); border-radius: 13px; padding: 15px 17px; }
   .ds-card h4 { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: var(--ink); }
+
+  /* la tendance : image, titre, type et résumé, en tête de la vue */
+  .ds-about { display: flex; gap: 18px; align-items: flex-start; padding: 16px 18px; background: var(--soft); border: 1.4px solid var(--line); border-radius: 13px; }
+  .ds-about-img { flex: none; width: 96px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 9px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }
+  .ds-about-txt { flex: 1; min-width: 0; }
+  .ds-about-txt .ds-sec-k { margin-bottom: 4px; }
+  .ds-about-h { font-size: 19px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+  .ds-about-meta { margin-top: 3px; font-size: 11.5px; font-weight: 600; color: var(--accent); }
+  .ds-about-p { margin: 9px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--ink2); }
+  .ds-about-src { margin-top: 6px; font-size: 10.5px; color: var(--ink3); }
+  .ds-about-src a { color: var(--accent); text-decoration: underline; }
+  .ds-about-radar { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.5; color: var(--ink2); }
+  .ds-about-radar b { color: var(--ink); }
 
   /* indicateurs, chacun avec son explication */
   .ds-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -1932,7 +1828,7 @@
   .rk-intro b { color: #fff; }
   .rk-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
   .rk-row {
-    display: grid; grid-template-columns: 34px 40px minmax(0, 1fr) 210px 104px 84px 92px; align-items: center; gap: 14px;
+    display: grid; grid-template-columns: 34px 40px minmax(0, 1fr) 104px 196px 100px 74px 86px; align-items: center; gap: 12px;
     width: 100%; padding: 7px 14px 7px 10px; border-radius: 12px; text-align: left; color: #fff;
     background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
     transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
@@ -1978,6 +1874,47 @@
   .rk-vt { display: flex; gap: 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
   .rk-vt .up { color: #8fe0a8; }
   .rk-vt .down { color: #ff9a85; }
+  /* source du signal (en direct ou démo), écart de score depuis le dernier Release, filtre */
+  .rk-src { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: rgba(255, 250, 242, 0.88); white-space: nowrap; }
+  .rk-src .rk-or { margin-left: -1px; box-shadow: 0 0 0 1px rgba(246, 216, 168, 0.55); }
+  .rk-ico svg { display: block; width: 18px; height: 18px; }
+  .rk-demo {
+    display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px;
+    font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: rgba(255, 250, 242, 0.62); border: 1px dashed rgba(255, 255, 255, 0.24);
+  }
+  .rk-d { margin-left: 8px; font-style: normal; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+  .rk-d.up { color: #8fe0a8; }
+  .rk-d.down { color: #ff9a85; }
+  .rk-d.new { padding: 1px 6px; border-radius: 999px; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.05em; text-transform: uppercase; color: #1d1d1f; background: #8fe0a8; }
+  .rk-filters { display: flex; gap: 6px; margin: 0 0 12px; }
+  .rk-f {
+    height: 28px; padding: 0 13px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: rgba(255, 250, 242, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04); transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .rk-f:hover { background: rgba(255, 255, 255, 0.1); }
+  .rk-f.on { color: #2a1d05; background: #f3c88b; border-color: #f3c88b; }
+  .rk-empty { padding: 18px; font-size: 12.5px; color: var(--ink-muted); text-align: center; }
+  .rk-cats { flex-wrap: wrap; margin-top: -4px; }
+  .rk-f small { margin-left: 3px; font-size: 10px; opacity: 0.7; }
+  .rk-f.rk-grp { margin-left: auto; }
+  .rk-f:disabled { opacity: 0.4; cursor: default; }
+  .rk-group { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 2px; padding: 0 6px; }
+  .rk-group:first-child { margin-top: 0; }
+  .rk-group b { font-family: var(--font-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #f3c88b; }
+  .rk-group span { font-size: 11px; color: rgba(255, 250, 242, 0.6); }
+
+  /* barre des catégories du radar : filtre le carrousel */
+  .cat-bar { position: absolute; top: 152px; left: 50%; transform: translateX(-50%); z-index: 16; display: flex; gap: 6px; white-space: nowrap; transition: opacity 0.45s var(--ease); }
+  .cat-bar button {
+    height: 24px; padding: 0 11px; border-radius: 999px; font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: rgba(255, 255, 255, 0.72); background: rgba(20, 16, 14, 0.38); border: 1px solid rgba(255, 255, 255, 0.16);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .cat-bar button:hover { color: #fff; border-color: rgba(255, 255, 255, 0.34); }
+  .cat-bar button.on { color: #1d1408; background: #f3c88b; border-color: #f3c88b; font-weight: 800; }
+  .cat-bar button small { margin-left: 4px; font-size: 9px; opacity: 0.7; }
+  #wall.is-dossiers .cat-bar, #wall.api-open .cat-bar { opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -2008,8 +1945,8 @@
 
           <div class="header-right-stack">
             <div class="telemetry-row">
-              <!-- Release : nouveaux signaux du radar + tendances en direct (Wikipédia, YouTube, Facebook, TikTok/Instagram via Oriane) -->
-              <button type="button" class="release-btn" id="release-btn" aria-haspopup="dialog" aria-expanded="false" title="Voir les nouvelles tendances">
+              <!-- Release : recharge le mur sur place avec les micro-tendances en direct, score et classement recalculés -->
+              <button type="button" class="release-btn" id="release-btn" title="Recharger les données en direct">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
                 <span id="lbl-release">RELEASE</span>
                 <b class="release-badge" id="release-badge" hidden>0</b>
@@ -2036,8 +1973,13 @@
               <span class="nav-dot">•</span>
               <button type="button" class="nav-link" id="btn-nav-ranking" title="Classement des signaux selon le score sur 100">CLASSEMENT</button>
               <span class="nav-dot">•</span>
-              <button type="button" class="nav-link active-panel" id="btn-nav-api" title="Afficher/Masquer Configuration des Clés API">
-                <span>GESTION API</span>
+              <button type="button" class="nav-link" id="btn-nav-import" title="Importer des tendances : noms, liens ou fichier CSV / JSON">
+                <span id="lbl-nav-import">IMPORTER</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/></svg>
+              </button>
+              <span class="nav-dot">•</span>
+              <button type="button" class="nav-link" id="btn-nav-api" title="Gestion des clés API : connecteurs du score">
+                <span id="lbl-nav-api">GESTION API</span>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.6"/>
@@ -2068,43 +2010,13 @@
           <div id="alerts-list"></div>
         </div>
 
-        <!-- Release Popover : nouvelles tendances -->
-        <div class="release-popover" id="release-popover" role="dialog" aria-label="Nouvelles tendances"></div>
+        <!-- Release : bandeau de résultat après le rechargement des données -->
+        <div class="release-toast" id="release-toast" role="status" aria-live="polite"></div>
 
-        <!-- Left Floating Dark-Glass Panel: CONFIGURATION DES CLÉS API -->
-        <aside class="api-float-card" id="api-float-card" aria-label="Configuration des clés API">
-          <div class="api-card-head">
-            <span class="api-card-title" id="api-panel-title">CONFIGURATION DES CLÉS API</span>
-          </div>
-          <div class="api-sub-lbl" id="api-sub-lbl">Gérer un token</div>
-
-          <div class="token-list" id="token-list"></div>
-
-          <button type="button" class="add-key-btn" id="btn-toggle-add-key">+ AJOUTER UNE CLÉ</button>
-
-          <form class="add-key-drawer" id="add-key-form">
-            <select class="mini-select" id="new-key-provider">
-              <option value="tiktok">TikTok Research API</option>
-              <option value="instagram">Instagram Graph API</option>
-              <option value="youtube">YouTube Data API</option>
-              <option value="facebook">Facebook Graph API (jeton de Page)</option>
-              <option value="oriane">Oriane Core API (Recommandé)</option>
-            </select>
-            <input type="text" class="mini-input" id="new-key-value" placeholder="Coller la clé / token API…" required />
-            <div class="mini-row-btns">
-              <button type="button" class="mini-cancel-btn" id="btn-cancel-add">Annuler</button>
-              <button type="submit" class="mini-save-btn">Enregistrer</button>
-            </div>
-          </form>
-
-          <div class="comment-wrap">
-            <div class="api-sub-lbl" id="comment-lbl" style="margin-bottom:5px">Commentaire optionnel</div>
-            <input type="text" class="comment-input" id="key-comment-input" placeholder="Utilisation Oriane pour l’analyse des trends" />
-          </div>
-        </aside>
 
         <!-- VIEW 1: RADAR — VERTICAL 9:16 CARDS CAROUSEL + 3 BOTTOM PILLS -->
         <section id="radar-stage" aria-label="Radar des signaux faibles">
+          <div class="cat-bar" id="cat-bar" role="toolbar" aria-label="Catégories des tendances"></div>
           <div class="card-strip-clip" id="card-strip">
             <div class="card-track" id="card-track"></div>
           </div>
@@ -2210,6 +2122,73 @@
           </div>
           <div class="modal-body" id="rk-body"></div>
         </div>
+
+        <!-- MODAL: GESTION DES CLÉS API (chaque clé testée auprès du vrai service : voyant vert ou rouge) -->
+        <div class="modal-overlay api-modal" id="api-modal" role="dialog" aria-modal="true" aria-labelledby="akm-title">
+          <div class="akm-panel">
+            <div class="akm-head">
+              <div>
+                <h2 id="akm-title">GESTION DES CLÉS API</h2>
+                <p id="akm-sub">Ajoutez et gérez vos connecteurs personnalisés</p>
+              </div>
+              <button type="button" class="akm-close" id="akm-close" aria-label="Fermer">✕</button>
+            </div>
+            <div class="akm-grid">
+              <form class="akm-form" id="akm-form" autocomplete="off">
+                <label class="akm-lbl" for="akm-name" id="akm-lbl-name">Nom de l’API</label>
+                <div class="akm-input">
+                  <input type="text" id="akm-name" placeholder="Ex. Oriane, YouTube, TikTok…" maxlength="60" spellcheck="false" required />
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                </div>
+                <label class="akm-lbl" for="akm-key" id="akm-lbl-key">Clé API</label>
+                <div class="akm-input">
+                  <input type="password" id="akm-key" placeholder="Collez votre clé ici" maxlength="600" spellcheck="false" autocomplete="new-password" required />
+                  <button type="button" class="akm-eye" id="akm-eye" aria-label="Afficher la clé"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                </div>
+                <p class="akm-hint" id="akm-hint"></p>
+                <button type="submit" class="akm-submit"><span aria-hidden="true">+</span> <span id="akm-submit-lbl">AJOUTER LA CLÉ</span></button>
+                <p class="akm-safe" id="akm-safe">La clé reste dans ce navigateur. Le serveur du mur la transmet seulement au service concerné pour la tester, sans l’enregistrer.</p>
+              </form>
+              <div class="akm-keys">
+                <div class="akm-count" id="akm-count">CONNECTEURS</div>
+                <div class="akm-list" id="akm-list"></div>
+                <p class="akm-foot" id="akm-foot"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL: IMPORTER DES TENDANCES (chacune mesurée par le même algorithme que Release, puis notée sur 100) -->
+        <div class="modal-overlay api-modal" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="imp-title">
+          <div class="akm-panel imp-panel">
+            <div class="akm-head">
+              <div>
+                <h2 id="imp-title">IMPORTER DES TENDANCES</h2>
+                <p id="imp-sub">Chaque tendance est mesurée comme celles de Release, puis notée sur 100</p>
+              </div>
+              <button type="button" class="akm-close" id="imp-close" aria-label="Fermer">✕</button>
+            </div>
+            <div class="akm-grid">
+              <form class="akm-form" id="imp-form" autocomplete="off">
+                <label class="akm-lbl" for="imp-text" id="imp-lbl-text">Une tendance par ligne : son nom, ou un lien</label>
+                <textarea id="imp-text" class="imp-text" rows="7" spellcheck="false"></textarea>
+                <label class="imp-drop" id="imp-drop" for="imp-file">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="M9.5 14.5L12 12l2.5 2.5"/></svg>
+                  <span id="imp-drop-lbl">Glissez un fichier CSV, TXT ou JSON, ou <u>parcourez</u></span>
+                  <input type="file" id="imp-file" accept=".csv,.tsv,.txt,.json,text/csv,text/plain,application/json" hidden />
+                </label>
+                <p class="akm-hint" id="imp-hint"></p>
+                <button type="submit" class="akm-submit" id="imp-submit"><span aria-hidden="true">↓</span> <span id="imp-submit-lbl">ANALYSER ET IMPORTER</span></button>
+                <p class="akm-safe" id="imp-safe"></p>
+              </form>
+              <div class="akm-keys">
+                <div class="akm-count" id="imp-count">TENDANCES IMPORTÉES</div>
+                <div class="akm-list" id="imp-list"></div>
+                <p class="akm-foot" id="imp-foot"></p>
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
 
       <!-- Bottom Recessed LED Binder Shelf (Aligned flush inside 3D Blender niche x 224..1364) -->
@@ -2272,6 +2251,7 @@
   const ytThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const daysAgoIso = (d) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10);
+  const normTitle = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const readJson = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } };
   const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -2319,7 +2299,8 @@
     };
   })();
 
-  /* Curated Weak Signals & Featured Pilots (<=14j emerging signals + Knights of Guinevere centerpiece) */
+  /* Signaux de démonstration (≤ 14 j). Leurs vidéos : les 5 vidéos YouTube les plus vues du même format,
+     relevées avec l'API YouTube le 4 déc. 2026 (homonymes écartés à la main) */
   const CURATED_SIGNALS = [
     {
       id: 'mw-sig-ws1',
@@ -2334,13 +2315,20 @@
       unknownTag: 'Inconnu du grand public',
       cardGrad: 'linear-gradient(155deg, #22d3ee 0%, #0891b2 55%, #164e63 100%)',
       isHeroPoster: false,
-      cover: '/assets/card-cyan.jpg',
+      // vraie image : miniature de « L’ASCENSEUR 2 » (Michou), vidéo la plus vue de la carte
+      cover: 'https://i.ytimg.com/vi/5yuvMqJjQZ8/maxresdefault.jpg',
       platforms: ['TikTok', 'Instagram', 'YouTube'],
       why: 'Série micro-budget filmée dans un vrai ascenseur par @cabine.neuf (6,2K ab.) — +340% de vélocité organique sur 3 jours avec 14 repriseurs.',
       rec: { pole: 'Mediawan Studio', format: 'Série courte 10×12’', head: 'Optionner @cabine.neuf avant exposition presse.' },
       curve: [12, 16, 22, 31, 48, 71, 92],
       pillars: [{ n: 'Remix organique', s: 27, m: 30 }, { n: 'Vélocité cross-réseaux', s: 23, m: 25 }, { n: 'Intention adaptation', s: 22, m: 25 }, { n: 'Anomalie micro-compte', s: 20, m: 20 }],
-      videos: [{ id: 'pbzGQ1lszv4', platform: 'YouTube', title: 'Milk & Serial — Found Footage Horror Inspiration', creator: 'Curry Barker', views: '1.9M' }],
+      videos: [
+        { id: '5yuvMqJjQZ8', platform: 'YouTube', title: 'L’ASCENSEUR 2 : Qui sera le dernier Survivant ? (Ft. Elsa, Doigby, Alizée, Mattkev)', creator: 'Michou', views: '8,6 M' },
+        { id: 'nfAr07J8OjI', platform: 'YouTube', title: 'l’ascenseur émotionnel', creator: 'Netflix France', views: '2,8 M' },
+        { id: '8WKonyJ11pE', platform: 'YouTube', title: 'L’ascenseur - Court-Métrage - Mobile Film Festival 2017', creator: 'Mobile Film Festival', views: '517 k' },
+        { id: 'boaAT1la1YM', platform: 'YouTube', title: 'L’Ascenseur de Dick Maas (1984) Bande Annonce', creator: 'Drexl & The Movies', views: '19,6 k' },
+        { id: '8jxWlplHcsM', platform: 'YouTube', title: 'Film L’Ascenseur', creator: 'Cours Anna', views: '12,8 k' },
+      ],
     },
     {
       id: 'mw-sig-03',
@@ -2355,42 +2343,25 @@
       unknownTag: '',
       cardGrad: 'linear-gradient(148deg, #fbbf24 0%, #f97316 32%, #ec4899 68%, #9333ea 100%)',
       isHeroPoster: false,
-      cover: '/assets/card-orange.jpg',
+      // photo de profil de la chaîne YouTube GOBELINS Paris (@gobelins)
+      cover: 'https://yt3.ggpht.com/-TYq_8ryhRVaa-2bx1jKiTzmdrJ9DDxTzXtDRUeWioJUaS7G0ZG-M7x2HyoVRw3Ck6ec5R5R4g=s800-c-k-c0x00ffffff-no-rj',
       platforms: ['TikTok', 'Instagram', 'YouTube'],
       why: 'Vague de courts pilotes 2D de 60–90 secondes dessinés à la main sans studio, repris par de jeunes animateurs parisiens.',
       rec: { pole: 'Mediawan Kids & Family', format: 'Anthologie 2D 8×15’', head: 'Co-développer le duo animateur pour pilote plateforme.' },
       curve: [15, 21, 29, 44, 62, 79, 93],
       pillars: [{ n: 'Qualité animation', s: 28, m: 30 }, { n: 'Engagement fandom', s: 24, m: 25 }, { n: 'Potentiel série', s: 22, m: 25 }, { n: 'Fraîcheur IP', s: 19, m: 20 }],
-      videos: [{ id: 'XoAdwRk7ANo', platform: 'YouTube', title: 'GOBELINS 2D Animation Showcase', creator: 'GOBELINS Paris', views: '820K' }],
-    },
-    {
-      id: 'mw-sig-01',
-      title: 'KNIGHTS OF GUINEVERE',
-      shortCode: '03',
-      artist: '@GLITCH',
-      category: 'Animation',
-      market: 'FR / EN',
-      days: 14,
-      score: 96,
-      vel: 'SIGNAL 96/100',
-      unknownTag: 'Inconnu du grand public',
-      cardGrad: 'linear-gradient(155deg, #312e81 0%, #4338ca 50%, #17152e 100%)',
-      isHeroPoster: true,
-      cover: '/assets/poster-guinevere.jpg',
-      platforms: ['YouTube', 'TikTok', 'Instagram'],
-      why: 'Nouveau pilote 2D de Dana Terrace & GLITCH : très forte accélération fan-edits avant toute signature SVOD majeure.',
-      rec: { pole: 'Mediawan Kids & Family / Webedia', format: 'Série Animation YA 10×24’', head: 'Sécuriser les droits d’adaptation et distribution FR/EU.' },
-      curve: [18, 24, 33, 46, 65, 84, 96],
-      pillars: [{ n: 'Fandom & Fan-edits', s: 29, m: 30 }, { n: 'Cross-réseaux 14j', s: 24, m: 25 }, { n: 'Appétit série YA', s: 23, m: 25 }, { n: 'Anomalie vues/ab.', s: 20, m: 20 }],
       videos: [
-        { id: 'MCAdbUaMlAE', platform: 'YouTube', title: 'Knights of Guinevere — PILOT', creator: 'GLITCH', views: '8.4M' },
-        { id: 'SJvNlf-Hs04', platform: 'YouTube', title: 'Knights of Guinevere — Behind the Pilot', creator: 'GLITCH', views: '1.2M' },
+        { id: 'j01Hg4QJ6NE', platform: 'YouTube', title: 'Best Friend - Animation Short Film 2018 - GOBELINS', creator: 'GOBELINS Paris', views: '12,1 M' },
+        { id: 'QaeTYAsV0fg', platform: 'YouTube', title: 'Blind Eye - Animation Short Film 2019 - GOBELINS', creator: 'GOBELINS Paris', views: '6,8 M' },
+        { id: 'CyGGpsbN55A', platform: 'YouTube', title: 'MEMO | Animation Short Film 2017 - GOBELINS', creator: 'GOBELINS Paris', views: '5 M' },
+        { id: 'jKh-DP89FPY', platform: 'YouTube', title: 'SUNDOWN - Animation Short Film 2020 - GOBELINS', creator: 'GOBELINS Paris', views: '3 M' },
+        { id: 'j6Hz_gdqS1k', platform: 'YouTube', title: 'Thermostat 6 - Animation Short Film 2018 - GOBELINS', creator: 'GOBELINS Paris', views: '2,8 M' },
       ],
     },
     {
       id: 'mw-sig-ws2',
       title: 'Dîner de l’Imposteur',
-      shortCode: '04',
+      shortCode: '03',
       artist: '@table.huit',
       category: 'Divertissement',
       market: 'FR',
@@ -2400,18 +2371,25 @@
       unknownTag: '',
       cardGrad: 'linear-gradient(155deg, #f9a8d4 0%, #c084fc 48%, #3b0764 100%)',
       isHeroPoster: false,
-      cover: '/assets/card-pink.jpg',
+      // vraie image : miniature de « QUI EST L’IMPOSTEUR ? (ft Eric & Ramzy) » (SQUEEZIE)
+      cover: 'https://i.ytimg.com/vi/J1Z1A46FknM/maxresdefault.jpg',
       platforms: ['TikTok', 'Instagram', 'YouTube'],
       why: 'Format social deduction ultra-frais à 6 autour d’une table où l’addition démasque l’intrus.',
       rec: { pole: 'Mediawan Entertainment', format: 'Jeu Unscripted Prime / Digital', head: 'Produire 3 épisodes pilotes pour France TV / YouTube.' },
       curve: [10, 14, 19, 32, 54, 76, 90],
       pillars: [{ n: 'Potentiel jeu TV', s: 27, m: 30 }, { n: 'Viralité TikTok', s: 23, m: 25 }, { n: 'Coût prod faible', s: 22, m: 25 }, { n: 'Fraîcheur format', s: 18, m: 20 }],
-      videos: [{ id: 'cls_QTi2ynY', platform: 'YouTube', title: 'Enquête documentaire virale — TheGreatReview', creator: 'TheGreatReview', views: '2.1M' }],
+      videos: [
+        { id: 'J1Z1A46FknM', platform: 'YouTube', title: 'QUI EST L’IMPOSTEUR ? (ft Eric & Ramzy)', creator: 'SQUEEZIE', views: '45,4 M' },
+        { id: 'QrqVKAPHZjM', platform: 'YouTube', title: 'QUI EST L’IMPOSTEUR ? (ft Mister V, Jonathan Cohen)', creator: 'SQUEEZIE', views: '35,4 M' },
+        { id: '9dsU_b3ZBd4', platform: 'YouTube', title: 'QUI EST L’IMPOSTEUR ? #2 (ft Djimo, Roman Frayssinet)', creator: 'SQUEEZIE', views: '28 M' },
+        { id: 'dWbPdqns5Xk', platform: 'YouTube', title: 'QUI EST L’IMPOSTEUR ? (ft Pierre Niney & François Civil)', creator: 'SQUEEZIE', views: '25,6 M' },
+        { id: '1L3QHcv_DB4', platform: 'YouTube', title: 'QUI EST L’IMPOSTEUR ? #3 (ft Jamel Debbouze, Alice Belaïdi)', creator: 'SQUEEZIE', views: '24,7 M' },
+      ],
     },
     {
       id: 'mw-sig-07',
       title: 'TRANSIT REALITY PLAY',
-      shortCode: '05',
+      shortCode: '04',
       artist: '@jetlagthegame',
       category: 'Divertissement',
       market: 'FR / EN',
@@ -2421,18 +2399,25 @@
       unknownTag: '',
       cardGrad: 'linear-gradient(170deg, #f8fafc 0%, #cbd5e1 46%, #475569 100%)',
       isHeroPoster: false,
-      cover: '/assets/card-silver.jpg',
+      // vraie image : miniature de « We Played Hide And Seek Across Switzerland » (Jet Lag: The Game)
+      cover: 'https://i.ytimg.com/vi/E8UmTJVDnUI/maxresdefault.jpg',
       platforms: ['YouTube', 'TikTok'],
       why: 'Course-poursuite réelle en train à travers l’Europe transformée en micro-défis urbains sur TikTok.',
       rec: { pole: 'Mediawan Sport / Divertissement', format: 'Série Aventure 6×45’', head: 'Adapter le format course ferroviaire avec talents FR.' },
       curve: [14, 20, 28, 39, 58, 77, 89],
       pillars: [{ n: 'Tension narrative', s: 26, m: 30 }, { n: 'Reprises Reels', s: 22, m: 25 }, { n: 'Sponsoring mobilité', s: 22, m: 25 }, { n: 'Audience 18-34', s: 19, m: 20 }],
-      videos: [{ id: 'gy662sV58fY', platform: 'YouTube', title: 'We Raced The Entire Length Of Japan', creator: 'Jet Lag', views: '2.8M' }],
+      videos: [
+        { id: 'PHjkSKQSzv4', platform: 'YouTube', title: 'We Played Hide And Seek Across Japan', creator: 'Jet Lag: The Game', views: '3,8 M' },
+        { id: 'E8UmTJVDnUI', platform: 'YouTube', title: 'We Played Hide And Seek Across Switzerland', creator: 'Jet Lag: The Game', views: '3 M' },
+        { id: 'EJFAw1VRcsA', platform: 'YouTube', title: 'We Raced To Visit The Most European Countries In 6 Days', creator: 'Jet Lag: The Game', views: '2,5 M' },
+        { id: 'Lhx1j6FShA8', platform: 'YouTube', title: 'We Raced The Entire Length Of Japan', creator: 'Jet Lag: The Game', views: '2,4 M' },
+        { id: 'giE5-sKMa4Q', platform: 'YouTube', title: 'We Played Hide And Seek Across The U.K.', creator: 'Jet Lag: The Game', views: '2,2 M' },
+      ],
     },
     {
       id: 'mw-sig-ws3',
       title: 'BESCHMEUT REMAKE',
-      shortCode: '06',
+      shortCode: '05',
       artist: '@atelier.noir',
       category: 'Fiction',
       market: 'FR',
@@ -2443,18 +2428,25 @@
       cardGrad: 'linear-gradient(155deg, #451a03 0%, #78350f 48%, #1c1917 100%)',
       isHeroPoster: true,
       showPlayOverlay: true,
-      cover: '/assets/card-noir.jpg',
+      // vraie image : miniature de « SILENT HUNT », thriller tourné à l’iPhone (Blake Ridder)
+      cover: 'https://i.ytimg.com/vi/N-P7vTHRXpY/maxresdefault.jpg',
       platforms: ['TikTok', 'Instagram'],
       why: 'Esthétique néo-polar nocturne tournée à l’iPhone dans le métro avec son spatialisé binaural.',
       rec: { pole: 'Mediawan Fiction', format: 'Mini-série thriller 6×20’', head: 'Rencontrer les deux réalisateurs émergents.' },
       curve: [11, 16, 24, 38, 57, 74, 88],
       pillars: [{ n: 'Signature visuelle', s: 26, m: 30 }, { n: 'Rétention vidéo', s: 22, m: 25 }, { n: 'Coût maîtrise', s: 21, m: 25 }, { n: 'Potentiel thriller', s: 19, m: 20 }],
-      videos: [{ id: 'QbXzfSn-jP4', platform: 'YouTube', title: 'Tag Across Europe', creator: 'Jet Lag', views: '1.7M' }],
+      videos: [
+        { id: 'gkzu0IDyYw0', platform: 'YouTube', title: 'iPhone 11 Cinematic 4K - Short film', creator: 'Mr Yoh', views: '2,4 M' },
+        { id: '1VHEEHwnEAk', platform: 'YouTube', title: 'UNSAVED (Short Film) | Shot on iPhone 16 Pro', creator: 'Kirk Mihelakos', views: '668 k' },
+        { id: 'Z0GpZ4Xl02s', platform: 'YouTube', title: 'Shot on iPhone 15 Pro Max | Sci-Fi Short Film in 4K HDR', creator: 'Blake Ridder', views: '579 k' },
+        { id: 'vAZ0JHGB-7w', platform: 'YouTube', title: 'The Trolley Problem (Short Film) | Shot on iPhone 16 Pro', creator: 'Kirk Mihelakos', views: '426 k' },
+        { id: 'N-P7vTHRXpY', platform: 'YouTube', title: 'Thriller Short Film | SILENT HUNT (Shot on iPhone 14)', creator: 'Blake Ridder', views: '92 k' },
+      ],
     },
     {
       id: 'mw-sig-ws4',
       title: 'Messagerie Vocale Chinée',
-      shortCode: '07',
+      shortCode: '06',
       artist: '@repondeur.99',
       category: 'Documentary',
       market: 'FR',
@@ -2464,13 +2456,20 @@
       unknownTag: 'Inconnu du grand public',
       cardGrad: 'linear-gradient(150deg, #0f766e 0%, #115e59 55%, #042f2e 100%)',
       isHeroPoster: false,
-      cover: '/assets/card-cyan.jpg',
+      // vraie image : miniature de Raphaël Mezrahi et les messages de son répondeur (RTL)
+      cover: 'https://i.ytimg.com/vi/E9OW-gNRzps/maxresdefault.jpg',
       platforms: ['TikTok', 'YouTube'],
       why: 'Micro-capsules d’archives audio reconstituées sur répondeurs achetés en brocante.',
       rec: { pole: 'Mediawan Docs', format: 'Docu-série hybride 8×26’', head: 'Développer une collection enquête patrimoine audio.' },
       curve: [10, 15, 22, 34, 52, 70, 86],
       pillars: [{ n: 'Originalité', s: 26, m: 30 }, { n: 'Partage commentaires', s: 21, m: 25 }, { n: 'Format docu', s: 21, m: 25 }, { n: 'Signaux faibles', s: 18, m: 20 }],
-      videos: [{ id: 'vXthU0h0pOQ', platform: 'YouTube', title: '72 Hour Challenge', creator: 'Jet Lag', views: '1.3M' }],
+      videos: [
+        { id: 'IarLZfCoK7U', platform: 'YouTube', title: 'Répondeur téléphonique fun', creator: 'Cross McPenna', views: '794 k' },
+        { id: 'Gph15QzCrUI', platform: 'YouTube', title: 'Répondeur Police nationale', creator: 'JL Pistachon rediffusion Live', views: '638 k' },
+        { id: 'cjnXDhUlKx8', platform: 'YouTube', title: 'VOIX OFF Répondeur', creator: 'Stéphanie Raynaud', views: '339 k' },
+        { id: 'E9OW-gNRzps', platform: 'YouTube', title: 'Raphaël Mezrahi garde les messages de son répondeur téléphonique depuis 30 ans pour piéger ses amis', creator: 'RTL', views: '261 k' },
+        { id: 'utxZt4SttmA', platform: 'YouTube', title: 'Messagerie vocale troll / drôle pour tous les téléphones', creator: 'Aether', views: '148 k' },
+      ],
     },
   ];
 
@@ -2483,7 +2482,6 @@
      Moins de 7 jours : chaque pilier compte à 85 % (trop tôt) ; plus de 21 jours : à 55 % (fenêtre passée). */
   const SIGNAL_MEASURES = {
     // signaux communs avec le Signal Radar : exactement les mesures de la version de David
-    'mw-sig-01': { velocity7d: 248, remixes7d: 480, anomalyX: 14.2, saveSharePct: 21.4, platforms: ['YouTube', 'TikTok', 'Instagram', 'Reddit', 'Google Trends'] },
     'mw-sig-03': { velocity7d: 214, remixes7d: 410, anomalyX: 14.8, saveSharePct: 22.4, platforms: ['YouTube', 'TikTok', 'Instagram', 'Google Trends'] },
     'mw-sig-07': { velocity7d: 168, remixes7d: 224, anomalyX: 11.8, saveSharePct: 16.9, platforms: ['YouTube', 'TikTok', 'Instagram', 'Reddit', 'Google Trends', 'Wikipedia'], wiki: 'Jet_Lag:_The_Game' },
     // signaux faibles propres au mur (démo) : mesures tirées de leur description
@@ -2494,7 +2492,7 @@
   };
   // ce qu'est la tendance (jamais une vidéo seule : les vidéos en sont les preuves)
   const TREND_TYPES = {
-    'mw-sig-01': 'format', 'mw-sig-03': 'talent', 'mw-sig-07': 'format',
+    'mw-sig-03': 'talent', 'mw-sig-07': 'format',
     'mw-sig-ws1': 'format', 'mw-sig-ws2': 'format', 'mw-sig-ws3': 'talent', 'mw-sig-ws4': 'format',
   };
   const TREND_TYPE_INFO = {
@@ -2611,13 +2609,14 @@
     user: readJson(STORAGE.AUTH, null),
     lang: 'fr',
     viewMode: 'radar', // 'radar' | 'dossiers'
-    apiPanelOpen: true,
     category: 'Tous',
-    focusIdx: 2, // Centered on KNIGHTS OF GUINEVERE
-    activeId: 'mw-sig-01',
+    focusIdx: 0, // première tendance du classement
+    activeId: 'mw-sig-ws1',
     activeBinderIdx: 16,
-    selectedKeyId: null,
     activeVidIdx: 0,
+    liveSignals: [], // micro-tendances en direct (Wikipédia, Webtoon, AniList, YouTube), rechargées par Release
+    importedSignals: [], // tendances importées par l'équipe (bouton Importer), mesurées par le même algorithme
+    rankFilter: 'all', // classement : 'all' | 'live' | 'demo'
     apiKeys: [],
     revealedIds: new Set(),
     orianeClusters: readJson(STORAGE.ORIANE_CLUSTERS, []),
@@ -2640,6 +2639,12 @@
     }
     if (p.includes('facebook')) {
       return `<svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1877f2"/><path d="M13.3 19.5v-6.2h2.1l.3-2.5h-2.4V9.3c0-.7.2-1.2 1.2-1.2h1.3V5.9c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3v1.8H8.6v2.5h2.1v6.2h2.6z" fill="#fff"/></svg>`;
+    }
+    if (p.includes('webtoon')) {
+      return `<svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#00d564"/><path d="M5.5 7.5h13v8h-6.2l-3.3 2.6v-2.6H5.5z" fill="#fff"/><text x="12" y="14.2" text-anchor="middle" font-family="Arial, sans-serif" font-size="6.4" font-weight="900" fill="#00b955">W</text></svg>`;
+    }
+    if (p.includes('anilist')) {
+      return `<svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0b1622"/><path d="M8.9 6.5h3l4.1 11h-2.6l-.9-2.6H8.6l-.9 2.6H5.2zm.4 6.3h2.8l-1.4-4.1z" fill="#3db4f2"/><path d="M15.2 6.5h2.6v11h-1.2l-1.4-3.9z" fill="#fff"/></svg>`;
     }
     if (p.includes('wiki')) {
       return `<svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#f4f4f2"/><text x="12" y="16.6" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="12.5" font-weight="700" fill="#111">W</text></svg>`;
@@ -2666,8 +2671,14 @@
         c.vel = `${c.measures.anomalyX}× leur audience`;
       }
       return scoreSignal(c);
-    });
-    const combined = [...CURATED_SIGNALS, ...clusters];
+    }).filter(Boolean);
+    // en direct d'abord (meilleur score en tête), puis les signaux de démonstration
+    // (seuls les relevés Oriane faits avec une vraie clé sont marqués « en direct »)
+    // une tendance importée déjà relevée par Release n'apparaît qu'une fois (celle de Release)
+    const liveTitles = new Set((state.liveSignals || []).map((s) => normTitle(s.title)));
+    const imported = (state.importedSignals || []).filter((s) => !liveTitles.has(normTitle(s.title)));
+    const live = [...clusters.filter((c) => c.live), ...(state.liveSignals || []), ...imported].sort((a, b) => (b.score || 0) - (a.score || 0));
+    const combined = [...live, ...CURATED_SIGNALS, ...clusters.filter((c) => !c.live)];
     const seen = new Set();
     state.allSignals = combined.filter((s) => {
       if (!s || seen.has(s.id)) return false;
@@ -2687,28 +2698,330 @@
     return list[state.focusIdx] || state.allSignals.find((s) => s.id === state.activeId) || state.allSignals[0];
   }
 
-  /* Keys Engine */
-  function initApiKeys() {
-    let loaded = readJson(STORAGE.KEYS, null);
-    if (!Array.isArray(loaded) || !loaded.length) {
-      const legacyOriane = String(localStorage.getItem(STORAGE.LEGACY_ORIANE) || '').trim();
-      loaded = [
-        { id: 'k-tiktok', provider: 'tiktok', value: legacyOriane || 'oriane_tk_9a48f2e1c07d55b8', comment: 'Utilisation Oriane pour l’analyse des trends' },
-        { id: 'k-insta', provider: 'instagram', value: 'oriane_ig_7c12d84f2b91a30e', comment: 'Collecte Reels signaux faibles ≤14j' },
-        { id: 'k-youtube', provider: 'youtube', value: 'oriane_yt_4e98c31a6f72b19d', comment: 'Détection Shorts & pilotes animation' },
-      ];
-      if (legacyOriane) {
-        loaded.unshift({ id: 'k-oriane', provider: 'oriane', value: legacyOriane, comment: 'Clé principale Oriane connectée' });
-      }
-      writeJson(STORAGE.KEYS, loaded);
-    }
-    state.apiKeys = loaded;
-    state.selectedKeyId = null;
+  /* ===== Gestion des clés API : chaque clé est testée auprès du vrai service, voyant vert ou rouge ===== */
+  // connecteurs toujours affichés (ceux qui alimentent le score), puis les clés ajoutées sous un autre nom
+  // pour chaque application : l'API officielle à brancher et ce qu'elle apporte au score et au classement Mediawan
+  const CONNECTORS = [
+    {
+      provider: 'oriane', name: 'Oriane', api: 'Oriane REST API', feeds: true,
+      purpose: 'Vérifie chaque tendance repérée sur Wikipédia, Webtoon ou YouTube sur TikTok, Reels et Shorts : créateurs qui la reprennent, vues des petits comptes, rythme de la semaine. Repère aussi de nouveaux formats. Alimente les 4 piliers et le verdict « va percer ».',
+      purposeEn: 'Checks every trend found on Wikipedia, Webtoon or YouTube against TikTok, Reels and Shorts: creators picking it up, small-account views, weekly pace. Also finds new formats. Feeds all 4 pillars and the “will break out” verdict.',
+      hint: 'Jeton Bearer : app.oriane.xyz › Billing › API', keyUrl: 'https://app.oriane.xyz',
+    },
+    {
+      provider: 'youtube', name: 'YouTube', api: 'YouTube Data API v3', feeds: true,
+      purpose: 'Mesure les formats où de petits créateurs (moins de 150 000 abonnés) font plusieurs fois leur audience en vues. Alimente « Remix » et « Passage inter-apps ».',
+      purposeEn: 'Measures formats where small creators (under 150K subscribers) get several times their audience in views. Feeds “Remix” and “Cross-app jump”.',
+      hint: 'Clé Google Cloud (AIza…) avec « YouTube Data API v3 » activée', keyUrl: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com',
+    },
+    {
+      provider: 'tiktok', name: 'TikTok', api: 'TikTok Research API', viaOriane: true, feeds: true,
+      purpose: 'Recherche les vidéos d’un mot-clé ou d’un hashtag avec leurs vues et partages, pour confirmer qu’une tendance passe sur TikTok. Accès réservé aux chercheurs : sinon, TikTok arrive par Oriane.',
+      purposeEn: 'Searches videos for a keyword or hashtag with views and shares, to confirm a trend is moving on TikTok. Researcher access only: otherwise TikTok comes through Oriane.',
+      hint: 'client_key:client_secret (TikTok for Developers), ou un jeton d’accès', keyUrl: 'https://developers.tiktok.com/products/research-api/',
+    },
+    {
+      provider: 'instagram', name: 'Instagram', api: 'Instagram Graph API · recherche de hashtags', viaOriane: true, feeds: true,
+      purpose: 'Publications récentes et populaires d’un hashtag, pour confirmer le passage d’une tendance sur Reels. Demande un compte Business validé par Meta : sinon, Instagram arrive par Oriane.',
+      purposeEn: 'Recent and top posts for a hashtag, to confirm a trend is reaching Reels. Needs a Meta-approved Business account: otherwise Instagram comes through Oriane.',
+      hint: 'Jeton Instagram Graph API (IG… ou EAA…)', keyUrl: 'https://developers.facebook.com/docs/instagram-platform',
+    },
+    {
+      provider: 'facebook', name: 'Facebook', api: 'Meta Graph API · Pages', feeds: false,
+      purpose: 'Engagement des pages Facebook que vous gérez (réactions, partages, commentaires). Meta ne publie pas de tendances : sert au suivi des pages Mediawan, pas au score.',
+      purposeEn: 'Engagement on the Facebook pages you manage (reactions, shares, comments). Meta publishes no trends: used to follow Mediawan pages, not for the score.',
+      hint: 'Jeton de Page (EAA…) : Meta for Developers › Graph API Explorer', keyUrl: 'https://developers.facebook.com/tools/explorer/',
+    },
+    {
+      provider: 'wikipedia', name: 'Wikipédia', api: 'Wikimedia Pageviews API', keyless: true, feeds: true,
+      purpose: 'Pages vues jour par jour des séries, films, animés et livres récents. Donne l’élan sur 7 jours et l’écart avec leur niveau habituel.',
+      purposeEn: 'Daily page views for recent series, films, anime and books. Gives the 7-day momentum and the gap with their usual level.',
+      keyUrl: 'https://wikitech.wikimedia.org/wiki/Analytics/AQS/Pageviews',
+    },
+    {
+      provider: 'webtoon', name: 'Webtoon', api: 'AniList GraphQL API · liens WEBTOON', keyless: true, feeds: true,
+      purpose: 'Webtoons et manhwas encore confidentiels qui gagnent des lecteurs chaque jour : des IP à optionner avant une adaptation. Webtoon n’a pas d’API publique, d’où le passage par AniList.',
+      purposeEn: 'Webtoons and manhwa still under the radar that gain readers every day: IP to option before an adaptation. Webtoon has no public API, hence AniList.',
+      keyUrl: 'https://docs.anilist.co',
+    },
+  ];
+  const PROVIDER_NAMES = {
+    oriane: 'Oriane', youtube: 'YouTube Data', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook',
+    wikipedia: 'Wikipédia', webtoon: 'Webtoon', anilist: 'AniList', openai: 'OpenAI', anthropic: 'Claude (Anthropic)', reddit: 'Reddit',
+  };
+  const KEYLESS = new Set(['wikipedia', 'webtoon', 'anilist']);
+  const FAKE_DEMO_KEY = /^oriane_(tk|ig|yt)_[0-9a-f]{16}$/;
+  let keysServer = null; // { at, open: [...], server: [...] } : connecteurs sans clé et clés posées sur Vercel
+  let keysServerLoading = null;
+
+  // même reconnaissance que le serveur (api/keys.js) : par le nom saisi, puis par la forme de la clé
+  function detectProvider(name = '', key = '') {
+    const n = String(name).toLowerCase();
+    const k = String(key).trim();
+    if (/oriane/.test(n)) return 'oriane';
+    if (/webtoon/.test(n)) return 'webtoon';
+    if (/wiki/.test(n)) return 'wikipedia';
+    if (/anilist/.test(n)) return 'anilist';
+    if (/tik ?tok/.test(n)) return 'tiktok';
+    if (/insta/.test(n) || /^IG[A-Za-z0-9]/.test(k)) return 'instagram';
+    if (/you ?tube|\byt\b/.test(n) || /^AIza/.test(k)) return 'youtube';
+    if (/face ?book|\bmeta\b|\bfb\b/.test(n) || /^EAA/.test(k)) return 'facebook';
+    if (/anthropic|claude/.test(n) || /^sk-ant-/.test(k)) return 'anthropic';
+    if (/open ?ai|chat ?gpt|\bgpt\b/.test(n) || /^sk-/.test(k)) return 'openai';
+    if (/reddit/.test(n)) return 'reddit';
+    return 'unknown';
   }
 
-  function getOrianeKey() {
-    const k = state.apiKeys.find((x) => x.provider === 'oriane' && x.value);
-    return k ? k.value : (localStorage.getItem(STORAGE.LEGACY_ORIANE) || '');
+  function initApiKeys() {
+    const loaded = readJson(STORAGE.KEYS, []);
+    const legacyOriane = String(localStorage.getItem(STORAGE.LEGACY_ORIANE) || '').trim();
+    // les anciens jetons de démonstration (jamais valides) sont retirés ; une seule clé par service
+    const seen = new Set();
+    const keys = (Array.isArray(loaded) ? loaded : [])
+      .filter((k) => k && k.value && !FAKE_DEMO_KEY.test(String(k.value).trim()))
+      .map((k) => {
+        const provider = k.provider && k.provider !== 'unknown' ? k.provider : detectProvider(k.name, k.value);
+        return {
+          id: k.id || `k-${Math.random().toString(36).slice(2, 9)}`, provider,
+          name: k.name || PROVIDER_NAMES[provider] || provider, value: String(k.value).trim(),
+          status: k.status && k.status !== 'checking' ? k.status : 'unchecked', message: k.message || '', usedFor: k.usedFor || '', checkedAt: k.checkedAt || 0,
+        };
+      })
+      .filter((k) => k.provider === 'unknown' || (!seen.has(k.provider) && seen.add(k.provider)));
+    if (legacyOriane && !FAKE_DEMO_KEY.test(legacyOriane) && !seen.has('oriane')) {
+      keys.unshift({ id: 'k-oriane', provider: 'oriane', name: 'Oriane', value: legacyOriane, status: 'unchecked', message: '', usedFor: '', checkedAt: 0 });
+    }
+    state.apiKeys = keys;
+    saveKeys();
+  }
+  function saveKeys() { writeJson(STORAGE.KEYS, state.apiKeys); }
+  function keyFor(provider) { return state.apiKeys.find((k) => k.provider === provider); }
+  // clé utilisée pour les mesures uniquement si le service l'a acceptée
+  function validKey(provider) { const k = keyFor(provider); return k && k.status === 'ok' ? k.value : ''; }
+  function getOrianeKey() { const k = keyFor('oriane'); return k && k.status !== 'invalid' ? k.value : ''; }
+
+  async function verifyStoredKey(k) {
+    k.status = 'checking';
+    renderKeysModal();
+    let r;
+    try {
+      const res = await fetch('/api/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: k.provider, name: k.name, key: k.value }) });
+      r = await res.json();
+    } catch {
+      r = { ok: false, status: 'error', message: 'Serveur du mur injoignable' };
+    }
+    const cur = state.apiKeys.find((x) => x.id === k.id);
+    if (!cur) return null;
+    Object.assign(cur, {
+      status: r.ok ? 'ok' : ['unsupported', 'error', 'missing'].includes(r.status) ? r.status : 'invalid',
+      message: r.message || '', usedFor: r.usedFor || '', checkedAt: Date.now(),
+    });
+    saveKeys();
+    if (cur.provider === 'oriane') { state.orianeOnline = cur.status === 'ok'; updateOrianePill(); }
+    renderKeysModal();
+    return cur;
+  }
+  function verifyAllKeys(maxAgeMs = 10 * 60_000) {
+    const todo = state.apiKeys.filter((k) => k.status === 'unchecked' || Date.now() - (k.checkedAt || 0) > maxAgeMs);
+    return Promise.all(todo.map(verifyStoredKey));
+  }
+  function loadKeysServer(force = false) {
+    if (!force && keysServer && Date.now() - keysServer.at < 5 * 60_000) return Promise.resolve(keysServer);
+    if (keysServerLoading) return keysServerLoading;
+    keysServerLoading = fetch('/api/keys')
+      .then((r) => r.json())
+      .then((d) => { keysServer = { at: Date.now(), open: d.open || [], server: d.server || [] }; return keysServer; })
+      .catch(() => { keysServer = { at: Date.now(), open: [], server: [], error: true }; return keysServer; })
+      .finally(() => {
+        keysServerLoading = null;
+        const srvOriane = keysServer.server.find((s) => s.provider === 'oriane');
+        if (srvOriane && srvOriane.ok && !keyFor('oriane')) { state.orianeOnline = true; updateOrianePill(); }
+        renderKeysModal();
+      });
+    return keysServerLoading;
+  }
+
+  const maskKey = (v) => (v.length <= 12 ? `${v.slice(0, 3)}••••••` : `${v.slice(0, 7)}••••••${v.slice(-4)}`);
+  const lightOf = (st) => (st === 'ok' ? 'on' : st === 'checking' || st === 'unchecked' ? 'wait' : 'off');
+  function keyNote(k, fr) {
+    if (k.status === 'checking' || k.status === 'unchecked') return fr ? 'Test en cours…' : 'Checking…';
+    if (k.status === 'ok') return k.message || k.usedFor;
+    return k.message || (fr ? 'Clé refusée' : 'Key rejected');
+  }
+  // une ligne par connecteur : clé de l'utilisateur, sinon clé serveur, sinon « via Oriane », sinon manquante
+  function connectorRows() {
+    const fr = state.lang !== 'en';
+    const srv = (p) => (keysServer?.server || []).find((s) => s.provider === p);
+    const open = (p) => (keysServer?.open || []).find((s) => s.provider === p);
+    const orianeOk = keyFor('oriane')?.status === 'ok' || !!srv('oriane')?.ok;
+    const rows = CONNECTORS.map((c) => {
+      const k = keyFor(c.provider);
+      // une clé collée mais refusée ne masque pas une clé serveur qui fonctionne (c'est celle-là que le mur utilise)
+      const srvOk = srv(c.provider);
+      if (k && k.status === 'invalid' && srvOk && srvOk.ok) {
+        return { c, key: k, light: 'on', label: c.name, valueText: fr ? 'Clé serveur' : 'Server key',
+          note: fr ? `${srvOk.message} · la clé collée ici est refusée : supprimez-la` : `${srvOk.message} · the key pasted here is rejected: delete it` };
+      }
+      if (k) return { c, key: k, light: lightOf(k.status), label: c.name, valueText: maskKey(k.value), note: keyNote(k, fr) };
+      if (c.keyless) {
+        const o = open(c.provider);
+        return { c, light: !keysServer ? 'wait' : o?.ok ? 'on' : 'off', label: c.name, valueText: fr ? 'Sans clé' : 'No key needed', note: o ? o.message : (fr ? 'Test en cours…' : 'Checking…'), retest: true };
+      }
+      const s = srv(c.provider);
+      if (s) return { c, light: s.ok ? 'on' : 'off', label: c.name, valueText: fr ? 'Clé serveur' : 'Server key', note: s.message, retest: true };
+      if (c.viaOriane && orianeOk) return { c, light: 'on', label: c.name, valueText: 'Via Oriane', note: fr ? 'Couvert par votre clé Oriane (TikTok, Reels, Shorts)' : 'Covered by your Oriane key (TikTok, Reels, Shorts)' };
+      return { c, light: 'off', label: c.name, valueText: fr ? 'Clé manquante' : 'Missing key', note: `${fr ? 'Clé manquante' : 'Missing key'} · ${c.hint}`, missing: true };
+    });
+    state.apiKeys.filter((k) => !CONNECTORS.some((c) => c.provider === k.provider)).forEach((k) => {
+      rows.push({ c: { provider: k.provider, name: k.name }, key: k, light: lightOf(k.status), label: k.name, valueText: maskKey(k.value), note: keyNote(k, fr) });
+    });
+    return rows;
+  }
+
+  const AKM_ICONS = {
+    eye: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10.6 10.6 0 0 1 12 4c6.4 0 10 8 10 8a17.6 17.6 0 0 1-2.2 3.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2"/><path d="m2 2 20 20"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+    retest: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>',
+  };
+
+  function renderKeysModal() {
+    const list = document.getElementById('akm-list');
+    if (!list || !document.getElementById('api-modal')?.classList.contains('open')) return;
+    const fr = state.lang !== 'en';
+    const rows = connectorRows();
+    const active = rows.filter((r) => r.light === 'on').length;
+    document.getElementById('akm-count').textContent = fr ? `CONNECTEURS (${rows.length}) · ${active} ACTIFS` : `CONNECTORS (${rows.length}) · ${active} ACTIVE`;
+    list.innerHTML = rows.map((r) => {
+      const k = r.key;
+      const shown = k && state.revealedIds.has(k.id);
+      const lightTitle = r.light === 'on' ? (fr ? 'Fonctionne' : 'Working') : r.light === 'wait' ? (fr ? 'Test en cours' : 'Checking') : (fr ? 'Ne fonctionne pas' : 'Not working');
+      const actions = k
+        ? `<button type="button" class="akm-ic" data-act="reveal" data-id="${esc(k.id)}" title="${shown ? (fr ? 'Masquer' : 'Hide') : (fr ? 'Afficher' : 'Show')}" aria-label="${fr ? 'Afficher la clé' : 'Show key'}">${shown ? AKM_ICONS.eyeOff : AKM_ICONS.eye}</button>
+           <button type="button" class="akm-ic" data-act="copy" data-id="${esc(k.id)}" title="${fr ? 'Copier' : 'Copy'}" aria-label="${fr ? 'Copier la clé' : 'Copy key'}">${AKM_ICONS.copy}</button>
+           <button type="button" class="akm-ic danger" data-act="delete" data-id="${esc(k.id)}" title="${fr ? 'Supprimer' : 'Delete'}" aria-label="${fr ? 'Supprimer la clé' : 'Delete key'}">${AKM_ICONS.trash}</button>`
+        : r.missing
+          ? `<button type="button" class="akm-addkey" data-act="fill" data-name="${esc(r.c.name)}">+ ${fr ? 'Clé' : 'Key'}</button>`
+          : `<button type="button" class="akm-ic" data-act="retest" title="${fr ? 'Tester à nouveau' : 'Test again'}" aria-label="${fr ? 'Tester à nouveau' : 'Test again'}">${AKM_ICONS.retest}</button>`;
+      const c = r.c;
+      const purpose = fr ? c.purpose : c.purposeEn || c.purpose;
+      const feedTag = c.api ? `<span class="akm-feed${c.feeds ? '' : ' no'}">${c.feeds ? (fr ? 'Score' : 'Score') : (fr ? 'Suivi' : 'Tracking')}</span>` : '';
+      return `<div class="akm-row${r.light === 'off' ? ' is-off' : ''}">
+        <button type="button" class="akm-light ${r.light}" data-act="${k ? 'verify' : 'retest'}" data-id="${k ? esc(k.id) : ''}" title="${esc(lightTitle)} · ${fr ? 'cliquer pour tester' : 'click to test'}" aria-label="${esc(lightTitle)}"></button>
+        <div class="akm-nm">
+          <div class="akm-nl"><b>${esc(r.label)}</b>${c.api ? `<a class="akm-api" href="${esc(c.keyUrl || '#')}" target="_blank" rel="noopener noreferrer" title="${fr ? 'Documentation et création de la clé' : 'Docs and key creation'}">${esc(c.api)} ↗</a>` : ''}${feedTag}</div>
+          ${purpose ? `<p class="akm-use">${esc(purpose)}</p>` : ''}
+          <small class="akm-st ${r.light}" title="${esc(r.note || '')}">${esc(r.note || '')}</small>
+        </div>
+        <div class="akm-side">
+          <code class="akm-val${k ? '' : ' plain'}">${esc(shown ? k.value : r.valueText)}</code>
+          <div class="akm-acts">${actions}</div>
+        </div>
+      </div>`;
+    }).join('');
+    const srvCount = (keysServer?.server || []).length;
+    document.getElementById('akm-foot').innerHTML = fr
+      ? `<i class="akm-light on"></i> la clé répond · <i class="akm-light off"></i> refusée ou manquante. Les connecteurs verts alimentent le score d’émergence et le classement.${srvCount ? ` ${srvCount} clé${srvCount > 1 ? 's' : ''} posée${srvCount > 1 ? 's' : ''} sur le serveur.` : ''}`
+      : `<i class="akm-light on"></i> key works · <i class="akm-light off"></i> rejected or missing. Green connectors feed the emergence score and the ranking.${srvCount ? ` ${srvCount} server key${srvCount > 1 ? 's' : ''}.` : ''}`;
+  }
+
+  function updateKeyHint() {
+    const hint = document.getElementById('akm-hint');
+    if (!hint) return;
+    const fr = state.lang !== 'en';
+    const p = detectProvider(document.getElementById('akm-name')?.value, document.getElementById('akm-key')?.value);
+    const c = CONNECTORS.find((x) => x.provider === p);
+    hint.classList.remove('err');
+    hint.textContent = KEYLESS.has(p)
+      ? (fr ? 'Ce connecteur n’a pas besoin de clé : il est déjà actif.' : 'This connector needs no key: it is already active.')
+      : c ? c.hint : p !== 'unknown' ? (fr ? `Reconnu : ${PROVIDER_NAMES[p]}` : `Recognised: ${PROVIDER_NAMES[p]}`) : '';
+  }
+
+  async function addKeyFromForm(e) {
+    e.preventDefault();
+    const fr = state.lang !== 'en';
+    const nameEl = document.getElementById('akm-name');
+    const keyEl = document.getElementById('akm-key');
+    const name = nameEl.value.trim();
+    const value = keyEl.value.trim();
+    if (!name || !value) return;
+    const provider = detectProvider(name, value);
+    if (KEYLESS.has(provider)) { updateKeyHint(); return; }
+    let k = provider !== 'unknown' ? keyFor(provider) : state.apiKeys.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    const label = provider !== 'unknown' ? PROVIDER_NAMES[provider] : name;
+    if (k) Object.assign(k, { name: label, value, status: 'unchecked', message: '', usedFor: '', checkedAt: 0 });
+    else {
+      k = { id: `k-${Date.now().toString(36)}`, provider, name: label, value, status: 'unchecked', message: '', usedFor: '', checkedAt: 0 };
+      state.apiKeys.push(k);
+    }
+    if (provider === 'oriane') localStorage.setItem(STORAGE.LEGACY_ORIANE, value);
+    saveKeys();
+    nameEl.value = '';
+    keyEl.value = '';
+    keyEl.type = 'password';
+    updateKeyHint();
+    const r = await verifyStoredKey(k);
+    if (!r) return;
+    pushNotif(r.status === 'ok' ? (fr ? `Clé ${r.name} active` : `${r.name} key active`) : (fr ? `Clé ${r.name} refusée` : `${r.name} key rejected`), r.message);
+    // une nouvelle source fiable : le score est recalculé tout de suite avec elle
+    if (r.status === 'ok' && (provider === 'youtube' || provider === 'oriane')) refreshLive({ force: true });
+  }
+
+  function onKeysListClick(e) {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const fr = state.lang !== 'en';
+    const k = b.dataset.id ? state.apiKeys.find((x) => x.id === b.dataset.id) : null;
+    const act = b.dataset.act;
+    AudioFx.click();
+    if (act === 'reveal' && k) {
+      if (state.revealedIds.has(k.id)) state.revealedIds.delete(k.id); else state.revealedIds.add(k.id);
+      renderKeysModal();
+    } else if (act === 'copy' && k) {
+      navigator.clipboard?.writeText(k.value).then(() => { b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 900); }).catch(() => {});
+    } else if (act === 'delete' && k) {
+      state.apiKeys = state.apiKeys.filter((x) => x.id !== k.id);
+      state.revealedIds.delete(k.id);
+      if (k.provider === 'oriane') { localStorage.removeItem(STORAGE.LEGACY_ORIANE); state.orianeOnline = false; updateOrianePill(); }
+      saveKeys();
+      renderKeysModal();
+      pushNotif(fr ? 'Clé API supprimée' : 'API key deleted', k.name);
+      if (k.provider === 'youtube' || k.provider === 'oriane') refreshLive({ force: true });
+    } else if (act === 'verify' && k) {
+      verifyStoredKey(k);
+    } else if (act === 'retest') {
+      keysServer = null;
+      renderKeysModal();
+      loadKeysServer(true);
+    } else if (act === 'fill') {
+      document.getElementById('akm-name').value = b.dataset.name || '';
+      updateKeyHint();
+      document.getElementById('akm-key')?.focus({ preventScroll: true });
+    }
+  }
+
+  function openApiModal(prefillName = '') {
+    if (imRun) closeImmersive();
+    closeModals();
+    closeVotePop();
+    const wall = document.getElementById('wall');
+    wall.classList.add('modal-open', 'api-open');
+    document.getElementById('api-modal').classList.add('open');
+    document.getElementById('btn-nav-api')?.classList.add('active');
+    if (prefillName) document.getElementById('akm-name').value = prefillName;
+    updateKeyHint();
+    renderKeysModal();
+    loadKeysServer();
+    verifyAllKeys();
+    document.getElementById(prefillName ? 'akm-key' : 'akm-name')?.focus({ preventScroll: true, focusVisible: false });
+  }
+
+  function updateOrianePill() {
+    const pill = document.getElementById('api-oriane-status-btn');
+    if (!pill) return;
+    pill.textContent = state.orianeOnline ? '● Oriane' : '● Demo';
+    pill.classList.toggle('off', !state.orianeOnline);
   }
 
   function pushNotif(title, detail) {
@@ -2731,73 +3044,33 @@
       : `<div style="font-size:11px;color:var(--ink-soft);padding:8px">Aucune alerte pour le moment.</div>`;
   }
 
-  function renderApiPanel() {
-    const listEl = document.getElementById('token-list');
-    if (!listEl) return;
-    listEl.innerHTML = state.apiKeys.map((k) => {
-      const shown = state.revealedIds.has(k.id);
-      const valStr = shown ? k.value : `Token  ${'•'.repeat(16)}`;
-      const isSel = state.selectedKeyId === k.id;
-      return `<div class="token-row ${isSel ? 'selected' : ''}" data-key-id="${esc(k.id)}">
-        <div class="token-plat-ico" title="${esc(k.provider)}">${platformIconSvg(k.provider)}</div>
-        <button type="button" class="token-box" data-reveal-id="${esc(k.id)}" title="${esc(k.comment || 'Cliquer pour afficher/sélectionner')}">
-          <span class="token-text">${esc(valStr)}</span>
-        </button>
-        <button type="button" class="token-del-btn" data-del-id="${esc(k.id)}" title="Supprimer cette clé" aria-label="Supprimer">
-          <svg width="13" height="14" viewBox="0 0 14 16" fill="none"><path d="M2 4h10M5 4V2.5h4V4M3.5 4l.7 9.2c.1.7.6 1.3 1.3 1.3h3c.7 0 1.2-.6 1.3-1.3L10.5 4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </div>`;
-    }).join('');
-
-    const sel = state.apiKeys.find((x) => x.id === state.selectedKeyId) || state.apiKeys[0];
-    const cInput = document.getElementById('key-comment-input');
-    if (cInput && sel && document.activeElement !== cInput) {
-      cInput.value = sel.comment || '';
-    }
-
-    listEl.querySelectorAll('[data-reveal-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.revealId;
-        state.selectedKeyId = id;
-        if (state.revealedIds.has(id)) state.revealedIds.delete(id);
-        else state.revealedIds.add(id);
-        renderApiPanel();
-      });
-    });
-
-    listEl.querySelectorAll('[data-del-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.delId;
-        const removed = state.apiKeys.find((k) => k.id === id);
-        state.apiKeys = state.apiKeys.filter((k) => k.id !== id);
-        writeJson(STORAGE.KEYS, state.apiKeys);
-        if (state.selectedKeyId === id) state.selectedKeyId = state.apiKeys[0]?.id || null;
-        renderApiPanel();
-        if (removed && (removed.provider === 'youtube' || removed.provider === 'facebook')) releaseCache = null;
-        if (removed) pushNotif('Clé API supprimée', removed.provider.toUpperCase());
-      });
-    });
-  }
-
   async function verifyOrianeStatus() {
     const pill = document.getElementById('api-oriane-status-btn');
-    if (!pill) return;
     try {
       const k = getOrianeKey();
       const res = await fetch('/api/discover?action=verify-oriane', { headers: k ? { 'x-oriane-api-key': k } : {} });
       const d = await res.json();
       state.orianeOnline = Boolean(d.ok);
-      pill.textContent = d.ok ? '● Oriane' : '● Demo';
-      pill.classList.toggle('off', !d.ok);
-      pill.title = d.message || 'Statut Oriane';
+      updateOrianePill();
+      if (pill) pill.title = d.message || 'Statut Oriane';
     } catch {
-      pill.textContent = '● Local';
+      if (pill) pill.textContent = '● Local';
     }
   }
 
   /* Render Cards Carousel (RADAR) */
   function buildCardCopyHtml(s, focused) {
     const isGreen = /\+|potentiel/i.test(s.vel || '');
+    if (s.live) {
+      const fr = state.lang !== 'en';
+      // carte en direct : la source et la vraie croissance mesurée
+      return focused
+        ? `<div class="card-headline">${esc(s.title)}</div>
+          <div class="card-sub-stat ${isGreen ? '' : 'neutral'}">SIGNAL ${s.score}/100 · ${esc(s.vel)}</div>
+          <div class="card-sub-unknown"><i class="live-dot"></i>${esc(s.unknownTag || (fr ? 'En direct' : 'Live'))}</div>`
+        : `<div class="card-headline"><i class="live-dot"></i>${esc([(s.sourceLabel || (fr ? 'En direct' : 'Live')).toUpperCase(), s.market].filter(Boolean).join(' · '))}</div>
+          <div class="card-sub-stat ${isGreen ? '' : 'neutral'}">${esc(s.vel || '')}</div>`;
+    }
     if (focused) {
       const subText = esc(s.isHeroPoster && !s.showPlayOverlay ? (s.vel || `SIGNAL ${s.score}/100`) : `SIGNAL ${s.score}/100`);
       return `<div class="card-headline">${esc(s.title)}</div>
@@ -2808,7 +3081,30 @@
       <div class="card-sub-stat ${isGreen ? '' : 'neutral'}">${esc(s.vel || 'Inconnu du grand public')}</div>`;
   }
 
+  // barre des catégories au-dessus du radar : un clic ne garde que les tendances de la catégorie
+  function renderCatBar() {
+    const bar = document.getElementById('cat-bar');
+    if (!bar) return;
+    const fr = state.lang !== 'en';
+    const all = state.allSignals || [];
+    const cats = sortedCategories(all);
+    const btn = (id, label, n) => `<button type="button" class="${state.category === id ? 'on' : ''}" data-cat="${esc(id)}" aria-pressed="${state.category === id}">${esc(label)}<small>${n}</small></button>`;
+    bar.innerHTML = btn('Tous', fr ? 'Tout' : 'All', all.length) + cats.map((c) => btn(c, categoryLabel(c, fr) || c, all.filter((s) => s.category === c).length)).join('');
+    bar.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {
+      AudioFx.click();
+      state.category = b.dataset.cat;
+      // la meilleure tendance de la catégorie au centre du radar
+      const list = getFilteredSignals();
+      const best = [...list].sort((x, y) => (y.score || 0) - (x.score || 0))[0];
+      state.focusIdx = Math.max(0, best ? list.indexOf(best) : 0);
+      if (list[state.focusIdx]) { state.activeId = list[state.focusIdx].id; state.activeBinderIdx = getPrimaryBinderIdx(state.activeId); }
+      renderCardCarousel();
+      renderBinders();
+    }));
+  }
+
   function renderCardCarousel() {
+    renderCatBar();
     const list = getFilteredSignals();
     const track = document.getElementById('card-track');
     if (!track) return;
@@ -2825,7 +3121,9 @@
       const focused = idx === state.focusIdx;
       const thumb = s.cover || '';
       // la photo remplit toute la carte ; le dégradé de la carte ne sert plus que de fond si l'image ne charge pas
-      const media = `${thumb ? `<img class="portrait-bg" src="${esc(thumb)}" alt="${esc(s.title)}" onerror="this.style.display='none'" />` : ''}
+      // tendance en direct sans visuel : son titre s'affiche en grand sur le dégradé de sa catégorie
+      const noImg = s.live ? `<div class="live-noimg" aria-hidden="true"><b>${esc(s.title)}</b></div>` : '';
+      const media = `${thumb ? `<img class="portrait-bg" src="${esc(thumb)}" alt="${esc(s.title)}" onerror="this.style.display='none'" />` : noImg}
            ${!s.isHeroPoster || s.showPlayOverlay ? '<span class="hero-play-circle">▶</span>' : ''}`;
       const rank = rankOf.get(s.id);
 
@@ -3008,7 +3306,12 @@
     const today = new Date();
     today.setHours(12, 0, 0, 0);
     const base = Math.max(1, pts[0]);
-    const ago = (i) => Math.round(CURVE_SPAN_DAYS * (1 - i / (n - 1)));
+    // signaux en direct : vraies dates des relevés ; sinon les points sont répartis sur 21 jours
+    const real = sig && Array.isArray(sig.curveDates) && sig.curveDates.length === n
+      ? sig.curveDates.map((d) => new Date(`${String(d).slice(0, 10)}T12:00:00`)) : null;
+    const ago = real
+      ? (i) => Math.max(0, Math.round((today - real[i]) / 86_400_000))
+      : (i) => Math.round(CURVE_SPAN_DAYS * (1 - i / (n - 1)));
     return pts.map((v, i) => ({
       v, i, n,
       date: new Date(today.getTime() - ago(i) * 86_400_000),
@@ -3026,9 +3329,10 @@
     const g = CURVE_GEOM[kind];
     const last = model[model.length - 1];
     const lp = g(last.v, last.i, last.n);
+    const span = Math.max(1, Math.round((last.date - model[0].date) / 86_400_000)) || CURVE_SPAN_DAYS;
     return `<div class="cv-layer cv-${kind}" data-kind="${kind}">
       ${model.map((m) => { const p = g(m.v, m.i, m.n); return `<i class="cv-pt" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%"></i>`; }).join('')}
-      <div class="cv-end" style="left:${lp.x.toFixed(2)}%;top:${lp.y.toFixed(2)}%"><b>${esc(fmtPct(last.cum))}</b> ${fr ? `en ${CURVE_SPAN_DAYS} j` : `in ${CURVE_SPAN_DAYS}d`}</div>
+      <div class="cv-end" style="left:${lp.x.toFixed(2)}%;top:${lp.y.toFixed(2)}%" title="${fr ? `Dernier point de la courbe comparé au premier, il y a ${span} jours (la vélocité compare seulement les 7 derniers jours aux 7 d’avant)` : `Last point of the curve vs the first, ${span} days ago (velocity only compares the last 7 days with the 7 before)`}"><b>${esc(fmtPct(last.cum))}</b> ${fr ? `depuis ${span} j` : `over ${span}d`}</div>
       <i class="cv-guide"></i><i class="cv-dot"></i>
       <div class="cv-tip" role="status" aria-live="polite"><b class="p"></b><span class="d"></span><span class="s"></span></div>
     </div>`;
@@ -3106,7 +3410,7 @@
             <div class="dos-box-val">${sig.score}/100</div>
           </div>
           <div class="dos-box">
-            <div class="dos-box-lbl">Vélocité</div>
+            <div class="dos-box-lbl">Vélocité 7 j</div>
             <div class="dos-box-val mint">${esc(sig.vel)}</div>
           </div>
           <div class="dos-box">
@@ -3164,7 +3468,8 @@
     CAM_GLASS: { x: 123, y: 0, w: 1292, h: 727 },
     CAM_FULL: { x: 153, y: 12, w: 1232, h: 692 },
     POSTER_GLASS: { x: 0, y: 0, w: 640, h: 654, ims: 50, imt: 4, pos: '50% 32%' },
-    PLATFORM_ORDER: ['TikTok', 'Instagram', 'X', 'YouTube', 'Reddit', 'Google Trends', 'Wikipedia'],
+    // Google Trends compte dans le score mais n'est pas affiché (pas d'icône : il est écarté de la rangée)
+    PLATFORM_ORDER: ['TikTok', 'Instagram', 'X', 'YouTube', 'Reddit', 'Wikipedia'],
   };
   const IM_ICONS = {
     TikTok: '<path fill="currentColor" d="M14.2 3c.35 2.3 1.7 3.9 4.3 4.1v3.1a7.2 7.2 0 0 1-4.2-1.3v6.2a5.3 5.3 0 1 1-5.3-5.3c.3 0 .6 0 .9.1v3.2a2.2 2.2 0 1 0 1.3 2V3h3z"/>',
@@ -3172,7 +3477,6 @@
     X: '<path fill="currentColor" d="M4 4h4.7l3.8 5.3L17.1 4H20l-6.1 7.1L20.4 20h-4.7l-4.1-5.7L6.7 20H3.9l6.3-7.3z"/>',
     YouTube: '<path fill="currentColor" fill-rule="evenodd" d="M6.2 5.8h11.6a3.7 3.7 0 0 1 3.7 3.7v5a3.7 3.7 0 0 1-3.7 3.7H6.2a3.7 3.7 0 0 1-3.7-3.7v-5a3.7 3.7 0 0 1 3.7-3.7zm3.8 3.4v5.6l4.9-2.8z"/>',
     Reddit: '<circle cx="12" cy="13.6" r="6.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.5" cy="13.1" r="1.15" fill="currentColor"/><circle cx="14.5" cy="13.1" r="1.15" fill="currentColor"/><circle cx="17.4" cy="5.4" r="1.4" fill="currentColor"/><path d="M12 7l1.3-3.3 3.2.9M9.6 16c1.4 1 3.4 1 4.8 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
-    'Google Trends': '<path d="M3 17l5.2-5.2 4 3 8-8.3M15 6.5h5.2v5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     Wikipedia: '<text x="12" y="17.5" text-anchor="middle" font-size="15" font-weight="700" font-family="Georgia, serif" fill="currentColor">W</text>',
   };
   let imRun = null;
@@ -3220,11 +3524,13 @@
     return a;
   }
 
+  // vélocité = moyenne des 7 derniers jours comparée aux 7 jours d'avant (≠ courbe : dernier point contre le premier)
   function imVelocity(sig, fr) {
     const v = sig.measures && sig.measures.velocity7d;
-    if (v > 0) return { val: `+${v}%`, lbl: fr ? 'Vélocité' : 'Velocity' };
+    const sub = fr ? 'vs les 7 jours d’avant' : 'vs the previous 7 days';
+    if (v > 0) return { val: `+${v}%`, lbl: fr ? 'Vélocité 7 j' : '7-day velocity', sub };
     const m = String(sig.vel || '').match(/[+-]\s?\d+\s?%/);
-    if (m) return { val: m[0].replace(/\s/g, ''), lbl: fr ? 'Vélocité' : 'Velocity' };
+    if (m) return { val: m[0].replace(/\s/g, ''), lbl: fr ? 'Vélocité 7 j' : '7-day velocity', sub };
     const a = sig.measures && sig.measures.anomalyX;
     return a ? { val: `${a}×`, lbl: fr ? 'Anomalie' : 'Anomaly' } : { val: '—', lbl: fr ? 'Vélocité' : 'Velocity' };
   }
@@ -3258,11 +3564,14 @@
     const userName = document.getElementById('header-user-name')?.textContent || '';
     const clock = document.getElementById('clock-time')?.textContent || '';
 
-    // vidéos : grande vignette + petites, dans la boîte de verre en bas à gauche
+    // vidéos : grande vignette + jusqu'à 4 petites, dans la boîte de verre en bas à gauche.
+    // Les petites rétrécissent un peu au-delà de 3 pour que la boîte s'arrête avant les boutons (x = 695).
     const nSmall = Math.max(0, vids.length - 1);
-    const lastEnd = nSmall ? 253 + (nSmall - 1) * 114 + 104 : 243;
+    const sw = nSmall ? Math.min(104, Math.floor((672 - 253 - (nSmall - 1) * 10) / nSmall)) : 104;
+    const sh = Math.round(sw * 0.587);
+    const lastEnd = nSmall ? 253 + (nSmall - 1) * (sw + 10) + sw : 243;
     const thumbs = vids.map((v, i) => {
-      const g = i === 0 ? { x: 57, y: 505, w: 186, h: 93, p: 40 } : { x: 253 + (i - 1) * 114, y: 521, w: 104, h: 61, p: 22 };
+      const g = i === 0 ? { x: 57, y: 505, w: 186, h: 93, p: 40 } : { x: 253 + (i - 1) * (sw + 10), y: 521 + Math.round((61 - sh) / 2), w: sw, h: sh, p: 22 };
       return `<button type="button" class="im-el im-hit im-th" data-vid="${i}" title="${esc(v.title || sig.title)}"
         style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px;--pg:${g.p}px;--din:${(0.24 + i * 0.05).toFixed(2)}s">
         <img src="${esc(safeThumb(v, sig.cover))}" alt="" onerror="this.style.visibility='hidden'" /><span class="pl"></span></button>`;
@@ -3276,11 +3585,15 @@
 
     // les panneaux s'effacent l'un après l'autre : courbe, chiffres, vidéos
     const kpis = [
-      { v: `${sig.score}<small>/100</small>`, l: fr ? 'Pertinence' : 'Relevance', x: 695 },
-      { v: esc(vel.val), l: vel.lbl, x: 864 },
-      { v: esc(String(remixes)), l: fr ? 'Reprises 7 j' : 'Remixes 7d', x: 1033 },
-    ].map((k, i) => `<div class="im-el im-glass im-kpi" style="left:${k.x}px;--din:${(0.16 + i * 0.06).toFixed(2)}s;--dfade:${(0.12 + i * 0.07).toFixed(2)}s">
-        <div class="v">${k.v}</div><div class="l">${esc(k.l)}</div></div>`).join('');
+      { v: `${sig.score}<small>/100</small>`, l: fr ? 'Pertinence' : 'Relevance', s: fr ? 'score des 4 piliers' : '4-pillar score', x: 695 },
+      { v: esc(vel.val), l: vel.lbl, s: vel.sub || '', x: 864, t: fr ? 'Moyenne des 7 derniers jours comparée à celle des 7 jours d’avant. La courbe, elle, compare le dernier point au premier (toute la période) : les deux chiffres diffèrent.' : 'Average of the last 7 days vs the 7 days before. The curve compares its last point to its first (whole period): the two numbers differ.' },
+      // Wikipédia / Webtoon ne comptent pas de vidéos reprises (leurs vidéos sont des preuves, pas des reprises) :
+      // on affiche l'écart avec le niveau habituel à la place
+      sig.live && sig.source !== 'youtube' && sig.source !== 'oriane' && !sig.orianeConfirmed
+        ? { v: esc(`${sig.measures?.anomalyX ?? 1}×`), l: fr ? 'Niveau habituel' : 'Usual level', s: fr ? 'vs il y a 3 semaines' : 'vs 3 weeks ago', x: 1033 }
+        : { v: esc(String(remixes)), l: fr ? 'Reprises 7 j' : 'Remixes 7d', s: fr ? 'vidéos de la semaine' : 'videos this week', x: 1033 },
+    ].map((k, i) => `<div class="im-el im-glass im-kpi" style="left:${k.x}px;--din:${(0.16 + i * 0.06).toFixed(2)}s;--dfade:${(0.12 + i * 0.07).toFixed(2)}s"${k.t ? ` title="${esc(k.t)}"` : ''}>
+        <div class="v">${k.v}</div><div class="l">${esc(k.l)}</div>${k.s ? `<div class="s">${esc(k.s)}</div>` : ''}</div>`).join('');
 
     const btn = (act, x, label, din) => `<button type="button" class="im-el im-hit im-btn" data-act="${act}" style="left:${x}px;--din:${din}s">${esc(label)}</button>`;
 
@@ -3299,7 +3612,16 @@
       ${thumbs}
 
       <div class="im-el im-glass im-cpanel" style="--din:0.1s;--dfade:0s"></div>
-      <div class="im-el im-an" style="--din:0.14s">${fr ? 'Analyse par' : 'Analysis by'} <b>ORIANE</b> · ${fr ? 'Émergence' : 'Emergence'} 21j</div>
+      <div class="im-el im-an" style="--din:0.14s">${sig.live && sig.source !== 'oriane'
+        ? (() => {
+          const span = sig.curveDates ? Math.max(1, Math.round((new Date(sig.curveDates[sig.curveDates.length - 1]) - new Date(sig.curveDates[0])) / 86_400_000)) : 21;
+          const src = `<b>${esc((sig.sourceLabel || '').toUpperCase())}</b>`;
+          // recoupé par Oriane : libellé plus court, pour laisser la place aux icônes des réseaux
+          return sig.orianeConfirmed
+            ? `${fr ? 'Mesuré sur' : 'Measured on'} ${src} + <b>ORIANE</b> · ${span} ${fr ? 'j' : 'd'}`
+            : `${fr ? 'Mesuré en direct sur' : 'Measured live on'} ${src} · ${fr ? 'Émergence' : 'Emergence'} ${span}j`;
+        })()
+        : `${fr ? 'Analyse par' : 'Analysis by'} <b>ORIANE</b> · ${fr ? 'Émergence' : 'Emergence'} 21j`}</div>
       <div class="im-el im-soc" style="--sgx:${1169 - socW}px;--din:0.18s">${soc}</div>
       <div class="im-el im-hit im-curve cv-host cv-im" style="--din:0.2s">${imCurveSvg(sig.curve)}${curveLayerHtml(sig, 'im')}</div>
 
@@ -3323,7 +3645,7 @@
     const srcImg = slot.querySelector('.phone-frame img') || slot.querySelector('img.portrait-bg');
     const src = srcImg && srcImg.style.display !== 'none' ? srcImg : slot.querySelector('.portrait-card');
     const start = wallRectOf(src);
-    const vids = (sig.videos && sig.videos.length ? sig.videos : [{ title: sig.title, creator: sig.artist }]).slice(0, 3);
+    const vids = (sig.videos && sig.videos.length ? sig.videos : [{ title: sig.title, creator: sig.artist }]).slice(0, 5);
     imRun = { sig, slot, start, radius: isHero ? 15 : 13, isHero, vids, timers: [], anims: [] };
     state.immersive = true;
 
@@ -3645,7 +3967,9 @@
 
   /* Modals */
   function closeModals() {
-    document.getElementById('wall')?.classList.remove('modal-open');
+    document.getElementById('wall')?.classList.remove('modal-open', 'api-open');
+    document.getElementById('btn-nav-api')?.classList.remove('active');
+    document.getElementById('btn-nav-import')?.classList.remove('active');
     document.querySelectorAll('.modal-overlay').forEach((m) => m.classList.remove('open'));
     const p = document.getElementById('om-player-box');
     if (p) p.innerHTML = '';
@@ -3735,44 +4059,11 @@
     const status = document.getElementById('scan-status');
     if (status) status.textContent = 'Collecte Oriane ≤14j…';
     try {
-      const k = getOrianeKey();
-      const res = await fetch('/api/discover', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(k ? { 'x-oriane-api-key': k } : {}) },
-        body: JSON.stringify({ mode: 'discover', query: q, market, days: 14 }),
-      });
-      const d = await res.json();
-      const fresh = (d.clusters || []).map((c, idx) => {
-        const measures = orianeMeasures(c);
-        return scoreSignal({
-          id: c.id || `ori-${Date.now()}-${idx}`,
-          title: c.title,
-          artist: c.artist || '@oriane_weak',
-          category: c.category || 'Fiction',
-          market: c.market || 'FR',
-          days: c.days || 3,
-          t0: c.t0,
-          score: 0,
-          measures,
-          trendType: 'format',
-          vel: `${measures.anomalyX}× leur audience`,
-          unknownTag: 'Inconnu du grand public',
-          cardGrad: 'linear-gradient(155deg,#0ea5e9,#6366f1 55%,#1e1b4b)',
-          isHeroPoster: false,
-          cover: c.cover || ytThumb('MCAdbUaMlAE'),
-          platforms: c.platforms || ['TikTok', 'Instagram', 'YouTube'],
-          why: c.whyTrending || 'Signal faible détecté par Oriane multi-réseaux (<90K abonnés, ≤14j).',
-          rec: { pole: c.rec?.pole || 'Mediawan Studio', format: c.rec?.format || 'Série courte', head: c.rec?.head || 'Optionner rapidement.', body: c.rec?.body },
-          curve: [12, 18, 28, 42, 60, 77, 88],
-          videos: c.videos || [],
-        });
-      });
+      const { signals: fresh, data: d } = await fetchOrianeSignals(q, market);
       if (fresh.length) {
         state.orianeClusters = fresh;
         writeJson(STORAGE.ORIANE_CLUSTERS, fresh);
-        rebuildSignals();
-        renderCardCarousel();
-        renderBinders();
+        applySignals();
         if (status) status.textContent = `✓ ${fresh.length} signaux faibles ajoutés (${d.totalVideosCollected || fresh.length * 3} vidéos analysées)`;
         pushNotif('Scan Oriane terminé', `${fresh.length} tendances faibles ≤14j collectées`);
       } else {
@@ -4538,7 +4829,7 @@
     doc.setFontSize(7.4);
     doc.setTextColor(...INK);
     doc.text(
-      cleanPdfText(`${isFr ? 'Type de tendance' : 'Trend type'} : ${sheet.trendTypeText}   |   ${isFr ? 'Sources' : 'Platforms'} : ${platforms.join(', ')}`),
+      cleanPdfText(`${isFr ? 'Type de tendance' : 'Trend type'} : ${sheet.trendTypeText}   |   ${isFr ? 'Sources' : 'Platforms'} : ${platforms.filter((p) => p !== 'Google Trends').join(', ')}`),
       margin + 4, fy
     );
     fy += 5;
@@ -4656,8 +4947,35 @@
       { l: fr ? 'FENÊTRE DE DÉCISION' : 'DECISION WINDOW', v: d.metaCols[2].val },
     ];
 
+    // la tendance en quelques lignes : résumé de l'œuvre (Wikipédia, AniList) ou description du signal,
+    // puis, pour une tendance en direct, ce que le radar mesure
+    const descr = String(sig.description || '').trim() || String(sig.why || '').trim();
+    const radarLine = sig.description && sig.why && sig.why !== sig.description ? String(sig.why).trim() : '';
+    const descrNote = !sig.description || !sig.descriptionSource ? ''
+      : sig.descriptionLang === 'en' && fr ? `Résumé en anglais · ${sig.descriptionSource}` : `${fr ? 'Résumé' : 'Summary'} · ${sig.descriptionSource}`;
+    // Pas de doublon (ex. « Webtoon coréen · … · Webtoon ») : on saute un libellé déjà contenu dans un autre
+    const aboutParts = [];
+    [sig.kind, categoryLabel(sig.category, fr), sig.market, sig.live ? sig.sourceLabel : sig.artist].forEach((p) => {
+      const v = String(p || '').trim();
+      if (v && !aboutParts.some((x) => x.toLowerCase().includes(v.toLowerCase()))) aboutParts.push(v);
+    });
+    const aboutMeta = aboutParts.join(' · ');
+    const about = descr ? `
+        <section class="ds-about">
+          ${sig.cover ? `<img class="ds-about-img" src="${esc(sig.cover)}" alt="" onerror="this.remove()" />` : ''}
+          <div class="ds-about-txt">
+            <h3 class="ds-sec-k">${fr ? 'La tendance' : 'The trend'}</h3>
+            <div class="ds-about-h">${esc(sig.title)}</div>
+            ${aboutMeta ? `<div class="ds-about-meta">${esc(aboutMeta)}</div>` : ''}
+            <p class="ds-about-p">${esc(descr)}</p>
+            ${descrNote ? `<div class="ds-about-src">${esc(descrNote)}${sig.url ? ` · <a href="${esc(sig.url)}" target="_blank" rel="noopener">${fr ? 'Voir la page' : 'Open page'}</a>` : ''}</div>` : ''}
+            ${radarLine ? `<p class="ds-about-radar"><b>${fr ? 'Ce que voit le radar' : 'What the radar sees'} :</b> ${esc(radarLine)}</p>` : ''}
+          </div>
+        </section>` : '';
+
     return `
       <article class="ds-sheet">
+        ${about}
         <section>
           <h3 class="ds-sec-k">${fr ? 'Ce qui explique le score' : 'What explains the score'}</h3>
           <div class="ds-kpis">
@@ -4721,235 +5039,734 @@
     document.getElementById('ds-close')?.focus({ preventScroll: true, focusVisible: false });
   }
 
-  /* ===== Release : nouveaux signaux du radar + tendances en direct des plateformes (/api/trends) ===== */
-  const RELEASE_SEEN_KEY = 'mw-release-seen-v1';
-  const RELEASE_FRESH_DAYS = 7;
-  let releaseCache = null; // { at, lang, data }
-  let releaseLoading = null;
-  let releaseUnseen = new Set(); // signaux encore « nouveaux » au moment de l'ouverture
-  let releaseError = '';
+  /* ===== Release : recharge le mur sur place avec les micro-tendances en direct (/api/trends),
+     puis recalcule le score d'émergence et le classement avec les nouvelles mesures ===== */
+  const LIVE_HISTORY_KEY = 'mw-live-history-v1';
+  const LIVE_SOURCE_LABEL = { wikipedia: 'Wikipédia', webtoon: 'Webtoon', anilist: 'AniList', youtube: 'YouTube', oriane: 'Oriane', tiktok: 'TikTok' };
+  const CAT_GRADS = {
+    Fiction: 'linear-gradient(155deg, #a78bfa 0%, #6d28d9 52%, #1e1b4b 100%)',
+    Animation: 'linear-gradient(148deg, #fbbf24 0%, #f97316 40%, #9333ea 100%)',
+    Divertissement: 'linear-gradient(150deg, #22d3ee 0%, #0ea5e9 48%, #1e3a8a 100%)',
+    Documentary: 'linear-gradient(150deg, #a3e635 0%, #16a34a 50%, #14532d 100%)',
+    Talents: 'linear-gradient(150deg, #fb7185 0%, #e11d48 50%, #4c0519 100%)',
+  };
+  const CAT_REC = {
+    Fiction: { pole: 'Mediawan Studio', format: 'Série courte 8×26’', head: 'Sécuriser une option sur les droits avant que la presse s’en empare.' },
+    Animation: { pole: 'Mediawan Kids & Family', format: 'Série animée 10×11’', head: 'Approcher les auteurs pour un pilote plateforme.' },
+    Divertissement: { pole: 'Mediawan Entertainment', format: 'Format flux 6×45’', head: 'Tester le concept en pilote court.' },
+    Documentary: { pole: 'Mediawan Documentaire', format: 'Docu-série 4×52’', head: 'Lancer un développement documentaire.' },
+    Talents: { pole: 'Mediawan Talents', format: 'Programme incarné 8×20’', head: 'Rencontrer le créateur avant les grands réseaux.' },
+  };
+  let liveLoading = null;
+  let liveMeta = null; // { at, sources } : dernier rechargement réussi
+  let livePendingNew = 0; // nouvelles tendances repérées en arrière-plan, pas encore affichées
 
-  function releaseSeen() {
-    try { return new Set(JSON.parse(localStorage.getItem(RELEASE_SEEN_KEY) || '[]')); } catch { return new Set(); }
-  }
-  function freshSignals() {
-    return state.allSignals
-      .filter((s) => (s.days ?? 99) <= RELEASE_FRESH_DAYS)
-      .sort((a, b) => (a.days || 0) - (b.days || 0) || (b.score || 0) - (a.score || 0));
-  }
-  function renderReleaseBadge() {
-    const seen = releaseSeen();
-    const n = freshSignals().filter((s) => !seen.has(s.id)).length;
-    const b = document.getElementById('release-badge');
-    if (b) { b.textContent = String(n); b.hidden = !n; }
-    document.getElementById('release-btn')?.classList.toggle('has-new', n > 0);
-  }
-  // clé réelle uniquement (les jetons de démonstration ne sont jamais envoyés)
-  function platformKey(provider, re) {
-    const k = state.apiKeys.find((x) => x.provider === provider && re.test(String(x.value || '').trim()));
-    return k ? String(k.value).trim() : '';
-  }
-  function loadReleaseTrends(force = false) {
-    const lang = state.lang === 'en' ? 'en' : 'fr';
-    if (!force && releaseCache && releaseCache.lang === lang && Date.now() - releaseCache.at < 10 * 60_000) return Promise.resolve(releaseCache.data);
-    if (releaseLoading) return releaseLoading;
-    const headers = {};
-    const yt = platformKey('youtube', /^AIza[0-9A-Za-z_-]{30,}$/);
-    const fb = platformKey('facebook', /^EAA[0-9A-Za-z]{20,}$/);
-    if (yt) headers['x-youtube-api-key'] = yt;
-    if (fb) headers['x-facebook-token'] = fb;
-    releaseLoading = fetch(`/api/trends?lang=${lang}`, { headers })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((d) => { releaseCache = { at: Date.now(), lang, data: d }; releaseError = ''; return d; })
-      .catch((err) => { releaseError = String(err && err.message || err); return releaseCache ? releaseCache.data : null; })
-      .finally(() => { releaseLoading = null; });
-    return releaseLoading;
-  }
-  function fmtCompact(n, fr) {
-    return new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(n) || 0);
-  }
-  function fmtGrowth(p, fr) {
-    return `+${new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB').format(p)}${fr ? ' ' : ''}%`;
+  // 7 points de la vraie série (moyenne sur 3 jours pour lisser le bruit quotidien), avec leurs dates
+  function sampleCurve(series) {
+    let s = (series || []).filter((p) => p && Number.isFinite(Number(p.v)));
+    const firstPos = s.findIndex((p) => Number(p.v) > 0);
+    if (firstPos > 0) s = s.slice(Math.min(firstPos, Math.max(0, s.length - 3)));
+    if (s.length < 2) return null;
+    const n = Math.min(7, s.length);
+    const pts = [];
+    const dates = [];
+    for (let i = 0; i < n; i++) {
+      const idx = Math.round((i * (s.length - 1)) / (n - 1));
+      const win = s.slice(Math.max(0, idx - 2), idx + 1);
+      pts.push(win.reduce((a, p) => a + Number(p.v), 0) / win.length);
+      dates.push(s[idx].d);
+    }
+    const max = Math.max(...pts, 1);
+    return { curve: pts.map((v) => Math.max(0.5, Math.round((v / max) * 10000) / 100)), dates };
   }
 
-  function releaseHtml() {
+  function trendToSignal(t) {
     const fr = state.lang !== 'en';
-    const live = releaseCache && releaseCache.data ? releaseCache.data.sources || {} : null;
-    const loading = !!releaseLoading;
-    const rankOf = new Map(rankedSignals().map((s, i) => [s.id, i + 1]));
-
-    const fresh = freshSignals().slice(0, 5);
-    const sigs = fresh.length
-      ? fresh.map((s) => `<button type="button" class="rl-sig" data-id="${esc(s.id)}">
-          <span class="rl-th" style="background:${s.cardGrad || '#2a2420'}">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>
-          <span class="rl-tx"><b>${esc(s.title)}</b><small>${fr ? `Détecté il y a ${s.days || 0} j` : `Detected ${s.days || 0}d ago`} · ${s.score}/100${rankOf.get(s.id) ? ` · #${rankOf.get(s.id)}` : ''}</small></span>
-          ${releaseUnseen.has(s.id) ? `<em class="rl-new">${fr ? 'Nouveau' : 'New'}</em>` : ''}
-        </button>`).join('')
-      : `<p class="rl-note">${fr ? 'Aucun nouveau signal cette semaine.' : 'No new signal this week.'}</p>`;
-
-    const chip = (st) => {
-      const map = {
-        live: [fr ? 'En direct' : 'Live', 'ok'],
-        needs_key: [fr ? 'Clé requise' : 'Key needed', 'warn'],
-        invalid: [fr ? 'Clé refusée' : 'Key rejected', 'bad'],
-        error: [fr ? 'Indisponible' : 'Unavailable', 'bad'],
-        loading: [fr ? 'Chargement…' : 'Loading…', ''],
-      };
-      const [t, c] = map[st] || map.loading;
-      return `<span class="rl-chip ${c}">${esc(t)}</span>`;
-    };
-    const group = (icon, name, src, body) => `<section class="rl-grp">
-        <div class="rl-gh"><span class="rl-ico">${platformIconSvg(icon)}</span><b>${esc(name)}</b>${chip(src ? src.status : (loading ? 'loading' : 'error'))}</div>
-        ${body}
-      </section>`;
-    const noteOf = (src) => src && src.note ? `<p class="rl-note">${esc(src.note)}</p>` : '';
-    const addKey = (prov, label) => `<button type="button" class="rl-act" data-add="${prov}">${esc(label)}</button>`;
-
-    const wiki = live && live.wikipedia;
-    const wikiBody = wiki && wiki.status === 'live'
-      ? `<ol class="rl-list">${(wiki.items || []).slice(0, 5).map((it) => `<li>
-          <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>
-          <span class="rl-g">${it.isNew ? (fr ? 'nouveau' : 'new') : esc(fmtGrowth(it.growthPct, fr))}</span>
-          <span class="rl-m">${esc(fmtCompact(it.views, fr))} ${fr ? 'vues' : 'views'}</span>
-          <button type="button" class="rl-scan" data-q="${esc(it.title)}" title="${fr ? 'Chercher les vidéos de ce sujet avec Oriane' : 'Search videos on this topic with Oriane'}">${fr ? 'Scanner' : 'Scan'}</button>
-        </li>`).join('') || `<li class="rl-note">${fr ? 'Pas de forte hausse hier.' : 'No sharp rise yesterday.'}</li>`}</ol>
-        <p class="rl-src">${fr ? 'Hausse des pages vues sur 7 jours' : 'Page-view rise over 7 days'}${wiki.date ? ` (${fr ? 'journée du' : 'day of'} ${esc(new Date(`${wiki.date}T12:00:00`).toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long' }))})` : ''} · ${fr ? 'source Wikimédia' : 'source: Wikimedia'}</p>`
-      : noteOf(wiki);
-
-    const yt = live && live.youtube;
-    const ytBody = yt && yt.status === 'live'
-      ? `<ol class="rl-list">${(yt.items || []).slice(0, 4).map((it) => `<li>
-          <a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>
-          <span class="rl-g">${esc(fmtCompact(it.viewsPerHour, fr))}/h</span>
-          <span class="rl-m">${esc(it.channel)} · ${esc(fmtCompact(it.views, fr))} ${fr ? 'vues' : 'views'}</span>
-        </li>`).join('')}</ol>`
-      : `${noteOf(yt)}${yt && (yt.status === 'needs_key' || yt.status === 'invalid') ? addKey('youtube', fr ? 'Ajouter une clé YouTube' : 'Add a YouTube key') : ''}`;
-
-    const fb = live && live.facebook;
-    const fbBody = fb && fb.status === 'live'
-      ? `<ol class="rl-list">${(fb.items || []).slice(0, 4).map((it) => `<li>
-          ${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>` : `<span class="rl-t">${esc(it.title)}</span>`}
-          <span class="rl-g">${esc(fmtCompact(it.reactions, fr))} ♥</span>
-          <span class="rl-m">${esc(fmtCompact(it.comments, fr))} ${fr ? 'commentaires' : 'comments'} · ${esc(fmtCompact(it.shares, fr))} ${fr ? 'partages' : 'shares'}</span>
-        </li>`).join('') || `<li class="rl-note">${fr ? 'Aucune publication.' : 'No post.'}</li>`}</ol>${noteOf(fb)}`
-      : `${noteOf(fb)}${fb && (fb.status === 'needs_key' || fb.status === 'invalid') ? addKey('facebook', fr ? 'Ajouter un jeton Facebook' : 'Add a Facebook token') : ''}`;
-
-    const orianeOk = !!state.orianeOnline;
-    const social = `<section class="rl-grp">
-        <div class="rl-gh"><span class="rl-ico">${platformIconSvg('tiktok')}</span><span class="rl-ico">${platformIconSvg('instagram')}</span><b>TikTok · Instagram</b><span class="rl-chip ${orianeOk ? 'ok' : 'warn'}">${orianeOk ? (fr ? 'Via Oriane' : 'Via Oriane') : (fr ? 'Oriane en démo' : 'Oriane demo')}</span></div>
-        <p class="rl-note">${fr
-          ? 'Les API officielles de TikTok et d’Instagram sont réservées (validation TikTok Research et Meta). Leurs tendances arrivent par Oriane, qui scanne Reels, TikTok et Shorts.'
-          : 'The official TikTok and Instagram APIs are restricted (TikTok Research and Meta review). Their trends come through Oriane, which scans Reels, TikTok and Shorts.'}</p>
-        <button type="button" class="rl-act" data-oriane="1">${fr ? 'Scanner avec Oriane' : 'Scan with Oriane'}</button>
-      </section>`;
-
-    const at = releaseCache ? new Date(releaseCache.at).toLocaleTimeString(fr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
-    return `<div class="rl-head">
-        <div><b>Release</b><span>${fr ? 'Nouvelles tendances' : 'New trends'}</span></div>
-        <button type="button" class="rl-refresh${loading ? ' spin' : ''}" id="rl-refresh" title="${fr ? 'Actualiser' : 'Refresh'}" aria-label="${fr ? 'Actualiser' : 'Refresh'}">↻</button>
-      </div>
-      <div class="rl-k">${fr ? 'Nouveaux sur le radar (7 derniers jours)' : 'New on the radar (last 7 days)'}</div>
-      <div class="rl-sigs">${sigs}</div>
-      <div class="rl-k">${fr ? 'En direct des plateformes' : 'Live from the platforms'}</div>
-      ${group('wikipedia', fr ? 'Wikipédia · France' : 'Wikipedia · English', wiki, wikiBody)}
-      ${group('youtube', fr ? 'YouTube · France' : 'YouTube · UK', yt, ytBody)}
-      ${group('facebook', 'Facebook', fb, fbBody)}
-      ${social}
-      <p class="rl-foot">${releaseError && !live ? (fr ? 'Tendances en direct injoignables pour le moment.' : 'Live trends unreachable right now.') : at ? `${fr ? 'Mis à jour à' : 'Updated at'} ${esc(at)}` : (fr ? 'Récupération des tendances…' : 'Fetching trends…')}</p>`;
-  }
-
-  function renderReleasePop() {
-    const pop = document.getElementById('release-popover');
-    if (!pop || !pop.classList.contains('open')) return;
-    const keepScroll = pop.scrollTop;
-    pop.innerHTML = releaseHtml();
-    pop.scrollTop = keepScroll;
-    pop.querySelectorAll('.rl-sig').forEach((b) => b.addEventListener('click', () => { AudioFx.click(); closeReleasePop(); focusSignalOnRadar(b.dataset.id); }));
-    pop.querySelectorAll('.rl-scan').forEach((b) => b.addEventListener('click', () => { AudioFx.click(); closeReleasePop(); openOrianeScanFor(b.dataset.q); }));
-    pop.querySelector('[data-oriane]')?.addEventListener('click', () => { AudioFx.click(); closeReleasePop(); openOrianeScanFor(''); });
-    pop.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => { AudioFx.click(); closeReleasePop(); openAddKeyFor(b.dataset.add); }));
-    pop.querySelector('#rl-refresh')?.addEventListener('click', () => {
-      AudioFx.click();
-      const p = loadReleaseTrends(true);
-      renderReleasePop();
-      p.then(renderReleasePop);
+    const m = t.measures || {};
+    const src = LIVE_SOURCE_LABEL[t.source] || t.source || 'Live';
+    const plats = [...new Set((m.platforms && m.platforms.length ? m.platforms : [src]))];
+    const vel = Math.round(Number(m.velocity7d) || 0);
+    const creators = Number(m.creators) || 0;
+    const sampled = sampleCurve(t.series);
+    // vidéos : celles du relevé (formats YouTube), sinon les plus vues parmi celles retrouvées sur YouTube pour cette
+    // œuvre (gardées 7 jours) et celles qu'Oriane a trouvées sur TikTok, Reels et Shorts
+    const ytVids = t.videos && t.videos.length ? t.videos : (t.videoQuery && cachedLiveVideos(t.id)) || [];
+    // tendance importée avec un lien vidéo : cette vidéo compte parmi les preuves
+    const vids = t.videos && t.videos.length ? t.videos : mergeVideos(ytVids, [...(t.orianeVideos || []), ...(t.extraVideos || [])]);
+    return scoreSignal({
+      id: `${t.imported ? 'imp' : 'live'}-${t.id}`,
+      trendId: t.id,
+      imported: !!t.imported,
+      extraVideos: t.extraVideos || [],
+      importMatch: t.match || '',
+      videoQuery: t.videoQuery || null,
+      orianeVideos: t.orianeVideos || [],
+      ytChecked: !!(t.videos && t.videos.length) || ytVids.length > 0 || !!(t.videoQuery && cachedLiveVideos(t.id)),
+      orianeConfirmed: !!t.orianeConfirmed,
+      oriane: t.oriane || null,
+      // Google Trends : recherches tendance du jour (trending) et courbe des recherches sur 30 jours (interest)
+      google: t.google || null,
+      // vue « Détails » : type d'œuvre et résumé (début de l'article Wikipédia, synopsis AniList)
+      kind: t.kind || '',
+      description: t.description || '',
+      descriptionLang: t.descriptionLang || '',
+      descriptionSource: t.descriptionSource || '',
+      live: true,
+      source: t.source,
+      sourceLabel: src,
+      // « Tom et Lola (série télévisée) » → « Tom et Lola » : le type est déjà indiqué sous le titre
+      title: String(t.title || '').replace(/\s*\((?:série|film|mini-série|manga|roman|jeu vidéo|émission|bande dessinée|anime|tv series|film series|novel|video game|\d{4})[^)]*\)\s*$/i, '') || t.title,
+      artist: t.artist || (t.source === 'youtube' ? `${creators} ${fr ? 'petits créateurs' : 'small creators'}` : (t.network || src)),
+      category: t.category || 'Fiction',
+      // tendance importée mesurée sur les réseaux seulement : pas de pays à afficher
+      market: t.market || (t.imported ? '' : fr ? 'FR' : 'EN'),
+      markets: t.markets || [],
+      stage: t.stage || '',
+      days: Math.max(1, Math.min(21, Number(m.daysSinceT0) || 7)),
+      score: 0,
+      measures: {
+        velocity7d: vel, anomalyX: Number(m.anomalyX) || 1, creators,
+        // reprises : vidéos de la semaine recoupées par Oriane, sinon vidéos d'un format YouTube ;
+        // ailleurs, les vidéos ne sont que des preuves
+        remixes7d: m.remixes7d != null ? Number(m.remixes7d) : t.source === 'youtube' ? Math.max(creators, (t.videos || []).length) : creators,
+        platforms: plats, live: true,
+      },
+      trendType: t.trendType || 'universe',
+      vel: `${fmtPct(vel)} ${fr ? 'en 7 j' : 'in 7d'}`,
+      unknownTag: [t.kind || src, t.market, t.imported ? (fr ? 'importée' : 'imported') : (fr ? 'en direct' : 'live')].filter(Boolean).join(' · '),
+      cardGrad: CAT_GRADS[t.category] || CAT_GRADS.Fiction,
+      // affiche ou couverture : pas de bouton lecture ; vignette d'une vidéo YouTube : bouton lecture
+      isHeroPoster: t.source !== 'youtube',
+      cover: t.cover || (vids[0] && vids[0].thumbnail) || '',
+      platforms: plats,
+      why: t.why || '',
+      evidence: t.evidence || [],
+      url: t.url || '',
+      // recommandation propre à la tendance (racheter une série, optionner un webtoon, développer un format)
+      rec: t.rec && t.rec.pole ? { ...t.rec } : { ...(CAT_REC[t.category] || CAT_REC.Fiction) },
+      curve: sampled ? sampled.curve : [20, 28, 38, 50, 62, 74, 86],
+      curveDates: sampled ? sampled.dates : null,
+      videos: vids,
     });
   }
-  function openReleasePop() {
-    const pop = document.getElementById('release-popover');
-    if (!pop) return;
-    document.getElementById('alerts-popover')?.classList.remove('open');
-    document.getElementById('account-popover')?.classList.remove('open');
-    const seen = releaseSeen();
-    releaseUnseen = new Set(freshSignals().filter((s) => !seen.has(s.id)).map((s) => s.id));
-    pop.classList.add('open');
-    document.getElementById('release-btn')?.setAttribute('aria-expanded', 'true');
-    const p = loadReleaseTrends();
-    renderReleasePop();
-    p.then(renderReleasePop);
-    // ouverts = vus : le compteur repart de zéro (les étiquettes « Nouveau » restent jusqu'à la fermeture)
-    try { localStorage.setItem(RELEASE_SEEN_KEY, JSON.stringify([...new Set([...seen, ...freshSignals().map((s) => s.id)])])); } catch {}
-    renderReleaseBadge();
+
+  // historique des scores : écart depuis le relevé précédent, et repère des tendances apparues depuis
+  function applyLiveHistory(signals) {
+    const hist = readJson(LIVE_HISTORY_KEY, {});
+    const now = Date.now();
+    const since = hist._since || now;
+    signals.forEach((s) => {
+      const h = hist[s.id];
+      const prev = h ? (h.score !== s.score ? h.score : h.prev) : null;
+      s.scorePrev = prev != null ? prev : null;
+      s.firstSeen = h ? h.firstSeen : now;
+      s.isNew = s.firstSeen - since > 60_000 && now - s.firstSeen < 24 * 3600_000;
+      hist[s.id] = { score: s.score, prev: s.scorePrev, firstSeen: s.firstSeen, at: now };
+    });
+    Object.keys(hist).forEach((id) => { if (id !== '_since' && now - (hist[id].at || 0) > 30 * 86_400_000) delete hist[id]; });
+    hist._since = since;
+    writeJson(LIVE_HISTORY_KEY, hist);
   }
-  function closeReleasePop() {
-    const pop = document.getElementById('release-popover');
-    if (!pop || !pop.classList.contains('open')) return;
-    pop.classList.remove('open');
-    document.getElementById('release-btn')?.setAttribute('aria-expanded', 'false');
-    releaseUnseen = new Set();
+
+  // signaux Oriane (vidéos TikTok, Reels, Shorts) : même mise en forme que le scan manuel
+  async function fetchOrianeSignals(q, market) {
+    const k = getOrianeKey();
+    const res = await fetch('/api/discover', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(k ? { 'x-oriane-api-key': k } : {}) },
+      body: JSON.stringify({ mode: 'discover', query: q, market, days: 14 }),
+    });
+    const d = await res.json();
+    const signals = (d.clusters || []).map((c, idx) => {
+      const measures = orianeMeasures(c);
+      return scoreSignal({
+        id: c.id || `ori-${Date.now()}-${idx}`,
+        title: c.title,
+        artist: c.artist || '@oriane_weak',
+        category: c.category || 'Fiction',
+        market: c.market || 'FR',
+        days: c.days || 3,
+        t0: c.t0,
+        score: 0,
+        measures,
+        trendType: 'format',
+        live: true,
+        source: 'oriane',
+        sourceLabel: 'Oriane',
+        vel: `${measures.anomalyX}× leur audience`,
+        unknownTag: 'Inconnu du grand public',
+        cardGrad: 'linear-gradient(155deg,#0ea5e9,#6366f1 55%,#1e1b4b)',
+        isHeroPoster: false,
+        // image de la tendance : sa couverture, sinon la vignette de sa première vidéo
+        cover: c.cover || (c.videos || []).map((v) => v.thumbnail || (/^[A-Za-z0-9_-]{11}$/.test(String(v.id || '')) && (v.platform || 'YouTube') === 'YouTube' ? ytThumb(v.id) : '')).find(Boolean) || '',
+        platforms: c.platforms || ['TikTok', 'Instagram', 'YouTube'],
+        why: c.whyTrending || 'Signal faible détecté par Oriane multi-réseaux (<90K abonnés, ≤14j).',
+        rec: { pole: c.rec?.pole || 'Mediawan Studio', format: c.rec?.format || 'Série courte', head: c.rec?.head || 'Optionner rapidement.', body: c.rec?.body },
+        curve: [12, 18, 28, 42, 60, 77, 88],
+        videos: c.videos || [],
+      });
+    });
+    return { signals, data: d };
   }
-  // ouvre la fenêtre Oriane, avec le sujet prêt à scanner
-  function openOrianeScanFor(q) {
-    openOrianeModal();
-    const input = document.getElementById('scan-query');
-    if (input && q) input.value = q;
-    input?.focus({ preventScroll: true });
+
+  function renderReleaseBadge() {
+    const n = livePendingNew;
+    const b = document.getElementById('release-badge');
+    if (b) { b.textContent = String(n); b.hidden = !n; }
+    const btn = document.getElementById('release-btn');
+    if (!btn) return;
+    btn.classList.toggle('has-new', n > 0);
+    const fr = state.lang !== 'en';
+    const at = liveMeta ? new Date(liveMeta.at).toLocaleTimeString(fr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+    btn.title = fr
+      ? `Recharger les données en direct${at ? ` (dernière mise à jour ${at})` : ''}${n ? ` · ${n} nouvelle${n > 1 ? 's' : ''} tendance${n > 1 ? 's' : ''}` : ''}`
+      : `Reload live data${at ? ` (last update ${at})` : ''}${n ? ` · ${n} new trend${n > 1 ? 's' : ''}` : ''}`;
   }
-  // ouvre le panneau Gestion API sur l'ajout d'une clé de ce fournisseur
-  function openAddKeyFor(provider) {
-    state.apiPanelOpen = true;
-    document.getElementById('api-float-card')?.classList.remove('collapsed');
-    document.getElementById('add-key-form')?.classList.add('open');
-    const sel = document.getElementById('new-key-provider');
-    if (sel) sel.value = provider;
-    document.getElementById('new-key-value')?.focus({ preventScroll: true });
+
+  // n'interrompt jamais l'animation d'entrée : les données arrivées pendant l'intro attendent la fin
+  function whenWallIdle(fn) {
+    const busy = () => {
+      const wall = document.getElementById('wall');
+      const gate = document.getElementById('login-gate');
+      return (wall && /\bmw-(preproject|projecting)\b/.test(wall.className)) || (gate && gate.classList.contains('lens-transition')) || !!imRun;
+    };
+    if (!busy()) { fn(); return; }
+    const t = setInterval(() => { if (!busy()) { clearInterval(t); fn(); } }, 400);
+  }
+
+  function applySignals({ focusTop = false } = {}) {
+    const keepId = state.activeId || getActiveSignal()?.id;
+    rebuildSignals();
+    let list = getFilteredSignals();
+    let idx = -1;
+    if (focusTop) {
+      const best = list.filter((s) => s.live).sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+      if (!best && state.category !== 'Tous') { state.category = 'Tous'; list = getFilteredSignals(); }
+      const top = best || list.filter((s) => s.live).sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+      idx = top ? list.indexOf(top) : -1;
+    }
+    if (idx < 0) idx = list.findIndex((s) => s.id === keepId);
+    state.focusIdx = Math.max(0, idx);
+    if (list[state.focusIdx]) {
+      state.activeId = list[state.focusIdx].id;
+      state.activeBinderIdx = getPrimaryBinderIdx(state.activeId);
+    }
+    renderCardCarousel();
+    renderBinders();
+    if (document.getElementById('ranking-modal')?.classList.contains('open')) renderRankingBody();
+    if (state.viewMode === 'dossiers') renderDossiersStage();
+  }
+
+  let releaseToastTimer = null;
+  /* Les 5 vidéos YouTube les plus vues de chaque œuvre en direct (série, webtoon) : demandées une seule fois par
+     nouvelle tendance, gardées 7 jours dans ce navigateur (le quota de recherches YouTube est d'environ 100 par jour). */
+  const LIVE_VIDEOS_KEY = 'mw-live-videos-v1';
+  const LIVE_VIDEOS_TTL = 7 * 86_400_000;
+  function cachedLiveVideos(trendId) {
+    const hit = readJson(LIVE_VIDEOS_KEY, {})[trendId];
+    return hit && Date.now() - hit.at < LIVE_VIDEOS_TTL && Array.isArray(hit.videos) ? hit.videos : null;
+  }
+  // les 5 plus vues de deux listes (YouTube et Oriane), sans doublon
+  function mergeVideos(a = [], b = []) {
+    const seen = new Set();
+    const num = (v) => Number(v.viewCount) || 0;
+    return [...(a || []), ...(b || [])].filter((v) => v && v.id && !seen.has(v.id) && seen.add(v.id)).sort((x, y) => num(y) - num(x)).slice(0, 5);
+  }
+  let hydratingVideos = false;
+  async function hydrateLiveVideos(headers = {}) {
+    if (hydratingVideos) return;
+    hydratingVideos = true;
+    try {
+      // œuvres sans vidéos et jamais cherchées (une réponse vide est gardée aussi : cachedLiveVideos renvoie alors [])
+      const todo = [...(state.liveSignals || []), ...(state.importedSignals || [])].filter((s) => s.videoQuery && !s.ytChecked && !cachedLiveVideos(s.trendId)).slice(0, 6);
+      for (const s of todo) {
+        const q = s.videoQuery;
+        const p = new URLSearchParams({ q: q.q, limit: '5' });
+        const list = (k, v) => { if (v && v.length) p.set(k, v.join('|')); };
+        list('must', q.must); list('ctx', q.ctx); list('any', q.titleAny); list('none', q.titleNone);
+        if (q.mustIn === 'title') p.set('in', 'title');
+        if (q.after) p.set('after', q.after);
+        if (q.lang) p.set('lang', q.lang);
+        const d = await fetch(`/api/videos?${p}`, { headers }).then((r) => r.json()).catch(() => null);
+        if (!d || d.status === 'quota' || d.status === 'needs_key' || d.status === 'invalid') break;
+        if (d.status !== 'live') continue;
+        // même vide, la réponse est gardée : inutile de redépenser une recherche pour cette œuvre pendant 7 jours
+        const found = d.videos || [];
+        s.videos = mergeVideos(found, [...(s.orianeVideos || []), ...(s.extraVideos || [])]);
+        s.ytChecked = true;
+        const store = readJson(LIVE_VIDEOS_KEY, {});
+        store[s.trendId] = { at: Date.now(), videos: found };
+        Object.keys(store).forEach((id) => { if (Date.now() - (store[id].at || 0) > LIVE_VIDEOS_TTL) delete store[id]; });
+        writeJson(LIVE_VIDEOS_KEY, store);
+      }
+    } finally {
+      hydratingVideos = false;
+    }
+  }
+
+  function showReleaseToast(html, tone = '') {
+    const el = document.getElementById('release-toast');
+    if (!el) return;
+    el.innerHTML = html;
+    el.className = `release-toast show ${tone}`;
+    clearTimeout(releaseToastTimer);
+    releaseToastTimer = setTimeout(() => el.classList.remove('show'), 5200);
+  }
+
+  function liveSourcesHtml(sources, orianeCount) {
+    const fr = state.lang !== 'en';
+    const row = (name, s, extra = '') => {
+      const st = !s ? 'off' : s.status === 'live' ? 'on' : s.status === 'needs_key' ? 'idle' : 'off';
+      const txt = !s ? '' : s.status === 'live' ? String(s.count) : s.status === 'needs_key' ? (fr ? 'clé' : 'key') : s.status === 'invalid' ? (fr ? 'clé refusée' : 'key rejected')
+        : /quota/i.test(s.note || '') ? (fr ? 'quota du jour épuisé' : 'daily quota used') : (fr ? 'erreur' : 'error');
+      return `<span class="rt-src"><i class="akm-light ${st}"></i>${esc(name)} <b>${esc(txt)}</b>${extra}</span>`;
+    };
+    const srcs = sources || {};
+    // clé YouTube enregistrée mais refusée par Google : voyant rouge plutôt que « clé requise »
+    const ytKey = keyFor('youtube');
+    // (sauf si la clé du serveur fonctionne : c'est elle que le mur utilise, et son vrai motif est affiché, ex. quota épuisé)
+    const ytServerOk = !!(keysServer && (keysServer.server || []).some((s) => s.provider === 'youtube' && s.ok));
+    const yt = ytKey && ytKey.status === 'invalid' && !ytServerOk && srcs.youtube && srcs.youtube.status !== 'live' ? { status: 'invalid' } : srcs.youtube;
+    return [
+      row('Wikipédia', srcs.wikipedia),
+      row('Webtoon', srcs.webtoon),
+      row('AniList', srcs.anilist),
+      row('YouTube', yt),
+      // Oriane : tendances confirmées sur TikTok / Reels / Shorts (recoupement), et formats découverts par le scan
+      srcs.oriane ? row(fr ? 'Oriane recoupe' : 'Oriane checks', srcs.oriane, srcs.oriane.status === 'live' ? `<small>/${srcs.oriane.checked}</small>` : '') : '',
+      orianeCount != null ? row(fr ? 'Oriane découvre' : 'Oriane finds', { status: 'live', count: orianeCount }) : '',
+    ].join('');
+  }
+
+  function refreshLive({ force = false, announce = false, background = false } = {}) {
+    if (liveLoading) return liveLoading;
+    const fr = state.lang !== 'en';
+    const btn = document.getElementById('release-btn');
+    if (!background) { btn?.classList.add('loading'); btn?.setAttribute('aria-busy', 'true'); }
+    const lang = state.lang === 'en' ? 'en' : 'fr';
+    const headers = {};
+    const yt = validKey('youtube');
+    if (yt) headers['x-youtube-api-key'] = yt;
+    // clé Oriane collée dans « Gestion API » (sinon le serveur prend ORIANE_API_KEY) : recoupe chaque tendance
+    const orKey = getOrianeKey();
+    if (orKey) headers['x-oriane-api-key'] = orKey;
+    const scout = !background && force && state.orianeOnline;
+
+    liveLoading = (async () => {
+      const [tr, ori] = await Promise.allSettled([
+        fetch(`/api/trends?lang=${lang}${force ? '&fresh=1' : ''}`, { headers }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))),
+        scout ? fetchOrianeSignals('format court', 'ALL') : Promise.resolve(null),
+      ]);
+      if (tr.status !== 'fulfilled' || !tr.value || !Array.isArray(tr.value.trends)) {
+        if (announce) showReleaseToast(`<b>${fr ? 'Données en direct injoignables' : 'Live data unreachable'}</b><span>${fr ? 'Le mur garde les dernières données chargées.' : 'The wall keeps the last loaded data.'}</span>`, 'bad');
+        return;
+      }
+      const data = tr.value;
+      if (background) {
+        const shown = new Set((state.liveSignals || []).map((s) => s.id));
+        livePendingNew = data.trends.filter((t) => !shown.has(`live-${t.id}`)).length;
+        renderReleaseBadge();
+        return;
+      }
+      await new Promise((resolve) => whenWallIdle(resolve));
+      const prevIds = new Set((state.liveSignals || []).map((s) => s.id));
+      const live = data.trends.map(trendToSignal).sort((a, b) => (b.score || 0) - (a.score || 0));
+      applyLiveHistory(live);
+      state.liveSignals = live;
+      let orianeCount = null;
+      if (ori.status === 'fulfilled' && ori.value && ori.value.signals.length) {
+        state.orianeClusters = ori.value.signals;
+        writeJson(STORAGE.ORIANE_CLUSTERS, ori.value.signals);
+        orianeCount = ori.value.signals.length;
+      }
+      liveMeta = { at: Date.now(), sources: data.sources };
+      livePendingNew = 0;
+      applySignals({ focusTop: announce });
+      renderReleaseBadge();
+      hydrateLiveVideos(headers);
+      if (announce) {
+        const added = live.filter((s) => !prevIds.has(s.id)).length;
+        const moved = live.filter((s) => s.scorePrev != null && s.scorePrev !== s.score).length;
+        const at = new Date().toLocaleTimeString(fr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+        const mk = data.markets || {};
+        const perMarket = ['FR', 'UK', 'US'].map((m) => `${m} ${mk[m] || 0}`).join(' · ');
+        showReleaseToast(`<b>${fr ? `Mur mis à jour à ${at}` : `Wall updated at ${at}`}</b>
+          <span>${fr ? 'Tendances par pays' : 'Trends by country'} : ${perMarket}</span>
+          <span>${fr
+            ? `${live.length} micro-tendance${live.length > 1 ? 's' : ''} en direct${prevIds.size ? ` · ${added} nouvelle${added > 1 ? 's' : ''} · ${moved} score${moved > 1 ? 's' : ''} recalculé${moved > 1 ? 's' : ''}` : ''}`
+            : `${live.length} live micro-trend${live.length > 1 ? 's' : ''}${prevIds.size ? ` · ${added} new · ${moved} score${moved > 1 ? 's' : ''} updated` : ''}`}</span>
+          <div class="rt-srcs">${liveSourcesHtml(data.sources, orianeCount)}</div>`);
+        pushNotif(fr ? 'Release : données mises à jour' : 'Release: data updated', fr ? `${live.length} micro-tendances en direct, classement recalculé` : `${live.length} live micro-trends, ranking recalculated`);
+      }
+    })()
+      .catch(() => {
+        if (announce) showReleaseToast(`<b>${fr ? 'Mise à jour impossible' : 'Update failed'}</b><span>${fr ? 'Réessayez dans un instant.' : 'Try again in a moment.'}</span>`, 'bad');
+      })
+      .finally(() => {
+        liveLoading = null;
+        btn?.classList.remove('loading');
+        btn?.removeAttribute('aria-busy');
+      });
+    return liveLoading;
+  }
+
+  /* ===== Importer des tendances (bouton « Importer ») =====
+     Noms ou liens (Wikipédia, YouTube, TikTok), collés ou dans un fichier CSV / TXT / JSON. /api/import les mesure comme
+     Release (Wikipédia, Oriane, YouTube) ; le mur les note avec la même formule et les garde dans ce navigateur.
+     Une analyse de plus de 6 h est refaite à chaque Release. */
+  const IMPORTS_KEY = 'mw-imported-trends-v1';
+  const IMPORT_MAX = 30;
+  const IMPORT_STALE = 6 * 3600_000;
+  let importBusy = false;
+  let importFailed = []; // tendances non importées au dernier passage (affichées, pas gardées)
+  function storedImports() {
+    const a = readJson(IMPORTS_KEY, []);
+    return Array.isArray(a) ? a.filter((x) => x && x.trend && x.trend.id) : [];
+  }
+  function loadImportedSignals() {
+    state.importedSignals = storedImports().map((x) => trendToSignal({ ...x.trend, imported: true }));
+  }
+  function importCategory(c) {
+    const n = normTitle(c);
+    if (!n) return '';
+    if (/docu/.test(n)) return 'Documentary';
+    if (/anim/.test(n)) return 'Animation';
+    if (/talent|createur|creator|personn|influen/.test(n)) return 'Talents';
+    if (/divert|entertain|jeu|game|format|flux|show|reseau|social/.test(n)) return 'Divertissement';
+    if (/fiction|serie|series|film|manga|manhwa|webtoon|livre|book|roman|novel|bd|comic/.test(n)) return 'Fiction';
+    return '';
+  }
+  // une ligne : « nom », « lien » ou « nom ; lien » (le lien est repéré où qu'il soit)
+  function parseImportLine(line) {
+    const l = String(line || '').trim();
+    if (!l || l.startsWith('#')) return null;
+    // un lien Wikipédia peut contenir des virgules : seules celles en fin de lien sont retirées
+    const url = ((l.match(/https?:\/\/[^\s;|]+/i) || [])[0] || '').replace(/[,.]+$/, '');
+    let title = l.replace(url, ' ').replace(/^[\s;,|\t:–—.-]+|[\s;,|\t:–—.-]+$/g, '').replace(/\s+/g, ' ').trim();
+    if (!/[\p{L}\p{N}]/u.test(title)) title = ''; // reste de ponctuation autour du lien
+    return title || url ? { title, url, category: '' } : null;
+  }
+  const parseImportText = (text) => String(text || '').split(/\r?\n/).map(parseImportLine).filter(Boolean);
+  function splitCsvLine(line, sep) {
+    const out = [];
+    let cur = '';
+    let quoted = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (quoted) {
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i += 1; } else if (ch === '"') quoted = false; else cur += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === sep) { out.push(cur.trim()); cur = ''; } else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+  // CSV / TSV avec en-tête (titre, lien, catégorie), JSON (liste de noms ou d'objets, ou export { trends: [...] }), sinon une tendance par ligne
+  function parseImportFile(name, text) {
+    const raw = String(text || '').replace(/^﻿/, '');
+    const ext = String(name || '').split('.').pop().toLowerCase();
+    if (ext === 'json' || /^\s*[[{]/.test(raw)) {
+      try {
+        const d = JSON.parse(raw);
+        const arr = Array.isArray(d) ? d : ['trends', 'items', 'signals', 'tendances'].map((k) => d && d[k]).find(Array.isArray) || [];
+        return arr.map((x) => (typeof x === 'string' ? parseImportLine(x) : x && typeof x === 'object' ? {
+          title: String(x.title || x.titre || x.name || x.nom || x.trend || x.tendance || ''),
+          url: String(x.url || x.lien || x.link || ''),
+          category: importCategory(x.category || x.categorie || x['catégorie'] || ''),
+        } : null)).filter((x) => x && (x.title.trim() || x.url.trim()));
+      } catch { return []; }
+    }
+    const lines = raw.split(/\r?\n/).filter((l) => l.trim());
+    if (!lines.length) return [];
+    const first = lines[0];
+    const sep = first.includes('\t') ? '\t' : first.split(';').length > first.split(',').length ? ';' : ',';
+    const head = splitCsvLine(first, sep).map(normTitle);
+    const col = (re) => head.findIndex((h) => re.test(h));
+    const ti = col(/^(titre|title|nom|name|tendance|trend|oeuvre|serie|signal)$/);
+    const ui = col(/^(url|lien|link|source)$/);
+    const ci = col(/^(categorie|category|cat)$/);
+    if (ti < 0 && ui < 0) return parseImportText(raw);
+    return lines.slice(1).map((l) => {
+      const c = splitCsvLine(l, sep);
+      return { title: ti >= 0 ? c[ti] || '' : '', url: ui >= 0 ? c[ui] || '' : '', category: ci >= 0 ? importCategory(c[ci]) : '' };
+    }).filter((x) => x.title || x.url);
+  }
+  function dedupeImports(items) {
+    const seen = new Set();
+    return items.filter((i) => {
+      const k = `${normTitle(i.title)}|${String(i.url || '').trim()}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+  const serverHasKey = (p) => !!(keysServer && (keysServer.server || []).some((s) => s.provider === p && s.ok));
+  function importHeaders() {
+    const h = {};
+    const yt = validKey('youtube');
+    if (yt) h['x-youtube-api-key'] = yt;
+    const or = getOrianeKey();
+    if (or) h['x-oriane-api-key'] = or;
+    return h;
+  }
+
+  async function runImport(items, { fresh = false, silent = false } = {}) {
+    const fr = state.lang !== 'en';
+    const list = dedupeImports(items).slice(0, IMPORT_MAX);
+    if (!list.length || importBusy) return null;
+    importBusy = true;
+    renderImportForm();
+    const headers = importHeaders();
+    const results = [];
+    let sources = null;
+    let failed = false;
+    try {
+      // 5 tendances par appel (le serveur les mesure une à une : Wikimédia refuse les rafales)
+      for (let i = 0; i < list.length; i += 5) {
+        if (!silent) setImportHint(fr ? `Analyse en cours : ${Math.min(i + 5, list.length)} / ${list.length}…` : `Analysing: ${Math.min(i + 5, list.length)} / ${list.length}…`, 'wait');
+        const d = await fetch('/api/import', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ items: list.slice(i, i + 5), fresh }) })
+          .then((r) => r.json());
+        results.push(...(d.results || []));
+        sources = d.sources || sources;
+      }
+    } catch {
+      failed = true;
+    } finally {
+      importBusy = false;
+    }
+    const store = storedImports();
+    const now = Date.now();
+    results.forEach((r) => {
+      if (r.status !== 'live' || !r.trend) return;
+      const i = store.findIndex((x) => x.trend.id === r.trend.id);
+      const rec = { input: r.input, trend: r.trend, at: now };
+      if (i >= 0) store[i] = rec; else store.unshift(rec);
+    });
+    writeJson(IMPORTS_KEY, store.slice(0, 60));
+    loadImportedSignals();
+    applyLiveHistory(state.importedSignals);
+    applySignals();
+    hydrateLiveVideos(headers);
+    const ok = results.filter((r) => r.status === 'live');
+    if (!silent) {
+      importFailed = results.filter((r) => r.status !== 'live');
+      const orNote = sources?.oriane?.status === 'live' ? (fr ? ` · Oriane : ${sources.oriane.count} confirmée${sources.oriane.count > 1 ? 's' : ''} sur ${sources.oriane.checked}` : ` · Oriane: ${sources.oriane.count} confirmed of ${sources.oriane.checked}`) : '';
+      const msg = failed && !ok.length
+        ? (fr ? 'Analyse impossible : le serveur ne répond pas. Réessayez.' : 'Analysis failed: the server is not responding. Try again.')
+        : fr ? `${ok.length} tendance${ok.length > 1 ? 's' : ''} importée${ok.length > 1 ? 's' : ''}${importFailed.length ? ` · ${importFailed.length} non trouvée${importFailed.length > 1 ? 's' : ''}` : ''}${orNote}`
+          : `${ok.length} trend${ok.length > 1 ? 's' : ''} imported${importFailed.length ? ` · ${importFailed.length} not found` : ''}${orNote}`;
+      setImportHint(msg, failed && !ok.length ? 'off' : ok.length ? 'on' : 'off');
+      if (ok.length) pushNotif(fr ? 'Import : tendances ajoutées' : 'Import: trends added', ok.map((r) => r.trend.title).slice(0, 4).join(', '));
+    }
+    renderImportModal();
+    return { results, sources };
+  }
+  // Release : les analyses de plus de 6 h sont refaites (Oriane garde ses recherches 6 h côté serveur)
+  function refreshStaleImports() {
+    const stale = storedImports().filter((x) => Date.now() - (x.at || 0) > IMPORT_STALE).map((x) => x.input).filter(Boolean);
+    if (stale.length) runImport(stale, { silent: true });
+  }
+  function removeImport(id) {
+    writeJson(IMPORTS_KEY, storedImports().filter((x) => x.trend.id !== id));
+    loadImportedSignals();
+    applySignals();
+    renderImportModal();
+  }
+
+  function setImportHint(text, tone = '') {
+    const el = document.getElementById('imp-hint');
+    if (!el) return;
+    el.innerHTML = text ? `${tone ? `<i class="akm-light ${tone}"></i> ` : ''}${esc(text)}` : '';
+  }
+  function updateImportHint() {
+    if (importBusy) return;
+    const fr = state.lang !== 'en';
+    const n = dedupeImports(parseImportText(document.getElementById('imp-text')?.value)).length;
+    const orOn = !!getOrianeKey() || serverHasKey('oriane');
+    const tail = orOn ? '' : fr ? ' · sans clé Oriane : Wikipédia et liens seulement' : ' · no Oriane key: Wikipedia and links only';
+    setImportHint(n ? (fr ? `${Math.min(n, IMPORT_MAX)} tendance${n > 1 ? 's' : ''} prête${n > 1 ? 's' : ''} à analyser${n > IMPORT_MAX ? ` (${IMPORT_MAX} au plus)` : ''}${tail}` : `${Math.min(n, IMPORT_MAX)} trend${n > 1 ? 's' : ''} ready${tail}`) : '');
+  }
+  function renderImportForm() {
+    const btn = document.getElementById('imp-submit');
+    if (btn) btn.disabled = importBusy;
+    const lbl = document.getElementById('imp-submit-lbl');
+    const fr = state.lang !== 'en';
+    if (lbl) lbl.textContent = importBusy ? (fr ? 'ANALYSE EN COURS…' : 'ANALYSING…') : (fr ? 'ANALYSER ET IMPORTER' : 'ANALYSE AND IMPORT');
+  }
+  function importRowHtml(s, fr) {
+    const v = getVerdict(s, fr).verdict;
+    const icons = { wikipedia: 'wiki', youtube: 'youtube', oriane: 'tiktok', tiktok: 'tiktok' };
+    const meta = [s.unknownTag, s.days ? `J+${s.days}` : ''].filter(Boolean).join(' · ');
+    const why = String(s.why || '').replace(/^Importée par l’équipe[.:]?\s*/, '');
+    return `<div class="akm-row imp-row">
+      <span class="imp-th" style="background:${s.cardGrad || '#2a2420'}">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>
+      <div class="akm-nm">
+        <div class="akm-nl"><b>${esc(s.title)}</b><span class="imp-src">${platformIconSvg(icons[s.source] || s.source)}${esc(s.sourceLabel || '')}</span>${s.orianeConfirmed ? `<span class="akm-feed">${fr ? 'Oriane ✓' : 'Oriane ✓'}</span>` : ''}<span class="imp-v">${esc(verdictLabel(v, fr))}</span></div>
+        <span class="akm-st">${esc(meta)}${s.importMatch ? ` · ${esc(s.importMatch)}` : ''}</span>
+        <p class="akm-use">${esc(why)}</p>
+      </div>
+      <div class="akm-side">
+        <span class="imp-sc"><b>${s.score}</b><small>/100</small></span>
+        <div class="akm-acts">
+          <button type="button" class="akm-ic" data-imp-show="${esc(s.id)}" title="${fr ? 'Voir sur le radar' : 'Show on the radar'}" aria-label="${fr ? 'Voir sur le radar' : 'Show on the radar'}">${AKM_ICONS.eye}</button>
+          <button type="button" class="akm-ic danger" data-imp-del="${esc(s.trendId)}" title="${fr ? 'Retirer du mur' : 'Remove from the wall'}" aria-label="${fr ? 'Retirer du mur' : 'Remove from the wall'}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg></button>
+        </div>
+      </div>
+    </div>`;
+  }
+  function renderImportModal() {
+    const fr = state.lang !== 'en';
+    const list = document.getElementById('imp-list');
+    if (!list) return;
+    renderImportForm();
+    const sigs = [...(state.importedSignals || [])].sort((a, b) => (b.score || 0) - (a.score || 0));
+    const fails = importFailed.map((r) => `<div class="akm-row imp-row is-off">
+      <span class="imp-th"><i class="akm-light off"></i></span>
+      <div class="akm-nm"><div class="akm-nl"><b>${esc(r.input?.title || r.input?.url || '')}</b></div><span class="akm-st off">${esc(r.note || (fr ? 'Non trouvée' : 'Not found'))}</span></div>
+      <div class="akm-side"></div>
+    </div>`).join('');
+    list.innerHTML = fails + sigs.map((s) => importRowHtml(s, fr)).join('') + (!sigs.length && !fails ? `<p class="imp-empty">${fr
+      ? 'Aucune tendance importée. Collez des noms à gauche (un par ligne), ou un fichier :<br><code>titre;lien;catégorie</code><br><code>Squid Game;;Fiction</code><br><code>Dandadan;https://www.youtube.com/watch?v=…;Animation</code>'
+      : 'No imported trend yet. Paste names on the left (one per line), or a file:<br><code>title,url,category</code>'}</p>` : '');
+    document.getElementById('imp-count').textContent = fr ? `TENDANCES IMPORTÉES (${sigs.length})` : `IMPORTED TRENDS (${sigs.length})`;
+    const orOn = !!getOrianeKey() || serverHasKey('oriane');
+    const ytOn = !!validKey('youtube') || serverHasKey('youtube');
+    document.getElementById('imp-foot').innerHTML = fr
+      ? `<i class="akm-light on"></i> Wikipédia · <i class="akm-light ${orOn ? 'on' : 'idle'}"></i> Oriane${orOn ? '' : ' (clé à ajouter dans Gestion API)'} · <i class="akm-light ${ytOn ? 'on' : 'idle'}"></i> YouTube. Les tendances importées restent dans ce navigateur ; leur analyse est refaite à chaque Release si elle a plus de 6 h.`
+      : `<i class="akm-light on"></i> Wikipedia · <i class="akm-light ${orOn ? 'on' : 'idle'}"></i> Oriane${orOn ? '' : ' (add a key in API keys)'} · <i class="akm-light ${ytOn ? 'on' : 'idle'}"></i> YouTube. Imported trends stay in this browser; they are re-analysed on every Release when older than 6 h.`;
+  }
+  function openImportModal() {
+    if (imRun) closeImmersive();
+    closeModals();
+    closeVotePop();
+    document.getElementById('wall').classList.add('modal-open', 'api-open');
+    document.getElementById('import-modal').classList.add('open');
+    document.getElementById('btn-nav-import')?.classList.add('active');
+    renderImportModal();
+    updateImportHint();
+    loadKeysServer().then(() => { renderImportModal(); updateImportHint(); });
+    document.getElementById('imp-text')?.focus({ preventScroll: true, focusVisible: false });
+  }
+  function readImportFile(file) {
+    const fr = state.lang !== 'en';
+    if (!file) return;
+    if (file.size > 2_000_000) { setImportHint(fr ? 'Fichier trop lourd (2 Mo au plus).' : 'File too large (2 MB max).', 'off'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const items = parseImportFile(file.name, reader.result);
+      if (!items.length) { setImportHint(fr ? `Aucune tendance lisible dans « ${file.name} ».` : `No readable trend in “${file.name}”.`, 'off'); return; }
+      // le contenu du fichier rejoint la zone de texte : on peut le relire et le corriger avant d'analyser
+      const ta = document.getElementById('imp-text');
+      const lines = items.map((i) => [i.title, i.url].filter(Boolean).join(' ; '));
+      ta.value = [ta.value.trim(), ...lines].filter(Boolean).join('\n');
+      fileCategories = new Map(items.filter((i) => i.category).map((i) => [`${normTitle(i.title)}|${i.url}`, i.category]));
+      updateImportHint();
+    };
+    reader.readAsText(file);
+  }
+  let fileCategories = new Map(); // catégories lues dans un fichier, retrouvées au moment d'analyser
+  function submitImport(e) {
+    e.preventDefault();
+    const items = parseImportText(document.getElementById('imp-text')?.value).map((i) => ({ ...i, category: fileCategories.get(`${normTitle(i.title)}|${i.url}`) || '' }));
+    if (!items.length) { setImportHint(state.lang !== 'en' ? 'Collez au moins un nom ou un lien.' : 'Paste at least one name or link.', 'off'); return; }
+    AudioFx.click();
+    runImport(items).then((res) => {
+      // les tendances trouvées quittent la zone de texte ; celles non trouvées y restent, pour les corriger
+      if (!res) return;
+      const keep = res.results.filter((r) => r.status !== 'live').map((r) => [r.input.title, r.input.url].filter(Boolean).join(' ; '));
+      document.getElementById('imp-text').value = keep.join('\n');
+    });
   }
 
   /* ===== Classement : tous les signaux triés selon leur score sur 100 ===== */
   function rankedSignals() {
     return [...state.allSignals].sort((a, b) => (b.score || 0) - (a.score || 0));
   }
+  function rankSourceHtml(s, fr) {
+    if (!s.live) return `<span class="rk-demo" title="${fr ? 'Signal de démonstration : mesures saisies à la main' : 'Demo signal: hand-entered measures'}">${fr ? 'Démo' : 'Demo'}</span>`;
+    const icons = { wikipedia: 'wiki', webtoon: 'webtoon', anilist: 'anilist', youtube: 'youtube', oriane: 'tiktok', tiktok: 'tiktok' };
+    // recoupé par Oriane : petite icône TikTok après la source (la colonne est étroite)
+    const tip = s.orianeConfirmed ? (fr ? ' · confirmé sur TikTok, Reels ou Shorts par Oriane' : ' · confirmed on TikTok, Reels or Shorts by Oriane') : '';
+    const plus = s.orianeConfirmed && s.source !== 'oriane' && s.source !== 'tiktok' ? `<span class="rk-ico rk-or" aria-label="Oriane">${platformIconSvg('tiktok')}</span>` : '';
+    return `<span class="rk-src" title="${esc(s.sourceLabel || '')} · ${fr ? 'en direct' : 'live'}${tip}"><span class="rk-ico">${platformIconSvg(icons[s.source] || s.source)}</span>${esc(s.sourceLabel || '')}${plus}</span>`;
+  }
+  function rankDeltaHtml(s, fr) {
+    if (!s.live) return '';
+    if (s.isNew) return `<em class="rk-d new">${fr ? 'nouveau' : 'new'}</em>`;
+    if (s.scorePrev == null || s.scorePrev === s.score) return '';
+    const d = s.score - s.scorePrev;
+    return `<em class="rk-d ${d > 0 ? 'up' : 'down'}" title="${fr ? `Score précédent : ${s.scorePrev}` : `Previous score: ${s.scorePrev}`}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</em>`;
+  }
   function rankingHtml() {
     const fr = state.lang !== 'en';
-    const list = rankedSignals();
+    const all = rankedSignals();
+    const rankOf = new Map(all.map((s, i) => [s.id, i + 1]));
+    const f = state.rankFilter || 'all';
+    const bySource = f === 'live' ? all.filter((s) => s.live) : f === 'demo' ? all.filter((s) => !s.live) : all;
+    // catégorie choisie (Fiction, Animation…) ; « Grouper » range les signaux par catégorie, meilleur score en tête
+    const rc = state.rankCat || 'all';
+    const list = rc === 'all' ? bySource : bySource.filter((s) => s.category === rc);
+    const nLive = all.filter((s) => s.live).length;
     const active = getActiveSignal();
     const head = `<div class="rk-row rk-head" aria-hidden="true">
-      <span>#</span><span></span><span>${fr ? 'Signal' : 'Signal'}</span><span>${fr ? 'Score / 100' : 'Score / 100'}</span>
+      <span>#</span><span></span><span>${fr ? 'Signal' : 'Signal'}</span><span>Source</span><span>${fr ? 'Score / 100' : 'Score / 100'}</span>
       <span>Verdict</span><span>${fr ? 'Élan 7 j' : '7d momentum'}</span><span>${fr ? 'Avis équipe' : 'Team votes'}</span></div>`;
-    const rows = list.map((s, i) => {
-      const rank = i + 1;
+    const rowHtml = (s) => {
+      const rank = rankOf.get(s.id);
       const v = getVerdict(s, fr).verdict;
       const t = voteTally(s.id);
       const type = TREND_TYPE_INFO[s.trendType] ? TREND_TYPE_INFO[s.trendType][fr ? 'fr' : 'en'] : '';
-      const meta = [categoryLabel(s.category, fr) || s.category, s.market, `J+${s.days || 0}`, type].filter(Boolean).map(esc).join(' · ');
+      const meta = [categoryLabel(s.category, fr) || s.category, s.market, `J+${s.days || 0}`, type, s.imported ? (fr ? 'importée' : 'imported') : ''].filter(Boolean).map(esc).join(' · ');
       const score = Math.max(0, Math.min(100, s.score || 0));
       return `<li><button type="button" class="rk-row${rank <= 3 ? ` top${rank}` : ''}${active && active.id === s.id ? ' cur' : ''}" data-id="${esc(s.id)}">
         <span class="rk-pos">${rank}</span>
         <span class="rk-th" style="background:${s.cardGrad || '#2a2420'}">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>
         <span class="rk-main"><span class="rk-t">${esc(s.title)}${active && active.id === s.id ? `<em>${fr ? 'au centre du radar' : 'centred on the radar'}</em>` : ''}</span><span class="rk-m">${meta}</span></span>
-        <span class="rk-sc"><span class="rk-bar"><i style="width:${score}%"></i></span><b>${s.score}</b><small>/100</small></span>
+        <span>${rankSourceHtml(s, fr)}</span>
+        <span class="rk-sc"><span class="rk-bar"><i style="width:${score}%"></i></span><b>${s.score}</b><small>/100</small>${rankDeltaHtml(s, fr)}</span>
         <span><span class="rk-v v-${v}">${esc(verdictLabel(v, fr))}</span></span>
         <span class="rk-el${(s.measures?.velocity7d || 0) < 0 ? ' neg' : ''}">${s.measures?.velocity7d ? esc(fmtPct(Math.round(s.measures.velocity7d))) : '—'}</span>
         <span class="rk-vt"><span class="up">▲ ${t.up}</span><span class="down">▼ ${t.down}</span></span>
       </button></li>`;
-    }).join('');
+    };
+    const groupHead = (c, items) => {
+      const avg = Math.round(items.reduce((a, s) => a + (s.score || 0), 0) / Math.max(1, items.length));
+      return `<li class="rk-group" aria-hidden="true"><b>${esc(categoryLabel(c, fr) || c)}</b><span>${items.length} signa${items.length > 1 ? 'ux' : 'l'} · ${fr ? 'score moyen' : 'average score'} ${avg}/100 · ${fr ? 'meilleur' : 'best'} : ${esc(items[0].title)}</span></li>`;
+    };
+    const rows = state.rankGroup && rc === 'all'
+      ? sortedCategories(list).map((c) => { const items = list.filter((s) => s.category === c); return groupHead(c, items) + items.map(rowHtml).join(''); }).join('')
+      : list.map(rowHtml).join('');
+    const at = liveMeta ? new Date(liveMeta.at).toLocaleTimeString(fr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+    const chip = (id, label) => `<button type="button" class="rk-f${f === id ? ' on' : ''}" data-rf="${id}">${esc(label)}</button>`;
+    const catChips = [`<button type="button" class="rk-f rk-c${rc === 'all' ? ' on' : ''}" data-rc="all">${fr ? 'Toutes catégories' : 'All categories'}</button>`,
+      ...sortedCategories(bySource).map((c) => `<button type="button" class="rk-f rk-c${rc === c ? ' on' : ''}" data-rc="${esc(c)}">${esc(categoryLabel(c, fr) || c)} <small>${bySource.filter((s) => s.category === c).length}</small></button>`),
+      `<button type="button" class="rk-f rk-grp${state.rankGroup ? ' on' : ''}" data-rgroup="1"${rc !== 'all' ? ' disabled' : ''} title="${fr ? 'Ranger les signaux par catégorie' : 'Group signals by category'}">${fr ? 'Grouper par catégorie' : 'Group by category'}</button>`].join('');
     return `<div class="rk-wrap">
       <p class="rk-intro">${fr
-        ? `<b>${list.length} signaux</b> classés selon leur score sur 100 (somme des 4 piliers de l’évaluation sociale). Le rang est aussi affiché en haut à gauche de chaque carte. Cliquez sur une ligne pour placer le signal au centre du radar.`
-        : `<b>${list.length} signals</b> ranked by their score out of 100 (sum of the 4 social-scoring pillars). The rank also appears at the top left of each card. Click a row to centre the signal on the radar.`}</p>
+        ? `<b>${all.length} signaux</b> classés selon leur score sur 100 (somme des 4 piliers de l’évaluation sociale), dont <b>${nLive} en direct</b> recalculés à chaque Release${at ? ` (dernier relevé à ${esc(at)})` : ''}. Le rang est aussi affiché sur chaque carte. Cliquez sur une ligne pour placer le signal au centre du radar.`
+        : `<b>${all.length} signals</b> ranked by their score out of 100 (sum of the 4 social-scoring pillars), including <b>${nLive} live</b> ones recalculated on every Release${at ? ` (last reading at ${esc(at)})` : ''}. The rank also appears on each card. Click a row to centre the signal on the radar.`}</p>
+      <div class="rk-filters">${chip('all', fr ? `Tout (${all.length})` : `All (${all.length})`)}${chip('live', fr ? `En direct (${nLive})` : `Live (${nLive})`)}${chip('demo', fr ? `Démo (${all.length - nLive})` : `Demo (${all.length - nLive})`)}</div>
+      <div class="rk-filters rk-cats">${catChips}</div>
       ${head}
-      <ol class="rk-list">${rows}</ol>
+      <ol class="rk-list">${rows || `<li class="rk-empty">${rc !== 'all' ? (fr ? 'Aucun signal dans cette catégorie.' : 'No signal in this category.') : fr ? 'Aucune tendance en direct pour le moment : cliquez sur Release.' : 'No live trend yet: click Release.'}</li>`}</ol>
     </div>`;
+  }
+  function renderRankingBody() {
+    const body = document.getElementById('rk-body');
+    if (!body) return;
+    const keep = body.scrollTop;
+    body.innerHTML = rankingHtml();
+    body.scrollTop = keep;
+    body.querySelectorAll('.rk-row[data-id]').forEach((row) => row.addEventListener('click', () => { AudioFx.click(); focusSignalOnRadar(row.dataset.id); }));
+    body.querySelectorAll('[data-rf]').forEach((b) => b.addEventListener('click', () => { AudioFx.click(); state.rankFilter = b.dataset.rf; renderRankingBody(); }));
+    body.querySelectorAll('[data-rc]').forEach((b) => b.addEventListener('click', () => { AudioFx.click(); state.rankCat = b.dataset.rc; renderRankingBody(); }));
+    body.querySelector('[data-rgroup]')?.addEventListener('click', () => { AudioFx.click(); state.rankGroup = !state.rankGroup; renderRankingBody(); });
+  }
+  // catégories présentes, dans l'ordre du mur (les autres à la fin)
+  const CAT_ORDER = ['Fiction', 'Animation', 'Divertissement', 'Documentary', 'Talents'];
+  function sortedCategories(list) {
+    const present = [...new Set(list.map((s) => s.category).filter(Boolean))];
+    return present.sort((a, b) => ((CAT_ORDER.indexOf(a) + 99) % 99) - ((CAT_ORDER.indexOf(b) + 99) % 99) || a.localeCompare(b));
   }
   function openRankingModal() {
     if (imRun) closeImmersive();
@@ -4957,10 +5774,8 @@
     closeVotePop();
     const fr = state.lang !== 'en';
     document.getElementById('rk-title').textContent = fr ? 'Classement des signaux · score sur 100' : 'Signal ranking · score out of 100';
-    const body = document.getElementById('rk-body');
-    body.innerHTML = rankingHtml();
-    body.scrollTop = 0;
-    body.querySelectorAll('.rk-row[data-id]').forEach((row) => row.addEventListener('click', () => { AudioFx.click(); focusSignalOnRadar(row.dataset.id); }));
+    renderRankingBody();
+    document.getElementById('rk-body').scrollTop = 0;
     document.getElementById('wall').classList.add('modal-open');
     document.getElementById('ranking-modal').classList.add('open');
     document.getElementById('rk-close')?.focus({ preventScroll: true, focusVisible: false });
@@ -5034,14 +5849,44 @@
     setTxt('lg-foot', fr ? 'Accès réservé aux équipes Mediawan' : 'Restricted to Mediawan teams');
     setTxt('lens-skip', fr ? 'Passer l’intro ›' : 'Skip intro ›');
     document.getElementById('mode-subtitle').textContent = fr ? 'Mode Veille - Analyse Oriane' : 'Watch Mode - Oriane Engine';
-    document.getElementById('api-panel-title').textContent = fr ? 'CONFIGURATION DES CLÉS API' : 'API KEYS CONFIGURATION';
-    document.getElementById('api-sub-lbl').textContent = fr ? 'Gérer un token' : 'Manage token';
-    document.getElementById('comment-lbl').textContent = fr ? 'Commentaire optionnel' : 'Optional comment';
     setTxt('lbl-like', fr ? 'J’AIME' : 'LIKE');
     setTxt('lbl-dislike', fr ? 'JE N’AIME PAS' : 'DISLIKE');
     setTxt('lbl-reasons', fr ? 'RAISONS' : 'REASONS');
     setTxt('btn-nav-ranking', fr ? 'CLASSEMENT' : 'RANKING');
-    closeReleasePop();
+    setTxt('lbl-nav-api', fr ? 'GESTION API' : 'API KEYS');
+    setTxt('lbl-nav-import', fr ? 'IMPORTER' : 'IMPORT');
+    document.getElementById('btn-nav-import')?.setAttribute('title', fr ? 'Importer des tendances : noms, liens ou fichier CSV / JSON' : 'Import trends: names, links or a CSV / JSON file');
+    setTxt('imp-title', fr ? 'IMPORTER DES TENDANCES' : 'IMPORT TRENDS');
+    setTxt('imp-sub', fr ? 'Chaque tendance est mesurée comme celles de Release, puis notée sur 100' : 'Each trend is measured like the Release ones, then scored out of 100');
+    setTxt('imp-lbl-text', fr ? 'Une tendance par ligne : son nom, ou un lien' : 'One trend per line: its name, or a link');
+    const impText = document.getElementById('imp-text');
+    if (impText) {
+      impText.placeholder = fr
+        ? 'Squid Game\nDandadan ; https://www.youtube.com/watch?v=…\nhttps://fr.wikipedia.org/wiki/…\nhttps://www.tiktok.com/@…/video/…'
+        : 'Squid Game\nDandadan ; https://www.youtube.com/watch?v=…\nhttps://en.wikipedia.org/wiki/…\nhttps://www.tiktok.com/@…/video/…';
+    }
+    const impDrop = document.getElementById('imp-drop-lbl');
+    if (impDrop) impDrop.innerHTML = fr ? 'Glissez un fichier CSV, TXT ou JSON, ou <u>parcourez</u>' : 'Drop a CSV, TXT or JSON file, or <u>browse</u>';
+    setTxt('imp-safe', fr
+      ? 'Même algorithme que Release : pages vues Wikipédia sur 3 semaines (FR, UK, US), reprises sur TikTok, Reels et Shorts via Oriane, vidéo YouTube ou TikTok du lien en preuve. Score sur 100 et verdict calculés par le mur. CSV : colonnes titre, lien, catégorie.'
+      : 'Same algorithm as Release: 3-week Wikipedia page views (FR, UK, US), TikTok, Reels and Shorts reposts via Oriane, the linked YouTube or TikTok video as evidence. Score out of 100 and verdict computed by the wall. CSV: title, url, category columns.');
+    renderImportForm();
+    if (document.getElementById('import-modal')?.classList.contains('open')) renderImportModal();
+    setTxt('lbl-release', 'RELEASE');
+    setTxt('akm-title', fr ? 'GESTION DES CLÉS API' : 'API KEY MANAGEMENT');
+    setTxt('akm-sub', fr ? 'Ajoutez et gérez vos connecteurs personnalisés' : 'Add and manage your custom connectors');
+    setTxt('akm-lbl-name', fr ? 'Nom de l’API' : 'API name');
+    setTxt('akm-lbl-key', fr ? 'Clé API' : 'API key');
+    setTxt('akm-submit-lbl', fr ? 'AJOUTER LA CLÉ' : 'ADD KEY');
+    setTxt('akm-safe', fr
+      ? 'La clé reste dans ce navigateur. Le serveur du mur la transmet seulement au service concerné pour la tester, sans l’enregistrer.'
+      : 'The key stays in this browser. The wall server only forwards it to the matching service to test it, without storing it.');
+    const akmName = document.getElementById('akm-name');
+    if (akmName) akmName.placeholder = fr ? 'Ex. Oriane, YouTube, TikTok…' : 'e.g. Oriane, YouTube, TikTok…';
+    const akmKey = document.getElementById('akm-key');
+    if (akmKey) akmKey.placeholder = fr ? 'Collez votre clé ici' : 'Paste your key here';
+    renderKeysModal();
+    renderReleaseBadge();
     closeVotePop();
     const kh = document.getElementById('kbd-hint');
     if (kh) {
@@ -5062,9 +5907,55 @@
     document.getElementById('rk-close')?.addEventListener('click', () => { AudioFx.click(); closeModals(); });
     document.getElementById('btn-nav-api')?.addEventListener('click', () => {
       AudioFx.click();
-      state.apiPanelOpen = !state.apiPanelOpen;
-      document.getElementById('api-float-card')?.classList.toggle('collapsed', !state.apiPanelOpen);
+      if (document.getElementById('api-modal')?.classList.contains('open')) closeModals();
+      else openApiModal();
     });
+    // fenêtre « Importer des tendances »
+    document.getElementById('btn-nav-import')?.addEventListener('click', () => {
+      AudioFx.click();
+      if (document.getElementById('import-modal')?.classList.contains('open')) closeModals();
+      else openImportModal();
+    });
+    document.getElementById('imp-close')?.addEventListener('click', () => { AudioFx.click(); closeModals(); });
+    document.getElementById('import-modal')?.addEventListener('click', (e) => { if (e.target.id === 'import-modal') closeModals(); });
+    document.getElementById('imp-form')?.addEventListener('submit', submitImport);
+    document.getElementById('imp-text')?.addEventListener('input', updateImportHint);
+    // Ctrl + Entrée dans la zone de texte : analyser
+    document.getElementById('imp-text')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); document.getElementById('imp-form')?.requestSubmit(); }
+    });
+    document.getElementById('imp-file')?.addEventListener('change', (e) => { readImportFile(e.target.files?.[0]); e.target.value = ''; });
+    ['imp-drop', 'imp-text'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const zone = document.getElementById('imp-drop');
+      el.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); zone.classList.add('over'); } });
+      el.addEventListener('dragleave', () => zone.classList.remove('over'));
+      el.addEventListener('drop', (e) => {
+        if (!e.dataTransfer?.files?.length) return;
+        e.preventDefault();
+        zone.classList.remove('over');
+        readImportFile(e.dataTransfer.files[0]);
+      });
+    });
+    document.getElementById('imp-list')?.addEventListener('click', (e) => {
+      const show = e.target.closest('[data-imp-show]');
+      if (show) { AudioFx.click(); focusSignalOnRadar(show.dataset.impShow); return; }
+      const del = e.target.closest('[data-imp-del]');
+      if (del) { AudioFx.click(); removeImport(del.dataset.impDel); }
+    });
+    // fenêtre « Gestion des clés API »
+    document.getElementById('akm-close')?.addEventListener('click', () => { AudioFx.click(); closeModals(); });
+    document.getElementById('akm-form')?.addEventListener('submit', addKeyFromForm);
+    document.getElementById('akm-name')?.addEventListener('input', updateKeyHint);
+    document.getElementById('akm-key')?.addEventListener('input', updateKeyHint);
+    document.getElementById('akm-eye')?.addEventListener('click', (e) => {
+      const inp = document.getElementById('akm-key');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      e.currentTarget.innerHTML = inp.type === 'password' ? AKM_ICONS.eye : AKM_ICONS.eyeOff;
+    });
+    document.getElementById('akm-list')?.addEventListener('click', onKeysListClick);
+    document.getElementById('api-modal')?.addEventListener('click', (e) => { if (e.target.id === 'api-modal') closeModals(); });
 
     // Avis de l'équipe sous la carte du milieu (j'aime / je n'aime pas / raisons)
     document.querySelectorAll('#vote-row .vote-btn').forEach((btn) => btn.addEventListener('click', () => {
@@ -5078,38 +5969,6 @@
       if (votePop && !e.target.closest('#vote-row')) closeVotePop();
     }, true);
 
-    // API Keys form & optional comment
-    document.getElementById('btn-toggle-add-key')?.addEventListener('click', () => {
-      document.getElementById('add-key-drawer')?.classList.toggle('open');
-      document.getElementById('add-key-form')?.classList.toggle('open');
-    });
-    document.getElementById('btn-cancel-add')?.addEventListener('click', () => {
-      document.getElementById('add-key-form')?.classList.remove('open');
-    });
-    document.getElementById('add-key-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const prov = document.getElementById('new-key-provider').value;
-      const val = document.getElementById('new-key-value').value.trim();
-      const cmt = document.getElementById('key-comment-input').value.trim();
-      if (!val) return;
-      const created = { id: `k-${Date.now().toString(36)}`, provider: prov, value: val, comment: cmt };
-      state.apiKeys.unshift(created);
-      state.selectedKeyId = created.id;
-      writeJson(STORAGE.KEYS, state.apiKeys);
-      if (prov === 'oriane') localStorage.setItem(STORAGE.LEGACY_ORIANE, val);
-      document.getElementById('new-key-value').value = '';
-      document.getElementById('add-key-form')?.classList.remove('open');
-      renderApiPanel();
-      if (prov === 'youtube' || prov === 'facebook') releaseCache = null; // le prochain Release relit les tendances avec la nouvelle clé
-      pushNotif(`Clé ${prov.toUpperCase()} ajoutée`, cmt || 'Sans commentaire');
-      if (prov === 'oriane') await verifyOrianeStatus();
-    });
-    document.getElementById('key-comment-input')?.addEventListener('input', (e) => {
-      const sel = state.apiKeys.find((k) => k.id === state.selectedKeyId) || state.apiKeys[0];
-      if (!sel) return;
-      sel.comment = e.target.value;
-      writeJson(STORAGE.KEYS, state.apiKeys);
-    });
     document.getElementById('api-oriane-status-btn')?.addEventListener('click', verifyOrianeStatus);
 
     // Modals & Oriane search
@@ -5128,25 +5987,18 @@
     bell?.addEventListener('click', (e) => {
       e.stopPropagation();
       accPop?.classList.remove('open');
-      closeReleasePop();
       pop?.classList.toggle('open');
     });
     avatarBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       pop?.classList.remove('open');
-      closeReleasePop();
       accPop?.classList.toggle('open');
     });
-    const relBtn = document.getElementById('release-btn');
-    const relPop = document.getElementById('release-popover');
-    relBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
+    // Release : recharge le mur sur place avec les données fraîches, score recalculé
+    document.getElementById('release-btn')?.addEventListener('click', () => {
       AudioFx.click();
-      if (relPop?.classList.contains('open')) closeReleasePop();
-      else openReleasePop();
-    });
-    document.addEventListener('click', (e) => {
-      if (relPop?.classList.contains('open') && !relPop.contains(e.target) && !relBtn?.contains(e.target)) closeReleasePop();
+      refreshLive({ force: true, announce: true });
+      refreshStaleImports();
     });
     document.getElementById('btn-mark-read')?.addEventListener('click', () => {
       state.notifications.forEach((n) => { n.unread = false; });
@@ -5264,12 +6116,6 @@
           closeVotePop();
           return;
         }
-        if (document.getElementById('release-popover')?.classList.contains('open')) {
-          e.preventDefault();
-          closeReleasePop();
-          document.getElementById('release-btn')?.focus({ preventScroll: true });
-          return;
-        }
         if (document.querySelector('.modal-overlay.open')) {
           e.preventDefault();
           closeModals();
@@ -5308,8 +6154,8 @@
           if (nxt) openDossiersView(nxt);
         }
       } else if ((e.key === 'Enter' || e.key === ' ') && state.viewMode === 'radar'
-        && !(ae && ae.closest && ae.closest('.wall-header button, #release-popover'))) {
-        // (Entrée sur un bouton de l'en-tête ou du Release active ce bouton, pas la vue immersive)
+        && !(ae && ae.closest && ae.closest('.wall-header button'))) {
+        // (Entrée sur un bouton de l'en-tête active ce bouton, pas la vue immersive)
         e.preventDefault();
         openImmersive(getActiveSignal());
       }
@@ -5320,20 +6166,24 @@
 
   /* Boot */
   initApiKeys();
+  loadImportedSignals();
   rebuildSignals();
   if (!state.notifications.length) {
     state.notifications = [{ id: 'init', title: 'Oriane Weak-Signal Engine prêt', detail: 'Collecte ≤14j multi-réseaux active.', unread: false }];
   }
   wireEvents();
-  renderApiPanel();
   renderCardCarousel();
   renderBinders();
   renderNotifications();
   applyAuthUi();
   applyLangUi();
   updateLayout();
-  verifyOrianeStatus();
+  updateOrianePill();
+  // clés testées au démarrage, puis micro-tendances en direct chargées et notées
+  verifyAllKeys(30 * 60_000).then(() => verifyOrianeStatus()).finally(() => refreshLive({ force: false }));
+  loadKeysServer();
   setInterval(updateClock, 15_000);
+  setInterval(() => refreshLive({ force: false, background: true }), 10 * 60_000);
 })();
 </script>
 </body>

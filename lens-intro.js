@@ -1230,7 +1230,7 @@
     // (moins la marge d'ombre de 60 px) et descend à la même vitesse qu'elle → le bord du contenu colle à la ligne
     const SCAN_Y0 = 50, SCAN_DY = 654, SCAN_TRAVEL = 1.36 * 0.88; // mêmes valeurs que #mw-scan dans index.html
     const SPEED = SCAN_DY / SCAN_TRAVEL, PAD = 60; // px (repère du canvas 1600×893) par seconde
-    const targets = wall.querySelectorAll(':scope > .wall-header, :scope > .api-float-card, .portrait-card, .radar-actions-row');
+    const targets = wall.querySelectorAll(':scope > .wall-header, .portrait-card, .radar-actions-row');
     if (canvas) {
       const cRect = canvas.getBoundingClientRect();
       const k = cRect.height / 893 || 1;

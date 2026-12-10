@@ -4,6 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GET as discoverGet, POST as discoverPost } from './api/discover.js';
 import { GET as trendsGet } from './api/trends.js';
+import { GET as keysGet, POST as keysPost } from './api/keys.js';
+import { GET as videosGet } from './api/videos.js';
+import { POST as importPost } from './api/import.js';
+
+// clés posées en local (même noms que sur Vercel), si un fichier .env.local existe (ignoré par git)
+try { process.loadEnvFile(path.join(path.dirname(fileURLToPath(import.meta.url)), '.env.local')); } catch { /* facultatif */ }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HTML_PATH = path.join(__dirname, 'index.html');
@@ -27,8 +33,34 @@ const server = http.createServer(async (req, res) => {
       res.end(text);
       return;
     }
-    if (reqUrl.pathname === '/api/trends') {
-      const webRes = await trendsGet(new Request(reqUrl.toString(), { method: 'GET', headers: req.headers }));
+    if (reqUrl.pathname === '/api/keys') {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const webReq = new Request(reqUrl.toString(), {
+        method: req.method,
+        headers: req.headers,
+        body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
+      });
+      const webRes = req.method === 'POST' ? await keysPost(webReq) : await keysGet(webReq);
+      const text = await webRes.text();
+      res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
+      res.end(text);
+      return;
+    }
+    if (reqUrl.pathname === '/api/import') {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const webRes = req.method === 'POST'
+        ? await importPost(new Request(reqUrl.toString(), { method: 'POST', headers: req.headers, body: Buffer.concat(chunks) }))
+        : Response.json({ ok: false, note: 'POST attendu.' }, { status: 405 });
+      const text = await webRes.text();
+      res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
+      res.end(text);
+      return;
+    }
+    if (reqUrl.pathname === '/api/trends' || reqUrl.pathname === '/api/videos') {
+      const handler = reqUrl.pathname === '/api/trends' ? trendsGet : videosGet;
+      const webRes = await handler(new Request(reqUrl.toString(), { method: 'GET', headers: req.headers }));
       const text = await webRes.text();
       res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
       res.end(text);

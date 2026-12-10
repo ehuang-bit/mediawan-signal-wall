@@ -147,7 +147,7 @@ function buildEmbedUrl(platform, platformId) {
   return '';
 }
 
-async function verifyOrianeKey(apiKey) {
+export async function verifyOrianeKey(apiKey) {
   if (!apiKey) {
     return { ok: false, status: 'missing', message: 'Aucune clé Oriane fournie.' };
   }
@@ -388,6 +388,116 @@ async function collectOrianeWeakSignals(apiKey, query, market, days = 12) {
     status: 'live',
     note: `${videos.length} vidéos multi-réseaux analysées via connect.oriane.xyz`,
     videos,
+  };
+}
+
+/* ---------------------------------------------------------------------------
+   RECOUPEMENT ORIANE (utilisé par /api/trends)
+   Une tendance repérée ailleurs (série sur Wikipédia, webtoon, format YouTube) est-elle déjà reprise par des
+   créateurs sur TikTok, Instagram Reels et YouTube Shorts ? C'est le meilleur indice qu'elle va encore monter :
+   le bouche-à-oreille social précède souvent la hausse des recherches.
+   query : texte cherché dans les légendes ; must : un de ces mots doit apparaître (légende, hashtags ou texte à
+   l'écran), en mots entiers ou en hashtag collé (#theshepherdwizard) ; ctx : un de ces mots aussi (titres ambigus).
+   --------------------------------------------------------------------------- */
+const normText = (s) => stripAccents(String(s || '').toLowerCase()).replace(/[^a-z0-9]+/g, ' ').trim();
+function mentions(text, words) {
+  const t = ` ${normText(text)} `;
+  const glued = t.replace(/ /g, '');
+  return words.some((w) => {
+    const n = normText(w);
+    if (!n) return false;
+    return t.includes(` ${n} `) || (n.includes(' ') && glued.includes(n.replace(/ /g, '')));
+  });
+}
+
+export async function orianeCorroborate(apiKey, { query, must = [], ctx = [], days = 14, limit = 50 } = {}) {
+  if (!apiKey) return { status: 'needs_key', note: 'Clé Oriane absente.' };
+  if (!query) return { status: 'error', note: 'Recherche vide.' };
+  const filters = {
+    platform: { includes: ['tiktok', 'instagram', 'youtube'] },
+    publishedAt: { after: new Date(Date.now() - days * 86_400_000).toISOString() },
+    caption: { includesFuzzy: { values: [query], operator: 'or' } },
+  };
+  let res;
+  try {
+    res = await executeOrianeSearchRequest(apiKey, filters, 'viewsRatePerFollowers:desc', limit);
+  } catch (err) {
+    return { status: 'error', note: err?.name === 'TimeoutError' ? 'Oriane : délai dépassé.' : 'Oriane injoignable.' };
+  }
+  if (!res.ok) {
+    const st = res.status;
+    return {
+      status: st === 401 || st === 403 ? 'invalid' : st === 402 ? 'credits' : 'error',
+      note: st === 401 || st === 403 ? 'Clé Oriane refusée.' : st === 402 ? 'Crédits Oriane épuisés.' : `Oriane a répondu ${st}.`,
+    };
+  }
+  const payload = await res.json().catch(() => ({}));
+  const rows = payload?.data?.results || payload?.results || [];
+
+  const seen = new Set();
+  const matched = [];
+  for (const r of rows) {
+    const pid = String(r.platformId || r.id || '');
+    if (!pid || seen.has(pid)) continue;
+    seen.add(pid);
+    const media0 = Array.isArray(r.media) && r.media[0] ? r.media[0] : {};
+    const onScreen = Array.isArray(media0.onScreenText) ? media0.onScreenText.slice(0, 12).join(' ') : String(r.onScreenText || '');
+    const tags = Array.isArray(r.hashtags) ? r.hashtags.join(' ') : '';
+    const text = `${r.title || ''} ${r.caption || ''} ${tags} ${onScreen}`;
+    // la vidéo doit vraiment parler de la tendance (la recherche floue d'Oriane ratisse large)
+    if (must.length && !mentions(text, must)) continue;
+    if (ctx.length && !mentions(text, ctx)) continue;
+    const platRaw = String(r.platform || 'tiktok').toLowerCase();
+    const views = Number(r.viewsCount) || 0;
+    const followers = Number(r.profileFollowersCount) || 0;
+    const rate = Number(r.viewsRatePerFollowers);
+    const lift = Number.isFinite(rate) && rate > 0 ? rate / 100 : views / Math.max(400, followers || 400);
+    const handle = r.profileHandle ? `@${String(r.profileHandle).replace(/^@/, '')}` : '';
+    matched.push({
+      pid, platRaw, handle, views, followers,
+      lift: Math.min(60, Math.max(0.5, lift)),
+      ageDays: daysBetween(r.publishedAt || new Date().toISOString()),
+      title: String(r.title || r.caption || onScreen || '').trim().slice(0, 115),
+      thumbnail: r.thumbnailMediaUrl || (platRaw === 'youtube' ? `https://i.ytimg.com/vi/${pid}/hqdefault.jpg` : ''),
+    });
+  }
+
+  const label = (p) => (p === 'instagram' ? 'Instagram' : p === 'youtube' ? 'YouTube' : 'TikTok');
+  const perPlatform = {};
+  matched.forEach((m) => { perPlatform[label(m.platRaw)] = (perPlatform[label(m.platRaw)] || 0) + 1; });
+  const small = matched.filter((m) => m.followers > 0 && m.followers < WEAK_SIGNAL_MAX_FOLLOWERS && m.views >= 1000);
+  const lifts = small.map((m) => m.lift).sort((a, b) => a - b);
+  const last7 = matched.filter((m) => m.ageDays <= 7).length;
+  const prev7 = matched.length - last7;
+  // échantillon plein (autant de vidéos que demandé) : le rythme réel est inconnu, sans doute plus élevé
+  const saturated = rows.length >= limit;
+  const socialVelocity = saturated ? null : prev7 > 0 ? Math.round(Math.min(400, Math.max(-100, (last7 / prev7 - 1) * 100))) : last7 > 0 ? 100 : 0;
+  const top = [...matched].sort((a, b) => b.views - a.views).slice(0, 5);
+  return {
+    status: 'live',
+    matched: matched.length,
+    last7,
+    prev7,
+    saturated,
+    socialVelocity,
+    creators: new Set(matched.map((m) => m.handle || m.pid)).size,
+    smallCreators: new Set(small.map((m) => m.handle || m.pid)).size,
+    smallLift: lifts.length ? Math.round(lifts[Math.floor(lifts.length / 2)] * 10) / 10 : 0,
+    // plateformes où la tendance est vraiment reprise (au moins 2 vidéos)
+    platforms: Object.entries(perPlatform).filter(([, n]) => n >= 2).map(([p]) => p),
+    perPlatform,
+    videos: top.map((m) => ({
+      id: `oriane-${m.pid}`,
+      platform: label(m.platRaw),
+      title: m.title || `Vidéo ${label(m.platRaw)} ${m.handle}`,
+      creator: m.handle || label(m.platRaw),
+      views: formatCompact(m.views),
+      viewCount: m.views,
+      followers: formatCompact(m.followers),
+      anomalyX: `${m.lift.toFixed(1)}x`,
+      url: buildOrianeUrl(m.platRaw, m.pid, m.handle),
+      thumbnail: m.thumbnail,
+    })),
   };
 }
 

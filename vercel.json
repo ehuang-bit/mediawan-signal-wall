@@ -6,7 +6,16 @@
       "maxDuration": 60
     },
     "api/trends.js": {
-      "maxDuration": 30
+      "maxDuration": 60
+    },
+    "api/keys.js": {
+      "maxDuration": 20
+    },
+    "api/videos.js": {
+      "maxDuration": 20
+    },
+    "api/import.js": {
+      "maxDuration": 60
     }
   }
 }
