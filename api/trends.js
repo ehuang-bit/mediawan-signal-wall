@@ -66,6 +66,7 @@ const REC = {
   livre: { pole: 'Mediawan Studio', format: 'Option d’adaptation en série', head: 'Optionner les droits audiovisuels du livre tant qu’ils sont libres.' },
   manga: { pole: 'Mediawan Studio', format: 'Option d’adaptation (live ou animation)', head: 'Contacter l’éditeur : aucun animé n’existe encore, les droits audiovisuels sont probablement libres.' },
   mangaProjet: { pole: 'Mediawan Kids & Family', format: 'Projet avec l’auteur ou l’éditeur', head: 'Monter un projet avec l’auteur (spin-off, coproduction) plutôt qu’un rachat.' },
+  docu: { pole: 'Mediawan Rights', format: 'Distribution ou version française', head: 'Approcher le producteur pour distribuer la série documentaire ou en développer une version française.' },
   ytDivert: { pole: 'Mediawan Entertainment', format: 'Format flux 6×45’', head: 'Développer le concept en émission et signer les créateurs qui le portent.' },
   ytFiction: { pole: 'Mediawan Studio', format: 'Série courte 8×26’', head: 'Approcher les créateurs pour une adaptation en série.' },
   ytAnim: { pole: 'Mediawan Kids & Family', format: 'Série animée 10×11’', head: 'Développer un pilote avec les animateurs repérés.' },
@@ -403,6 +404,161 @@ async function wikipediaMicro() {
   return { status: 'live', date: isoDay(D), trends };
 }
 
+/* ------------------------------------------------------------------ nouvelles séries à la télé et en streaming (FR / UK / US) */
+// Programme TVmaze (sans clé) des 7 derniers jours : séries en première saison, lancées il y a moins de 5 semaines.
+// L'intérêt est mesuré sur leur page Wikipédia (vues jour par jour) : une série sans page n'est pas gardée,
+// faute de mesure (beaucoup de téléréalités et de jeux n'en ont pas encore).
+// type TVmaze → [catégorie du mur, libellé, recommandation, type de tendance]
+const TV_TYPES = {
+  Scripted: ['Fiction', 'Série', 'serie', 'universe'],
+  Animation: ['Animation', 'Série d’animation', 'serieAnim', 'universe'],
+  Reality: ['Divertissement', 'Téléréalité', 'programme', 'format'],
+  'Game Show': ['Divertissement', 'Jeu télévisé', 'programme', 'format'],
+  'Panel Show': ['Divertissement', 'Divertissement', 'programme', 'format'],
+  Variety: ['Divertissement', 'Divertissement', 'programme', 'format'],
+  Documentary: ['Documentary', 'Série documentaire', 'docu', 'universe'],
+};
+const TV_COUNTRY = { GB: ['UK'], US: ['US'], FR: ['FR'] };
+const TV_HEADERS = { 'User-Agent': UA, Accept: 'application/json' };
+// titres de page probables, du plus précis au plus simple (une seule requête groupée par Wikipédia)
+// (peu de titres par série : Wikipédia freine les requêtes trop lourdes)
+const tvTitleGuesses = (name, year, wiki) => (wiki === 'fr'
+  ? [`${name} (série télévisée, ${year})`, `${name} (mini-série, ${year})`, `${name} (série télévisée)`, `${name} (mini-série)`, name]
+  : [`${name} (${year} TV series)`, `${name} (TV series)`, `${name} (miniseries)`, name]);
+const TV_DESC = /(television|tv|streaming|reality|game show|docu|series|miniseries|programme|program|série|feuilleton|émission|téléréalité|jeu télévisé|documentaire)/i;
+const frDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+
+async function tvNewSeries() {
+  // 1. programmes des 7 derniers jours : télé en France, au Royaume-Uni et aux États-Unis, plus le streaming
+  const shows = new Map();
+  let answered = 0;
+  for (let d = 1; d <= 7; d += 1) {
+    const date = isoDay(Date.now() - d * DAY);
+    const rs = await Promise.all([['GB', `?country=GB&date=${date}`], ['US', `?country=US&date=${date}`], ['FR', `?country=FR&date=${date}`], ['', `/web?date=${date}`]]
+      .map(([c, q]) => getJson(`https://api.tvmaze.com/schedule${q}`, { headers: TV_HEADERS }).then((r) => [c, r]).catch(() => [c, null])));
+    rs.forEach(([c, r]) => {
+      if (!r || !r.ok || !Array.isArray(r.body)) return;
+      answered += 1;
+      r.body.forEach((ep) => {
+        const s = ep.show || ep._embedded?.show;
+        if (!s || ep.season !== 1 || !s.premiered || !TV_TYPES[s.type] || !['English', 'French'].includes(s.language)) return;
+        const age = Date.now() - Date.parse(s.premiered);
+        if (!(age >= 0 && age <= 35 * DAY)) return;
+        const net = s.network || s.webChannel || {};
+        const ctry = net.country?.code || c;
+        // plateforme mondiale (Netflix…) sans pays : la langue de la série dit où elle compte
+        const markets = TV_COUNTRY[ctry] || (!ctry ? (s.language === 'French' ? ['FR'] : ['UK', 'US']) : null);
+        if (!markets) return;
+        const cur = shows.get(s.id) || { s, markets: new Set(), net: net.name || '', streamer: !!s.webChannel && !s.network };
+        markets.forEach((m) => cur.markets.add(m));
+        shows.set(s.id, cur);
+      });
+    });
+    await sleep(1100); // TVmaze : 20 appels par tranche de 10 secondes au plus
+  }
+  if (!answered) return { status: 'error', note: 'Programme TVmaze injoignable.', trends: [] };
+  // les 24 séries les plus suivies sur TVmaze (poids de popularité), pour borner les appels à Wikipédia
+  const list = [...shows.values()].sort((a, b) => (b.s.weight || 0) - (a.s.weight || 0)).slice(0, 24)
+    .map((x) => ({ ...x, markets: ['FR', 'UK', 'US'].filter((m) => x.markets.has(m)), wiki: x.s.language === 'French' ? 'fr' : 'en' }));
+  dbg('tv nouvelles séries', list.length, list.map((x) => `${x.s.name}[${x.s.type}]`).join(' | '));
+  if (!list.length) return { status: 'live', trends: [] };
+
+  // 2. page Wikipédia de chaque série (titres probables vérifiés en lot ; une homonymie ou une page hors télé est écartée)
+  for (const wiki of ['en', 'fr']) {
+    const mine = list.filter((x) => x.wiki === wiki);
+    const asks = mine.flatMap((x) => tvTitleGuesses(x.s.name, x.s.premiered.slice(0, 4), wiki).map((t) => [x, t]));
+    const pages = new Map();
+    for (let i = 0; i < asks.length; i += 50) {
+      const titles = asks.slice(i, i + 50).map((a) => a[1]);
+      const r = await wmGet(`https://${wiki}.wikipedia.org/w/api.php?action=query&redirects=1&prop=description|pageprops&ppprop=disambiguation&format=json&formatversion=2&titles=${encodeURIComponent(titles.join('|'))}`);
+      const q = r?.body?.query;
+      if (!q) continue;
+      const alias = new Map([...(q.normalized || []), ...(q.redirects || [])].map((x) => [x.from, x.to]));
+      const resolve = (t) => { let k = t; for (let j = 0; j < 3 && alias.has(k); j += 1) k = alias.get(k); return k; };
+      const byTitle = new Map((q.pages || []).filter((p) => !p.missing && !p.invalid).map((p) => [p.title, p]));
+      titles.forEach((t) => { const p = byTitle.get(resolve(t)); if (p) pages.set(t, p); });
+      await sleep(300);
+    }
+    mine.forEach((x) => {
+      const p = tvTitleGuesses(x.s.name, x.s.premiered.slice(0, 4), wiki).map((t) => pages.get(t))
+        .find((pg) => pg && !pg.pageprops && TV_DESC.test(pg.description || ''));
+      if (p) x.article = p.title.replace(/ /g, '_');
+    });
+  }
+  const withPage = list.filter((x) => x.article);
+  dbg('tv pages', withPage.map((x) => `${x.wiki}:${x.article}`).join(' | '));
+
+  // 3. vues jour par jour depuis la semaine d'avant la première diffusion (21 jours au moins), deux pages à la fois :
+  // le niveau de départ est celui d'avant la série, pas celui de son lancement
+  const D = Date.now() - DAY;
+  const end = ymdParts(D).join('');
+  for (let i = 0; i < withPage.length; i += 2) {
+    await Promise.all(withPage.slice(i, i + 2).map(async (x) => {
+      const start = ymdParts(Math.min(D - 20 * DAY, Date.parse(x.s.premiered) - 7 * DAY)).join('');
+      const r = await wmGet(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/${x.wiki}.wikipedia/all-access/user/${encodeURIComponent(x.article)}/daily/${start}/${end}`);
+      x.series = r && r.ok ? (r.body?.items || []).map((p) => ({ d: `${p.timestamp.slice(0, 4)}-${p.timestamp.slice(4, 6)}-${p.timestamp.slice(6, 8)}`, v: p.views })) : null;
+    }));
+    await sleep(300);
+  }
+
+  // 4. une série qui démarre bien : assez vue pour compter, pas déjà un phénomène, au-dessus de son niveau
+  // d'avant la diffusion, et qui garde son public d'une semaine sur l'autre (le pic du lancement, lui, est normal)
+  const kept = withPage.filter((x) => x.series && x.series.length >= 5).map((x) => {
+    const v = x.series.map((p) => p.v);
+    const m = wikiMeasures(v);
+    const mk = WIKI_MARKETS.find((w) => w.wiki === x.wiki && x.markets.includes(w.label)) || WIKI_MARKETS.find((w) => w.wiki === x.wiki);
+    const ok = m.last7 >= (x.wiki === 'fr' ? 400 : 1200) && m.recent <= mk.cap && m.velocity7d >= -20 && m.anomalyX >= 1.5;
+    dbg('tv série', x.article, { last7: m.last7, velocity7d: m.velocity7d, anomalyX: m.anomalyX, recentVsPeak: +(m.recent / Math.max(1, m.peak)).toFixed(2), ok });
+    return ok ? { x, v, m } : null;
+  }).filter(Boolean);
+
+  // résumé en français quand la page existe, sinon celui de la page (ou de TVmaze)
+  const summaries = await wikiSummaries(kept.map(({ x }) => ({ wiki: x.wiki, article: x.article }))).catch(() => new Map());
+
+  const trends = kept.map(({ x, v, m }) => {
+    const s = x.s;
+    const [cat, label, recKey, trendType] = TV_TYPES[s.type];
+    const kind = s.type === 'Scripted' && /mini/i.test(x.article) ? 'Mini-série' : label;
+    const days = clamp(Math.round((Date.now() - Date.parse(s.premiered)) / DAY), 1, 35);
+    const anomalyX = m.anomalyX;
+    const stage = stageOf(anomalyX);
+    // une série lancée : on dit si son public grandit encore ou se maintient (pas « décolle » si elle plafonne)
+    const momentum = m.velocity7d >= 15 ? 'qui gagne encore du public' : 'qui garde son public';
+    const sum = summaries.get(`${x.wiki}|${x.article}`);
+    const tvSummary = cleanSynopsis(s.summary || '');
+    const rec = recKey === 'serie' && (x.streamer || /netflix|prime video|disney|apple tv|\bmax\b|hulu|paramount|peacock/i.test(x.net)) ? REC.serieStreamer : REC[recKey];
+    return {
+      id: `tv-${s.id}`,
+      source: 'wikipedia',
+      family: recKey === 'programme' ? 'divertissement' : 'serie',
+      title: s.name,
+      kind,
+      network: x.net,
+      year: Number(s.premiered.slice(0, 4)) || null,
+      lang: x.wiki,
+      category: cat,
+      trendType,
+      market: x.markets.join(' · '),
+      markets: x.markets,
+      stage,
+      rec,
+      url: `https://${x.wiki}.wikipedia.org/wiki/${encodeURIComponent(x.article)}`,
+      cover: s.image?.original || s.image?.medium || '',
+      description: sum ? sum.text : tvSummary,
+      descriptionLang: sum ? sum.lang : tvSummary ? 'en' : '',
+      descriptionSource: sum ? 'Wikipédia' : tvSummary ? 'TVmaze' : '',
+      measures: { velocity7d: m.velocity7d, anomalyX, creators: 0, platforms: ['Wikipedia'], daysSinceT0: Math.min(days, 21) },
+      series: x.series,
+      why: `${kind}${x.net ? ` (${x.net})` : ''} lancée le ${frDate(s.premiered)} ${momentum} ${marketsText(x.markets)} : ${compact(m.last7)} pages vues sur Wikipédia en 7 jours (${m.velocity7d >= 0 ? '+' : ''}${m.velocity7d} % par rapport à la semaine d’avant), ${anomalyX}× son niveau d’avant la diffusion.`,
+      evidence: [
+        `Première diffusion le ${frDate(s.premiered)}${x.net ? ` sur ${x.net}` : ''}`,
+        `${compact(v[v.length - 1])} vues hier sur Wikipédia`,
+      ],
+    };
+  }).filter((t) => t.cover);
+  return { status: 'live', trends };
+}
+
 /* ------------------------------------------------------------------ mangas et webtoons (sorties officielles EN / FR) */
 const ANILIST_QUERY = `
 fragment F on Media {
@@ -417,6 +573,82 @@ query {
 }`;
 // plateformes de lecture officielles en anglais ou en français
 const OFFICIAL_SITES = /^(webtoon|tapas|manta|tappytoon|pocket comics|lezhin|manga plus|comikey|inkr|azuki|k manga|piccoma|verytoon|delitoon|izneo|viz|yen press|kodansha|seven seas|j-novel)/i;
+
+// animés en cours de diffusion (ou annoncés), encore loin des grands succès, diffusés officiellement en France,
+// au Royaume-Uni ou aux États-Unis : la catégorie Animation du mur, sans clé
+const ANILIST_ANIME_QUERY = `
+query {
+  anime: Page(page: 1, perPage: 40) { media(sort: TRENDING_DESC, type: ANIME, popularity_greater: 2000, popularity_lesser: 80000, isAdult: false, status_in: [RELEASING, NOT_YET_RELEASED], format_in: [TV, TV_SHORT, ONA]) {
+    id title { romaji english } format source popularity status genres siteUrl description(asHtml: false)
+    startDate { year month day } coverImage { extraLarge large color } externalLinks { site url language type }
+    studios(isMain: true) { nodes { name } }
+    relations { edges { relationType node { type } } }
+    trends(sort: DATE_DESC, perPage: 25) { nodes { date popularity trending } }
+  } }
+}`;
+// plateformes de streaming : pays où l'animé est regardable officiellement
+const ANIME_SITES = [
+  [/^(adn|animation digital network)/i, ['FR']],
+  [/^(crunchyroll|netflix|amazon prime video|prime video|disney plus|disney\+)/i, ['FR', 'UK', 'US']],
+  [/^(hidive|hulu|max|hbo max|tubi|retrocrush)/i, ['UK', 'US']],
+];
+
+async function anilistAnime() {
+  const r = await getJson('https://graphql.anilist.co', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: ANILIST_ANIME_QUERY }),
+  }).catch(() => null);
+  if (!r || !r.ok || !r.body?.data) return [];
+  return (r.body.data.anime?.media || []).map((m) => {
+    const streams = (m.externalLinks || []).filter((l) => l.type === 'STREAMING' && ANIME_SITES.some(([re]) => re.test(l.site || '')));
+    if (!streams.length || !(m.coverImage?.extraLarge || m.coverImage?.large)) return null;
+    // suite d'une série déjà connue (nouvelle saison, nouvelle partie) : pas une nouvelle œuvre à repérer
+    if ((m.relations?.edges || []).some((e) => e.relationType === 'PREQUEL' && e.node?.type === 'ANIME')) return null;
+    const ms = anilistMeasures(m);
+    // un animé qui gagne vite du public pour sa taille (la diffusion fait toujours monter un peu les chiffres)
+    if (!ms || ms.adds7 < 150 || !(ms.velocity7d >= 10 || ms.weekly >= 0.05)) return null;
+    const mk = new Set();
+    streams.forEach((l) => {
+      if (/french/i.test(l.language || '')) mk.add('FR');
+      else if (/english/i.test(l.language || '')) { mk.add('UK'); mk.add('US'); }
+      else (ANIME_SITES.find(([re]) => re.test(l.site || ''))?.[1] || []).forEach((x) => mk.add(x));
+    });
+    const markets = ['FR', 'UK', 'US'].filter((x) => mk.has(x));
+    if (!markets.length) return null;
+    const title = m.title.english || m.title.romaji;
+    const studio = m.studios?.nodes?.[0]?.name || '';
+    const genres = (m.genres || []).slice(0, 2).join(', ');
+    const stage = stageOf(ms.anomalyX);
+    const sites = [...new Set(streams.map((l) => l.site))].slice(0, 3).join(', ');
+    const origin = m.source === 'ORIGINAL' ? 'création originale' : m.source === 'MANGA' ? 'adapté d’un manga' : m.source === 'LIGHT_NOVEL' ? 'adapté d’un light novel' : m.source === 'WEB_NOVEL' ? 'adapté d’un roman web' : '';
+    return {
+      id: `al-${m.id}`,
+      source: 'anilist',
+      family: 'serie',
+      title,
+      kind: 'Série anime',
+      category: 'Animation',
+      trendType: 'universe',
+      market: markets.join(' · '),
+      markets,
+      stage,
+      rec: REC.serieAnim,
+      url: m.siteUrl,
+      cover: m.coverImage.extraLarge || m.coverImage.large,
+      color: m.coverImage?.color || '',
+      genres,
+      description: cleanSynopsis(m.description),
+      descriptionLang: m.description ? 'en' : '',
+      descriptionSource: m.description ? 'AniList' : '',
+      measures: { velocity7d: ms.velocity7d, anomalyX: ms.anomalyX, creators: 0, platforms: ['AniList'], daysSinceT0: ms.daysSinceT0 },
+      series: ms.series,
+      why: `Série anime${studio ? ` du studio ${studio}` : ''}${origin ? `, ${origin}` : ''}${genres ? ` (${genres})` : ''}, qui ${stage} ${marketsText(markets)} : ${compact(ms.pop)} personnes la suivent sur AniList, +${ms.adds7} en 7 jours${ms.velocity7d > 0 ? `, ${ms.velocity7d} % plus vite que la semaine d’avant` : ''}. Diffusée officiellement sur ${sites}.`,
+      evidence: [`${compact(ms.pop)} personnes la suivent`, `+${ms.adds7} en 7 jours`, `Diffusion officielle : ${sites}`],
+    };
+  }).filter(Boolean)
+    .sort((a, b) => b.measures.anomalyX * (1 + Math.max(0, b.measures.velocity7d) / 100) - a.measures.anomalyX * (1 + Math.max(0, a.measures.velocity7d) / 100))
+    .slice(0, 5);
+}
 
 function anilistMeasures(m) {
   const nodes = (m.trends?.nodes || []).filter((n) => n.popularity != null).sort((a, b) => a.date - b.date);
@@ -445,10 +677,14 @@ function anilistMeasures(m) {
 }
 
 async function anilistMicro() {
-  const r = await getJson('https://graphql.anilist.co', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query: ANILIST_QUERY }),
-  });
+  // mangas / webtoons et animés en parallèle (deux requêtes AniList)
+  const [r, anime] = await Promise.all([
+    getJson('https://graphql.anilist.co', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ query: ANILIST_QUERY }),
+    }),
+    anilistAnime().catch(() => []),
+  ]);
   if (!r.ok || !r.body?.data) return { status: 'error', note: `AniList injoignable (${r.status}).`, trends: [] };
   const seen = new Set();
   const media = [...(r.body.data.all?.media || []), ...(r.body.data.kr?.media || [])].filter((m) => !seen.has(m.id) && seen.add(m.id));
@@ -502,9 +738,16 @@ async function anilistMicro() {
     };
   }).filter(Boolean)
     // pas encore adaptés d'abord, puis les plus rapides par rapport à leur taille
-    .sort((a, b) => (a.adapted - b.adapted) || (b.measures.anomalyX * (1 + Math.max(0, b.measures.velocity7d) / 100) - a.measures.anomalyX * (1 + Math.max(0, a.measures.velocity7d) / 100)))
-    .slice(0, 6);
-  return { status: 'live', trends };
+    .sort((a, b) => (a.adapted - b.adapted) || (b.measures.anomalyX * (1 + Math.max(0, b.measures.velocity7d) / 100) - a.measures.anomalyX * (1 + Math.max(0, a.measures.velocity7d) / 100)));
+  // jusqu'à 12 œuvres, dont 7 webtoons au plus : les mangas, manhwas et light novels gardent leur place
+  let nWebtoon = 0;
+  const kept = trends.filter((t) => {
+    if (t.source === 'webtoon' && nWebtoon >= 7) return false;
+    if (t.source === 'webtoon') nWebtoon += 1;
+    return true;
+  }).slice(0, 12);
+  dbg('anilist gardés', `${kept.length} sur ${trends.length}`, '· animés', anime.length);
+  return { status: 'live', trends: [...kept, ...anime] };
 }
 
 /* ------------------------------------------------------------------ YouTube : divertissement des réseaux sociaux (FR / UK / US) */
@@ -811,7 +1054,7 @@ const safe = async (fn) => {
 export {
   UA, WM_HEADERS, DAY, getJson, wmGet, sleep, isoDay, ymdParts, clamp, norm, compact, cleanTitle, marketsText, stageOf,
   REC, cached, safe, tvmazeImage, anilistCover, openLibraryCover, commonsUrl, WORK_TYPES, WIKI_MARKETS, wikiMeasures, wikiSummaries,
-  videoQueryFor, orianeQueryFor, applyOriane, googleTrending, googleHits, applyGoogleTrending,
+  videoQueryFor, orianeQueryFor, applyOriane, googleTrending, googleHits, applyGoogleTrending, tvNewSeries,
 };
 
 export async function GET(request) {
@@ -820,16 +1063,21 @@ export async function GET(request) {
   const ytKey = String(request.headers.get('x-youtube-api-key') || process.env.YOUTUBE_API_KEY || '').trim();
   const ytTag = ytKey ? createHash('sha256').update(ytKey).digest('hex').slice(0, 12) : 'none';
 
-  const [wikipedia, anilist, youtube, gTrending] = await Promise.all([
+  const [wikipedia, anilist, youtube, gTrending, tvSeries] = await Promise.all([
     safe(() => cached('wp-country', 60 * 60_000, fresh, 20 * 60_000, () => wikipediaMicro())),
     safe(() => cached('al-official', 10 * 60_000, fresh, 2 * 60_000, () => anilistMicro())),
     // YouTube : relevé gardé 6 h (45 min minimum entre deux Release) pour tenir dans le quota quotidien
     safe(() => cached(`yt-v4-${ytTag}`, 6 * 3600_000, fresh, 45 * 60_000, () => youtubeMicro(ytKey))),
     // Google Trends : recherches tendance du jour, gardées 1 h (20 min minimum entre deux relevés)
     safe(() => cached('gt-rss', 60 * 60_000, fresh, 20 * 60_000, () => googleTrending())),
+    // nouvelles séries de la semaine (programme TVmaze + vues Wikipédia), gardées 3 h (30 min minimum entre deux relevés)
+    safe(() => cached('tv-new', 3 * 3600_000, fresh, 30 * 60_000, () => tvNewSeries())),
   ]);
 
-  const trends = [...(wikipedia.trends || []), ...(anilist.trends || []), ...(youtube.trends || [])]
+  // une série déjà repérée dans les classements Wikipédia n'est pas ajoutée une seconde fois
+  const wikiTitles = new Set((wikipedia.trends || []).map((t) => norm(t.title)));
+  const newSeries = (tvSeries.trends || []).filter((t) => !wikiTitles.has(norm(t.title)));
+  const trends = [...(wikipedia.trends || []), ...newSeries, ...(anilist.trends || []), ...(youtube.trends || [])]
     .filter((t) => t.cover) // pas d'image correspondante : la tendance n'est pas affichée
     .map((t) => ({ ...t, measures: { ...t.measures, platforms: [...t.measures.platforms] } }));
 
@@ -905,6 +1153,8 @@ export async function GET(request) {
     families: { divertissement: count((t) => t.family === 'divertissement'), serie: count((t) => t.family === 'serie'), manga: count((t) => t.family === 'manga'), ip: count((t) => t.family === 'ip') },
     sources: {
       wikipedia: { ...status(wikipedia), date: wikipedia.date || null },
+      // nouvelles séries de la semaine, mesurées sur Wikipédia (affichées avec la source Wikipédia)
+      tv: { status: tvSeries.status, count: newSeries.length, note: tvSeries.note || '' },
       anilist: { status: anilist.status, count: (anilist.trends || []).length - webtoonCount, note: anilist.note || '' },
       webtoon: { status: anilist.status, count: webtoonCount, note: anilist.status === 'live' ? 'Séries WEBTOON publiées en anglais ou en français, repérées via AniList' : anilist.note || '' },
       youtube: status(youtube),

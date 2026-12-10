@@ -1717,6 +1717,8 @@
   #immersive.ready .im-btn { transition: background-color 0.2s ease, border-color 0.2s ease; }
   #immersive .im-btn:hover { background-color: rgba(255, 248, 240, 0.26); border-color: rgba(255, 252, 242, 0.85); }
   .im-btn[disabled] { opacity: 0.6; cursor: progress; }
+  /* « Voir sur Wikipédia » : libellé plus long, un peu plus petit pour tenir dans le bouton */
+  .im-btn.im-src { font-size: 14px; letter-spacing: -0.01em; }
 
   @media (prefers-reduced-motion: reduce) {
     #immersive .im-el, #immersive .im-glass { transition-duration: 0.01s !important; transition-delay: 0s !important; }
@@ -3557,6 +3559,23 @@
     </svg>`;
   }
 
+  // page d'origine d'une tendance : sa page (Wikipédia, Webtoon, AniList, recherche YouTube…), sinon sa première vidéo
+  function sourceLinkOf(sig, fr) {
+    const v0 = (sig.videos || []).find((v) => v.url || (/^[A-Za-z0-9_-]{11}$/.test(String(v.id || '')) && (v.platform || 'YouTube') === 'YouTube'));
+    const raw = sig.url || (v0 ? v0.url || `https://www.youtube.com/watch?v=${v0.id}` : '');
+    let u;
+    try { u = new URL(raw); } catch { return null; }
+    if (!/^https?:$/.test(u.protocol)) return null; // lien importé à la main : seulement du web
+    const host = u.hostname.replace(/^www\.|^m\./, '');
+    const name = /(^|\.)wikipedia\.org$/.test(host) ? 'Wikipédia'
+      : /(^|\.)webtoons?\.com$/.test(host) ? 'Webtoon'
+        : /(^|\.)anilist\.co$/.test(host) ? 'AniList'
+          : /(^|\.)(youtube\.com|youtu\.be)$/.test(host) ? 'YouTube'
+            : /(^|\.)tiktok\.com$/.test(host) ? 'TikTok'
+              : /(^|\.)instagram\.com$/.test(host) ? 'Instagram' : '';
+    return { url: u.href, label: name ? `${fr ? 'Voir sur' : 'Open on'} ${name}` : (fr ? 'Voir la source' : 'Open source') };
+  }
+
   function buildImmersiveHtml(sig, vids) {
     const fr = state.lang !== 'en';
     const vel = imVelocity(sig, fr);
@@ -3595,7 +3614,9 @@
     ].map((k, i) => `<div class="im-el im-glass im-kpi" style="left:${k.x}px;--din:${(0.16 + i * 0.06).toFixed(2)}s;--dfade:${(0.12 + i * 0.07).toFixed(2)}s"${k.t ? ` title="${esc(k.t)}"` : ''}>
         <div class="v">${k.v}</div><div class="l">${esc(k.l)}</div>${k.s ? `<div class="s">${esc(k.s)}</div>` : ''}</div>`).join('');
 
-    const btn = (act, x, label, din) => `<button type="button" class="im-el im-hit im-btn" data-act="${act}" style="left:${x}px;--din:${din}s">${esc(label)}</button>`;
+    const btn = (act, x, label, din, cls = '', tip = '') => `<button type="button" class="im-el im-hit im-btn${cls ? ` ${cls}` : ''}" data-act="${act}" style="left:${x}px;--din:${din}s"${tip ? ` title="${esc(tip)}"` : ''}>${esc(label)}</button>`;
+    // 1er bouton : la tendance sur sa plateforme d'origine (le détail du score est déjà dans « Détails »)
+    const src = sourceLinkOf(sig, fr);
 
     return `
       <div class="im-poster"><img src="${esc(sig.cover || '')}" alt="" />${imRun && imRun.isHero ? '<div class="im-ring"></div>' : ''}</div>
@@ -3627,7 +3648,9 @@
 
       ${kpis}
 
-      ${btn('scores', 695, fr ? 'Score 4 Piliers' : '4-Pillar Score', 0.3)}
+      ${src
+        ? btn('source', 695, src.label, 0.3, 'im-src', src.url)
+        : btn('videos', 695, fr ? 'Vidéos' : 'Videos', 0.3)}
       ${btn('pdf', 864, 'Export PDF', 0.34)}
       ${btn('details', 1033, fr ? 'Détails' : 'Details', 0.38)}`;
   }
@@ -3697,7 +3720,12 @@
     wireCurveHovers(box, sig);
     box.querySelector('.im-back').addEventListener('click', () => { AudioFx.click(); closeImmersive(); });
     box.querySelector('[data-act="details"]').addEventListener('click', () => { AudioFx.click(); openDetailsModal(sig); });
-    box.querySelector('[data-act="scores"]').addEventListener('click', () => { AudioFx.click(); openBriefModal('scores', sig); });
+    box.querySelector('[data-act="source"]')?.addEventListener('click', () => {
+      AudioFx.click();
+      const link = sourceLinkOf(sig, state.lang !== 'en');
+      if (link) window.open(link.url, '_blank', 'noopener');
+    });
+    box.querySelector('[data-act="videos"]')?.addEventListener('click', () => { AudioFx.click(); openOrianeModal(sig, 0); });
     box.querySelector('[data-act="pdf"]').addEventListener('click', (e) => { AudioFx.click(); exportSignalPdf(sig, e.currentTarget); });
     box.querySelectorAll('.im-th').forEach((t) => t.addEventListener('click', () => { AudioFx.click(); openOrianeModal(sig, Number(t.dataset.vid) || 0); }));
   }
