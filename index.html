@@ -2333,34 +2333,6 @@
       ],
     },
     {
-      id: 'mw-sig-03',
-      title: 'GOBELINS 2D MICRO-PILOTES',
-      shortCode: '02',
-      artist: '@gobelins_wave',
-      category: 'Animation',
-      market: 'FR',
-      days: 7,
-      score: 93,
-      vel: '+310% potentiel',
-      unknownTag: '',
-      cardGrad: 'linear-gradient(148deg, #fbbf24 0%, #f97316 32%, #ec4899 68%, #9333ea 100%)',
-      isHeroPoster: false,
-      // photo de profil de la chaîne YouTube GOBELINS Paris (@gobelins)
-      cover: 'https://yt3.ggpht.com/-TYq_8ryhRVaa-2bx1jKiTzmdrJ9DDxTzXtDRUeWioJUaS7G0ZG-M7x2HyoVRw3Ck6ec5R5R4g=s800-c-k-c0x00ffffff-no-rj',
-      platforms: ['TikTok', 'Instagram', 'YouTube'],
-      why: 'Vague de courts pilotes 2D de 60–90 secondes dessinés à la main sans studio, repris par de jeunes animateurs parisiens.',
-      rec: { pole: 'Mediawan Kids & Family', format: 'Anthologie 2D 8×15’', head: 'Co-développer le duo animateur pour pilote plateforme.' },
-      curve: [15, 21, 29, 44, 62, 79, 93],
-      pillars: [{ n: 'Qualité animation', s: 28, m: 30 }, { n: 'Engagement fandom', s: 24, m: 25 }, { n: 'Potentiel série', s: 22, m: 25 }, { n: 'Fraîcheur IP', s: 19, m: 20 }],
-      videos: [
-        { id: 'j01Hg4QJ6NE', platform: 'YouTube', title: 'Best Friend - Animation Short Film 2018 - GOBELINS', creator: 'GOBELINS Paris', views: '12,1 M' },
-        { id: 'QaeTYAsV0fg', platform: 'YouTube', title: 'Blind Eye - Animation Short Film 2019 - GOBELINS', creator: 'GOBELINS Paris', views: '6,8 M' },
-        { id: 'CyGGpsbN55A', platform: 'YouTube', title: 'MEMO | Animation Short Film 2017 - GOBELINS', creator: 'GOBELINS Paris', views: '5 M' },
-        { id: 'jKh-DP89FPY', platform: 'YouTube', title: 'SUNDOWN - Animation Short Film 2020 - GOBELINS', creator: 'GOBELINS Paris', views: '3 M' },
-        { id: 'j6Hz_gdqS1k', platform: 'YouTube', title: 'Thermostat 6 - Animation Short Film 2018 - GOBELINS', creator: 'GOBELINS Paris', views: '2,8 M' },
-      ],
-    },
-    {
       id: 'mw-sig-ws2',
       title: 'Dîner de l’Imposteur',
       shortCode: '03',
@@ -2484,7 +2456,6 @@
      Moins de 7 jours : chaque pilier compte à 85 % (trop tôt) ; plus de 21 jours : à 55 % (fenêtre passée). */
   const SIGNAL_MEASURES = {
     // signaux communs avec le Signal Radar : exactement les mesures de la version de David
-    'mw-sig-03': { velocity7d: 214, remixes7d: 410, anomalyX: 14.8, saveSharePct: 22.4, platforms: ['YouTube', 'TikTok', 'Instagram', 'Google Trends'] },
     'mw-sig-07': { velocity7d: 168, remixes7d: 224, anomalyX: 11.8, saveSharePct: 16.9, platforms: ['YouTube', 'TikTok', 'Instagram', 'Reddit', 'Google Trends', 'Wikipedia'], wiki: 'Jet_Lag:_The_Game' },
     // signaux faibles propres au mur (démo) : mesures tirées de leur description
     'mw-sig-ws1': { velocity7d: 340, remixes7d: 63, anomalyX: 18 }, // +340 % en 3 j, 14 repriseurs, compte de 6,2K ab.
@@ -2494,7 +2465,7 @@
   };
   // ce qu'est la tendance (jamais une vidéo seule : les vidéos en sont les preuves)
   const TREND_TYPES = {
-    'mw-sig-03': 'talent', 'mw-sig-07': 'format',
+    'mw-sig-07': 'format',
     'mw-sig-ws1': 'format', 'mw-sig-ws2': 'format', 'mw-sig-ws3': 'talent', 'mw-sig-ws4': 'format',
   };
   const TREND_TYPE_INFO = {
