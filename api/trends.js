@@ -3,9 +3,9 @@
    GET /api/trends?lang=fr[&fresh=1]
    Micro-tendances MESURÉES en France, au Royaume-Uni et aux États-Unis, dans trois familles utiles à Mediawan
    (pas de score ici : le mur applique sa formule à ces mesures) :
-   1. Divertissement des réseaux sociaux — YouTube (clé x-youtube-api-key ou YOUTUBE_API_KEY) : formats où de
-      petits créateurs (< 150 000 abonnés) font bien plus de vues que d'habitude (jeux, micro-trottoirs,
-      mini-séries, animation). Angle : développer le format, signer les créateurs.
+   1. Univers nés sur YouTube — YouTube (clé x-youtube-api-key ou YOUTUBE_API_KEY) : séries web, séries animées et
+      programmes d'un créateur (plusieurs épisodes sous un même nom) qui font bien plus de vues que la taille de sa
+      chaîne. Une vidéo seule n'est jamais une tendance. Angle : adapter la série avec son créateur.
    2. Séries télé à racheter ou adapter — Wikipédia (sans clé), classement des pages vues PAR PAYS :
       séries, mini-séries, séries animées, programmes et livres récents dont l'intérêt monte.
    3. Mangas et webtoons à racheter, adapter ou pour monter un projet — AniList (sans clé) : séries publiées
@@ -70,7 +70,66 @@ const REC = {
   ytDivert: { pole: 'Mediawan Entertainment', format: 'Format flux 6×45’', head: 'Développer le concept en émission et signer les créateurs qui le portent.' },
   ytFiction: { pole: 'Mediawan Studio', format: 'Série courte 8×26’', head: 'Approcher les créateurs pour une adaptation en série.' },
   ytAnim: { pole: 'Mediawan Kids & Family', format: 'Série animée 10×11’', head: 'Développer un pilote avec les animateurs repérés.' },
+  // univers nés sur YouTube : une série d'un créateur, avec ses personnages et ses épisodes
+  ytSerie: { pole: 'Mediawan Studio', format: 'Série 8×26’', head: 'Approcher le créateur pour adapter sa série web en série télé ou plateforme.' },
+  ytAnimSerie: { pole: 'Mediawan Studio', format: 'Série animée 10×22’', head: 'Approcher le créateur pour développer sa série animée avec lui.' },
+  ytShow: { pole: 'Mediawan Entertainment', format: 'Programme 6×45’', head: 'Approcher le créateur pour adapter son programme à la télévision.' },
 };
+
+/* ------------------------------------------------------------------ contacts : qui joindre pour chaque tendance */
+// Uniquement des coordonnées publiées par les sources (AniList, TVmaze, Wikidata, description de la chaîne YouTube) :
+// rien n'est deviné. Rôles : author, publisher, platform, studio, producer, production, distributor, broadcaster,
+// creator, official. Liens : site, mail, x, instagram, tiktok, youtube, anilist, wikipedia, links.
+const linkType = (url) => (/youtube\.com|youtu\.be/i.test(url) ? 'youtube' : /(?:twitter|\bx)\.com/i.test(url) ? 'x'
+  : /instagram\.com/i.test(url) ? 'instagram' : /tiktok\.com/i.test(url) ? 'tiktok' : /anilist\.co/i.test(url) ? 'anilist'
+    : /wikipedia\.org/i.test(url) ? 'wikipedia' : /linktr\.ee|beacons\.ai|linkin\.bio/i.test(url) ? 'links' : 'site');
+function addContact(list, c) {
+  if (!c || !c.name) return;
+  const links = (c.links || []).filter((l) => l && l.url && /^(https?:\/\/|mailto:)/i.test(l.url));
+  const same = list.find((x) => x.role === c.role && norm(x.name) === norm(c.name));
+  if (same) {
+    links.forEach((l) => { if (same.links.length < 5 && !same.links.some((y) => y.url === l.url)) same.links.push(l); });
+    return;
+  }
+  list.push({ role: c.role, name: String(c.name).slice(0, 80), links: links.slice(0, 5) });
+}
+// adresses et réseaux qu'un créateur publie dans la description de sa chaîne (contact pro)
+function contactsInText(text) {
+  const t = String(text || '');
+  const mails = [...new Set((t.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []).map((m) => m.toLowerCase()))].slice(0, 2);
+  const urls = [...new Set((t.match(/https?:\/\/[^\s<>"')]+/gi) || []).map((u) => u.replace(/[.,;!?]+$/, '')))]
+    .filter((u) => /instagram\.com|tiktok\.com|(?:twitter|\bx)\.com|linktr\.ee|beacons\.ai|linkin\.bio/i.test(u)).slice(0, 3);
+  return [...mails.map((m) => ({ type: 'mail', url: `mailto:${m}` })), ...urls.map((u) => ({ type: linkType(u), url: u }))];
+}
+// sociétés de production, distributeurs, éditeurs, auteurs, créateurs et diffuseurs d'œuvres Wikidata,
+// avec leur site officiel, leur adresse publique et leur page Wikipédia (une seule requête pour toutes les œuvres)
+const WD_ROLE = { P272: 'production', P750: 'distributor', P123: 'publisher', P50: 'author', P170: 'creator', P449: 'broadcaster' };
+async function wikidataContacts(qids) {
+  const ids = [...new Set((qids || []).filter((q) => /^Q\d+$/.test(q || '')))];
+  const out = new Map();
+  if (!ids.length) return out;
+  const q = `SELECT ?item ?p ?who ?whoLabel ?site ?mail ?wp WHERE { VALUES ?item { ${ids.map((x) => `wd:${x}`).join(' ')} } VALUES ?p { ${Object.keys(WD_ROLE).map((p) => `wdt:${p}`).join(' ')} } ?item ?p ?who . OPTIONAL { ?who wdt:P856 ?site } OPTIONAL { ?who wdt:P968 ?mail } OPTIONAL { ?wp schema:about ?who ; schema:isPartOf <https://en.wikipedia.org/> } SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". } }`;
+  const r = await getJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { headers: { ...WM_HEADERS, Accept: 'application/sparql-results+json' } }, 15_000).catch(() => null);
+  (r?.body?.results?.bindings || []).forEach((b) => {
+    const item = b.item.value.split('/').pop();
+    const role = WD_ROLE[b.p.value.split('/').pop()];
+    const name = b.whoLabel?.value;
+    if (!role || !name || /^Q\d+$/.test(name)) return;
+    const list = out.get(item) || [];
+    // deux noms au plus par rôle
+    if (!list.some((c) => c.role === role && c.name === name) && list.filter((c) => c.role === role).length >= 2) return;
+    const links = [];
+    if (b.site?.value) links.push({ type: linkType(b.site.value), url: b.site.value });
+    if (b.mail?.value) links.push({ type: 'mail', url: b.mail.value.startsWith('mailto:') ? b.mail.value : `mailto:${b.mail.value}` });
+    if (b.wp?.value) links.push({ type: 'wikipedia', url: b.wp.value });
+    addContact(list, { role, name, links });
+    out.set(item, list);
+  });
+  const ORDER = ['production', 'distributor', 'publisher', 'author', 'creator', 'broadcaster'];
+  out.forEach((list) => list.sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role)));
+  dbg('wikidata contacts', ids.length, 'œuvres →', out.size);
+  return out;
+}
 
 // petit cache en mémoire par source (Wikimédia limite les rafales, YouTube a un quota journalier).
 // Si une source échoue, on garde ses derniers résultats valides plutôt que de tout perdre.
@@ -362,9 +421,13 @@ async function wikipediaMicro() {
         : k.w.imgKind === 'book' ? await openLibraryCover(t) : '';
   }));
 
-  // résumé de l'œuvre (début de l'article, en français quand la page existe) pour la vue « Détails »
+  // résumé de l'œuvre (début de l'article, en français quand la page existe) pour la vue « Détails »,
+  // et les contacts publiés sur Wikidata (production, distribution, éditeur, auteur)
   const withThumb = kept.filter((k) => k.w.thumb);
-  const summaries = await wikiSummaries(withThumb.map((k) => ({ wiki: k.w.wiki, article: k.w.article }))).catch(() => new Map());
+  const [summaries, wdContacts] = await Promise.all([
+    wikiSummaries(withThumb.map((k) => ({ wiki: k.w.wiki, article: k.w.article }))).catch(() => new Map()),
+    wikidataContacts(withThumb.map((k) => k.w.qid)).catch(() => new Map()),
+  ]);
 
   const trends = withThumb.map(({ w, v, last7, base, velocity7d, anomalyX, days }) => {
     const stage = stageOf(anomalyX);
@@ -391,6 +454,7 @@ async function wikipediaMicro() {
       rec: w.rec === 'serie' && /netflix|prime video|disney|apple tv|\bmax\b|hulu|paramount|peacock/i.test(w.network || '') ? REC.serieStreamer : REC[w.rec],
       url: `https://${w.wiki}.wikipedia.org/wiki/${encodeURIComponent(w.article)}`,
       cover: w.thumb,
+      contacts: wdContacts.get(w.qid) || [],
       measures: { velocity7d, anomalyX, creators: 0, platforms: ['Wikipedia'], daysSinceT0: days },
       series: w.series,
       why: `${w.kind}${w.year ? ` (${w.year})` : ''} qui ${stage} ${where} : ${compact(last7)} pages vues sur Wikipédia en 7 jours, ${velocity7d >= 0 ? '+' : ''}${velocity7d} % par rapport à la semaine d’avant et ${anomalyX}× son niveau habituel. La hausse a commencé il y a ${days} jour${days > 1 ? 's' : ''}.`,
@@ -470,7 +534,7 @@ async function tvNewSeries() {
     const pages = new Map();
     for (let i = 0; i < asks.length; i += 50) {
       const titles = asks.slice(i, i + 50).map((a) => a[1]);
-      const r = await wmGet(`https://${wiki}.wikipedia.org/w/api.php?action=query&redirects=1&prop=description|pageprops&ppprop=disambiguation&format=json&formatversion=2&titles=${encodeURIComponent(titles.join('|'))}`);
+      const r = await wmGet(`https://${wiki}.wikipedia.org/w/api.php?action=query&redirects=1&prop=description|pageprops&ppprop=disambiguation|wikibase_item&format=json&formatversion=2&titles=${encodeURIComponent(titles.join('|'))}`);
       const q = r?.body?.query;
       if (!q) continue;
       const alias = new Map([...(q.normalized || []), ...(q.redirects || [])].map((x) => [x.from, x.to]));
@@ -481,8 +545,8 @@ async function tvNewSeries() {
     }
     mine.forEach((x) => {
       const p = tvTitleGuesses(x.s.name, x.s.premiered.slice(0, 4), wiki).map((t) => pages.get(t))
-        .find((pg) => pg && !pg.pageprops && TV_DESC.test(pg.description || ''));
-      if (p) x.article = p.title.replace(/ /g, '_');
+        .find((pg) => pg && !('disambiguation' in (pg.pageprops || {})) && TV_DESC.test(pg.description || ''));
+      if (p) { x.article = p.title.replace(/ /g, '_'); x.qid = p.pageprops?.wikibase_item || ''; }
     });
   }
   const withPage = list.filter((x) => x.article);
@@ -512,8 +576,11 @@ async function tvNewSeries() {
     return ok ? { x, v, m } : null;
   }).filter(Boolean);
 
-  // résumé en français quand la page existe, sinon celui de la page (ou de TVmaze)
-  const summaries = await wikiSummaries(kept.map(({ x }) => ({ wiki: x.wiki, article: x.article }))).catch(() => new Map());
+  // résumé en français quand la page existe, sinon celui de la page (ou de TVmaze) ; contacts publiés sur Wikidata
+  const [summaries, wdContacts] = await Promise.all([
+    wikiSummaries(kept.map(({ x }) => ({ wiki: x.wiki, article: x.article }))).catch(() => new Map()),
+    wikidataContacts(kept.map(({ x }) => x.qid)).catch(() => new Map()),
+  ]);
 
   const trends = kept.map(({ x, v, m }) => {
     const s = x.s;
@@ -527,6 +594,11 @@ async function tvNewSeries() {
     const sum = summaries.get(`${x.wiki}|${x.article}`);
     const tvSummary = cleanSynopsis(s.summary || '');
     const rec = recKey === 'serie' && (x.streamer || /netflix|prime video|disney|apple tv|\bmax\b|hulu|paramount|peacock/i.test(x.net)) ? REC.serieStreamer : REC[recKey];
+    // contacts : production, distribution et créateurs (Wikidata), chaîne ou plateforme et site de la série (TVmaze)
+    const contacts = [...(wdContacts.get(x.qid) || [])].map((c) => ({ ...c, links: [...c.links] }));
+    const net = s.network || s.webChannel;
+    if (net?.name) addContact(contacts, { role: 'broadcaster', name: net.name, links: net.officialSite ? [{ type: 'site', url: net.officialSite }] : [] });
+    if (s.officialSite) addContact(contacts, { role: 'official', name: s.name, links: [{ type: linkType(s.officialSite), url: s.officialSite }] });
     return {
       id: `tv-${s.id}`,
       source: 'wikipedia',
@@ -544,6 +616,7 @@ async function tvNewSeries() {
       rec,
       url: `https://${x.wiki}.wikipedia.org/wiki/${encodeURIComponent(x.article)}`,
       cover: s.image?.original || s.image?.medium || '',
+      contacts,
       description: sum ? sum.text : tvSummary,
       descriptionLang: sum ? sum.lang : tvSummary ? 'en' : '',
       descriptionSource: sum ? 'Wikipédia' : tvSummary ? 'TVmaze' : '',
@@ -565,6 +638,7 @@ fragment F on Media {
   id title { romaji english } format countryOfOrigin popularity trending averageScore status genres siteUrl description(asHtml: false)
   startDate { year month day } coverImage { extraLarge large color } externalLinks { site url language type }
   relations { edges { relationType node { type format status } } }
+  staff(perPage: 4, sort: [RELEVANCE, ROLE]) { edges { role node { name { full } siteUrl } } }
   trends(sort: DATE_DESC, perPage: 25) { nodes { date popularity trending } }
 }
 query {
@@ -581,11 +655,32 @@ query {
   anime: Page(page: 1, perPage: 40) { media(sort: TRENDING_DESC, type: ANIME, popularity_greater: 2000, popularity_lesser: 80000, isAdult: false, status_in: [RELEASING, NOT_YET_RELEASED], format_in: [TV, TV_SHORT, ONA]) {
     id title { romaji english } format source popularity status genres siteUrl description(asHtml: false)
     startDate { year month day } coverImage { extraLarge large color } externalLinks { site url language type }
-    studios(isMain: true) { nodes { name } }
+    studios { edges { isMain node { name siteUrl } } }
     relations { edges { relationType node { type } } }
     trends(sort: DATE_DESC, perPage: 25) { nodes { date popularity trending } }
   } }
 }`;
+// contacts d'une œuvre AniList : auteurs (manga) ou studio et producteurs (animé), plateformes qui la publient
+// ou la diffusent (elles détiennent la licence en Occident), site officiel et compte X de l'œuvre
+const READ_PLATFORMS = /^(webtoon|tapas|manta|tappytoon|pocket comics|lezhin|manga plus|comikey|inkr|azuki|k manga|piccoma|verytoon|delitoon|izneo)/i;
+function anilistContacts(m, title, publishedOn = [], isAnime = false) {
+  const out = [];
+  (m.staff?.edges || []).filter((e) => /story|art|original creator|author/i.test(e.role || '')).slice(0, 2)
+    .forEach((e) => addContact(out, { role: 'author', name: e.node?.name?.full, links: e.node?.siteUrl ? [{ type: 'anilist', url: e.node.siteUrl }] : [] }));
+  const studios = m.studios?.edges || [];
+  studios.filter((e) => e.isMain).slice(0, 1).forEach((e) => addContact(out, { role: 'studio', name: e.node?.name, links: e.node?.siteUrl ? [{ type: 'anilist', url: e.node.siteUrl }] : [] }));
+  studios.filter((e) => !e.isMain).slice(0, 2).forEach((e) => addContact(out, { role: 'producer', name: e.node?.name, links: e.node?.siteUrl ? [{ type: 'anilist', url: e.node.siteUrl }] : [] }));
+  publishedOn.slice(0, 2).forEach((l) => addContact(out, {
+    // AniList range aussi les sites de lecture parmi les liens « STREAMING » : seul un animé a un distributeur
+    role: isAnime ? 'distributor' : READ_PLATFORMS.test(l.site || '') ? 'platform' : 'publisher',
+    name: l.site, links: [{ type: 'site', url: l.url }],
+  }));
+  const ext = m.externalLinks || [];
+  const official = ext.filter((l) => /^official site$/i.test(l.site || '') || /^(twitter|x)$/i.test(l.site || '')).slice(0, 2);
+  if (official.length) addContact(out, { role: 'official', name: title, links: official.map((l) => ({ type: linkType(l.url), url: l.url })) });
+  return out;
+}
+
 // plateformes de streaming : pays où l'animé est regardable officiellement
 const ANIME_SITES = [
   [/^(adn|animation digital network)/i, ['FR']],
@@ -616,7 +711,7 @@ async function anilistAnime() {
     const markets = ['FR', 'UK', 'US'].filter((x) => mk.has(x));
     if (!markets.length) return null;
     const title = m.title.english || m.title.romaji;
-    const studio = m.studios?.nodes?.[0]?.name || '';
+    const studio = (m.studios?.edges || []).find((e) => e.isMain)?.node?.name || '';
     const genres = (m.genres || []).slice(0, 2).join(', ');
     const stage = stageOf(ms.anomalyX);
     const sites = [...new Set(streams.map((l) => l.site))].slice(0, 3).join(', ');
@@ -637,6 +732,7 @@ async function anilistAnime() {
       cover: m.coverImage.extraLarge || m.coverImage.large,
       color: m.coverImage?.color || '',
       genres,
+      contacts: anilistContacts(m, title, streams, true),
       description: cleanSynopsis(m.description),
       descriptionLang: m.description ? 'en' : '',
       descriptionSource: m.description ? 'AniList' : '',
@@ -727,6 +823,7 @@ async function anilistMicro() {
       cover: m.coverImage.extraLarge || m.coverImage.large,
       color: m.coverImage?.color || '',
       genres,
+      contacts: anilistContacts(m, title, official),
       // synopsis AniList (en anglais) pour la vue « Détails »
       description: cleanSynopsis(m.description),
       descriptionLang: m.description ? 'en' : '',
@@ -750,134 +847,257 @@ async function anilistMicro() {
   return { status: 'live', trends: [...kept, ...anime] };
 }
 
-/* ------------------------------------------------------------------ YouTube : divertissement des réseaux sociaux (FR / UK / US) */
-// mustFr / mustEn : au moins un de ces mots dans le titre, pour ne garder que des vidéos du format
-const YT_FORMATS = [
-  { key: 'jeu', fr: 'nouveau concept jeu', en: 'game show concept', label: 'Concepts de jeux et d’émissions', category: 'Divertissement', rec: 'ytDivert',
-    mustFr: ['jeu', 'jeux', 'emission', 'concept', 'defi', 'quiz', 'qui est', 'le dernier qui', 'blind test'], mustEn: ['game show', 'game', 'quiz', 'last to', 'guess', 'who is', 'blind'] },
-  { key: 'rue', fr: 'micro trottoir', en: 'street interview', label: 'Micro-trottoirs et formats de rue', category: 'Divertissement', rec: 'ytDivert',
-    mustFr: ['micro trottoir', 'trottoir', 'dans la rue', 'passants', 'inconnus', 'j ai demande', 'on a demande'], mustEn: ['street interview', 'street', 'strangers', 'asking', 'asked', 'public'] },
-  { key: 'mini-serie', fr: 'mini série épisode 1', en: 'web series pilot episode', label: 'Mini-séries épisodiques', category: 'Fiction', rec: 'ytFiction',
-    mustFr: ['episode', 'ep', 'serie', 'saison', 'partie', 'chapitre'], mustEn: ['episode', 'ep', 'web series', 'webseries', 'season', 'part', 'chapter'] },
-  { key: 'animation', fr: 'court métrage d’animation', en: 'animated short film', label: 'Courts-métrages d’animation indépendants', category: 'Animation', rec: 'ytAnim',
-    mustFr: ['animation', 'anime', 'court metrage', 'animated', 'short film', 'film d animation'], mustEn: ['animated', 'animation', 'short film', 'cartoon', 'animatic'] },
+/* ------------------------------------------------------------------ YouTube : univers nés sur YouTube (FR / UK / US) */
+// Une vidéo seule n'est pas une tendance : on cherche des UNIVERS, des séries d'un créateur (un nom qui revient sur
+// au moins 3 de ses vidéos des 60 derniers jours, dont 2 épisodes numérotés) qui font bien plus de vues que la taille
+// de sa chaîne. Point de départ : les « épisode 1 » les plus vus des 14 derniers jours, puis les dernières mises en
+// ligne de chaque chaîne trouvée (1 unité de quota par chaîne).
+const YT_SEARCHES = [
+  { key: 'serie', fr: 'mini série épisode 1', en: 'web series episode 1', category: 'Fiction', kind: 'Série web', noun: 'une série web', rec: 'ytSerie' },
+  { key: 'chronique', fr: 'chronique épisode 1', en: 'storytime series part 1', category: 'Fiction', kind: 'Série web', noun: 'une série web', rec: 'ytSerie' },
+  { key: 'animation', fr: 'série animée épisode 1', en: 'animated series episode 1', category: 'Animation', kind: 'Série animée web', noun: 'une série animée web', rec: 'ytAnimSerie' },
+  { key: 'emission', fr: 'nouvelle émission épisode 1', en: 'new show episode 1', category: 'Divertissement', kind: 'Programme web', noun: 'un programme web', rec: 'ytShow' },
 ];
 // YouTube ne sépare pas les publics anglais et américain dans la recherche (mêmes résultats avec GB ou US) :
-// une recherche en anglais vaut pour les deux. 4 formats × 2 langues = 8 recherches (environ 820 unités sur 10 000 par jour)
+// une recherche en anglais vaut pour les deux. 4 recherches × 2 langues ≈ 900 unités sur 10 000 par jour
 const YT_MARKETS = [
   { region: 'FR', rel: 'fr', label: 'FR', markets: ['FR'], countries: ['FR'] },
   { region: 'GB', rel: 'en', label: 'UK · US', markets: ['UK', 'US'], countries: ['GB', 'US'] },
 ];
 // écritures non latines (vidéos d'autres pays remontées par la recherche) et vidéos qui ne sont pas le format
+// écritures non latines (vidéos d'autres pays remontées par la recherche)
 const NON_LATIN = /[Ѐ-ӿ֐-ۿऀ-෿฀-๿ᄀ-ᇿ぀-ヿ㐀-鿿가-힯]/;
-const NOT_FORMAT = ['official trailer', 'trailer', 'teaser', 'bande annonce', 'recap', 'explained', 'resume', 'review', 'reaction', 'compilation', 'edit', 'amv'];
-const hasWord = (text, words) => {
-  const t = ` ${norm(text)} `;
-  return words.some((w) => { const n = norm(w); return n && t.includes(` ${n} `); });
+// noms d'univers : mots de numérotation et de mise en forme ignorés, petits mots, mots du genre ou de la recherche
+// (un univers a un nom à lui), noms de marque des chaînes (« Kigna Films », « La Dona TV »)
+const UNI_NOISE = new Set('episode episodes ep epi partie part parts pt chapitre chapter saison season s e ft feat featuring official officiel officielle video videos shorts short full hd 4k vf vostfr new nouveau nouvelle vol live teaser trailer fin end final finale integral integrale complet complete'.split(' '));
+const UNI_STOP = new Set('le la les l de des du d un une et en au aux a the an of and to in on for with is are was i we my our you your me je j tu il elle on nous vous ils qui que quoi qu est c ce cet cette ces mon ma mes ton ta tes son sa ses pour par avec sans sur dans plus pas ne n it this that what how why when who vs y o m t at by from as be or not his her their its so do did does all can if up out about just get got go going one two first last'.split(' '));
+const UNI_GENERIC = new Set('micro trottoir trottoirs microtrottoir street interview interviews streetinterview asking asked strangers public passants inconnus rue animation animated anime court metrage metrages film films movie movies short game games gameshow show shows concept concepts jeu jeux serie series web webserie webseries pilot pilote mini miniserie episode cartoon cartoons animatic quiz defi challenge emission tv sketch comedy comedie humour humor funny drole parodie parody vlog podcast reaction review compilation best top ranking times story stories storytime chronique chroniques africain africaine indien indienne francais francaise english french anglais version making process breakdown studio studios'.split(' '));
+const UNI_ORG = /\b(tv|films?|officiel|official|studios?|pictures|productions?|prod|channel|ecole|school|media|entertainment|animations?|toons?)\b/;
+const uniNorm = (s) => norm(String(s || '').replace(/œ/g, 'oe').replace(/Œ/g, 'OE').replace(/æ/g, 'ae').replace(/Æ/g, 'AE'));
+// épisode numéroté (« Épisode 3 », « Ép. 2 », « Part 4 », « Pt5 », « S2E1 », « #3 ») : la marque d'une série
+const isEpisode = (t) => /\b(?:episode|episodes|ep \d+|ep\d+|partie \d+|part \d+|pt \d+|pt\d+|chapitre \d+|chapter \d+|saison \d+|season \d+|s\d+ ?e\d+|s\d+ ep)\b/.test(uniNorm(t)) || /#\s*\d+\b/.test(String(t || ''));
+// doublages, compilations et remises en ligne d'œuvres d'autres : pas un univers de la chaîne
+const isReupload = (t) => /\b(?:en francais|vf|dubbed|fandub|doublage|double|doublee|version francaise|full movie|film complet|english dub|compilation)\b/.test(uniNorm(t));
+const uniTokens = (title) => uniNorm(String(title || '').replace(/[#@][^\s#@]+/g, ' ').replace(/\((?:ft|feat)[^)]*\)|\[[^\]]*\]/gi, ' '))
+  .split(' ').filter((w) => w && !UNI_NOISE.has(w) && !/^\d+$/.test(w) && !/^\d+(st|nd|rd|th|e|er|eme)$/.test(w));
+const uniContains = (hay, run) => {
+  for (let i = 0; i + run.length <= hay.length; i += 1) {
+    let ok = true;
+    for (let j = 0; j < run.length; j += 1) if (hay[i + j] !== run[j]) { ok = false; break; }
+    if (ok) return true;
+  }
+  return false;
 };
+const uniGoodRun = (run, chJoined, chIsOrg) => {
+  if (run.length < 2 || run.join('').length < 7) return false;
+  // pas de mot du genre dans le nom (« Amour Poison », pas « Amour Poison Film Africain »)
+  if (run.some((w) => UNI_GENERIC.has(w))) return false;
+  if (!run.some((w) => w.length >= 4 && !UNI_STOP.has(w))) return false;
+  if (chIsOrg && chJoined.includes(run.join(''))) return false;
+  return true;
+};
+// suites de 2 à 6 mots d'un titre qui peuvent être un nom d'univers
+const uniRuns = (tk, chJoined, chIsOrg) => {
+  const out = [];
+  for (let i = 0; i < tk.length; i += 1) {
+    for (let n = 2; n <= 6 && i + n <= tk.length; n += 1) { const r = tk.slice(i, i + n); if (uniGoodRun(r, chJoined, chIsOrg)) out.push(r); }
+  }
+  return out;
+};
+// le nom tel qu'écrit dans le titre (« LA DEMI LUNE » → « La Demi Lune », « Kenza & Nassim »)
+function uniDisplay(title, run) {
+  const words = String(title || '').replace(/[#@][^\s#@]+/g, ' ').replace(/\s&\s/g, ' & ').split(/[^\p{L}\p{N}’'&]+/u).filter(Boolean)
+    .flatMap((w) => w.split(/['’]/).map((p, i, a) => (i < a.length - 1 ? `${p}’` : p))).filter(Boolean);
+  const nw = words.map((w) => uniNorm(w));
+  for (let i = 0; i < nw.length; i += 1) {
+    let j = i;
+    let k = 0;
+    const span = [];
+    while (j < nw.length && k < run.length) {
+      if (!nw[j]) { if (k > 0 && words[j] === '&') span.push('&'); j += 1; continue; }
+      if (nw[j] !== run[k]) break;
+      span.push(words[j]); j += 1; k += 1;
+    }
+    if (k === run.length) {
+      let s = span.join(' ').replace(/’ /g, '’');
+      if (s === s.toUpperCase()) s = s.toLowerCase().split(' ').map((w, x) => (x === 0 || !UNI_STOP.has(uniNorm(w)) ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(' ');
+      return s;
+    }
+  }
+  return run.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+// univers d'une chaîne : le nom qui revient dans le plus de ses vidéos des 60 derniers jours (au moins 3, dont 2 épisodes
+// numérotés), en partant de la vidéo trouvée, sinon de ses vidéos des 14 derniers jours. À nombre de vidéos presque égal,
+// le nom le plus complet (« La Femme qu’on a Enterrée » plutôt que « La Femme qu’on a »)
+function channelUniverse(found, ups, chName, now) {
+  const chJoined = uniNorm(chName).replace(/ /g, '');
+  const chIsOrg = UNI_ORG.test(uniNorm(chName));
+  const list = ups.filter((u) => u.id && now - Date.parse(u.at) <= 60 * DAY && !NON_LATIN.test(u.title || '')).map((u) => ({ ...u, tk: uniTokens(u.title) }));
+  if (list.length < 3) return null;
+  const pick = (titles) => {
+    const cands = [];
+    const tried = new Set();
+    titles.forEach((t) => uniRuns(uniTokens(t), chJoined, chIsOrg).forEach((run) => {
+      const k = run.join(' ');
+      if (tried.has(k)) return;
+      tried.add(k);
+      const eps = list.filter((u) => uniContains(u.tk, run));
+      if (eps.length >= 3 && eps.filter((u) => isEpisode(u.title)).length >= 2 && eps.filter((u) => isReupload(u.title)).length < eps.length / 2) cands.push({ run, eps, from: t });
+    }));
+    if (!cands.length) return null;
+    const most = Math.max(...cands.map((c) => c.eps.length));
+    return cands.filter((c) => c.eps.length >= Math.max(3, Math.ceil(most * 0.8)))
+      .sort((a, b) => b.run.length - a.run.length || b.eps.length - a.eps.length)[0];
+  };
+  return pick([found.title]) || pick(list.filter((u) => now - Date.parse(u.at) <= 14 * DAY).map((u) => u.title));
+}
 
-// un format dans un pays : les vidéos les plus vues des 14 derniers jours sur cette recherche
-async function youtubeFormat(mk, f, key, since) {
-  const q = mk.rel === 'fr' ? f.fr : f.en;
-  // YouTube refuse les rafales (429) : jusqu'à deux nouvelles tentatives espacées,
-  // sauf si c'est le quota du jour qui est épuisé
-  let s = null;
+// YouTube refuse les rafales (429) : jusqu'à deux nouvelles tentatives espacées, sauf si c'est le quota du jour
+async function ytGet(url) {
+  let r = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    s = await getJson(`https://www.googleapis.com/youtube/v3/search?part=id&type=video&order=viewCount&maxResults=25&publishedAfter=${encodeURIComponent(since)}&regionCode=${mk.region}&relevanceLanguage=${mk.rel}&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`);
-    if (s.status !== 429 || isDailyQuota(s.body)) break;
+    r = await getJson(url).catch(() => ({ ok: false, status: 0, body: null }));
+    if (r.status !== 429 || isDailyQuota(r.body)) break;
     await sleep(2000 * (attempt + 1));
   }
+  return r;
+}
+const ytThumbOf = (sn) => { const th = sn?.thumbnails || {}; return th.maxres?.url || th.standard?.url || th.high?.url || th.medium?.url || ''; };
+
+// une recherche dans un pays : les univers des chaînes trouvées
+async function youtubeUniverses(mk, f, key, since) {
+  const q = mk.rel === 'fr' ? f.fr : f.en;
+  const k = encodeURIComponent(key);
+  const s = await ytGet(`https://www.googleapis.com/youtube/v3/search?part=id&type=video&order=viewCount&maxResults=50&publishedAfter=${encodeURIComponent(since)}&regionCode=${mk.region}&relevanceLanguage=${mk.rel}&q=${encodeURIComponent(q)}&key=${k}`);
   if (!s.ok) {
     if (isDailyQuota(s.body)) return { error: { quota: true, note: 'Quota de recherches YouTube du jour épuisé (rechargé à 9 h, heure de Paris).' } };
     const denied = s.status === 400 || s.status === 403;
     return { error: { status: denied ? 'invalid' : 'error', note: denied ? 'Clé YouTube refusée par Google.' : `YouTube a répondu ${s.status}.` } };
   }
   const ids = (s.body?.items || []).map((i) => i.id?.videoId).filter(Boolean);
-  if (!ids.length) return null;
-  const v = await getJson(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${ids.join(',')}&key=${encodeURIComponent(key)}`);
+  if (!ids.length) return [];
+  const v = await ytGet(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${ids.join(',')}&key=${k}`);
   const vids = v.body?.items || [];
   const chIds = [...new Set(vids.map((x) => x.snippet?.channelId).filter(Boolean))];
-  const c = chIds.length ? await getJson(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${chIds.join(',')}&key=${encodeURIComponent(key)}`) : { body: { items: [] } };
-  const subs = new Map((c.body?.items || []).map((x) => [x.id, Number(x.statistics?.subscriberCount || 0)]));
-  // pays déclaré par la chaîne : on écarte les chaînes d'autres pays (une chaîne sans pays déclaré reste)
-  const country = new Map((c.body?.items || []).map((x) => [x.id, x.snippet?.country || '']));
-  const all = vids.map((x) => {
+  const c = chIds.length ? await ytGet(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&id=${chIds.join(',')}&key=${k}`) : { body: { items: [] } };
+  const chans = new Map((c.body?.items || []).map((x) => [x.id, x]));
+  const now = Date.now();
+  // vidéos de départ : un épisode, dans la langue du marché, d'une chaîne du pays (déclaré) de moins d'un million d'abonnés
+  const found = vids.map((x) => {
+    const ch = chans.get(x.snippet?.channelId);
+    const sub = Number(ch?.statistics?.subscriberCount || 0);
     const views = Number(x.statistics?.viewCount || 0);
-    const sub = subs.get(x.snippet?.channelId) || 0;
-    const ageDays = (Date.now() - new Date(x.snippet?.publishedAt || Date.now()).getTime()) / DAY;
-    const th = x.snippet?.thumbnails || {};
-    return { id: x.id, title: x.snippet?.title || '', channel: x.snippet?.channelTitle || '', channelId: x.snippet?.channelId, lang: x.snippet?.defaultAudioLanguage || x.snippet?.defaultLanguage || '', views, sub, ageDays, ratio: views / Math.max(100, sub), thumb: th.maxres?.url || th.standard?.url || th.high?.url || th.medium?.url || '' };
-  });
-  // seulement des vidéos du format, dans la langue du pays (la recherche remonte aussi des bandes-annonces,
-  // des résumés de films ou des vidéos d'autres pays)
-  const must = mk.rel === 'fr' ? f.mustFr : f.mustEn;
-  const onTopic = all.filter((h) => {
-    const ctry = country.get(h.channelId);
-    // la chaîne doit déclarer le pays (sinon la recherche en français remonte surtout l'Afrique francophone)
-    return !NON_LATIN.test(h.title) && (!h.lang || h.lang.toLowerCase().startsWith(mk.rel)) && mk.countries.includes(ctry)
-      && !hasWord(h.title, NOT_FORMAT) && hasWord(h.title, must);
-  });
-  // percée de petits comptes : moins de 150 000 abonnés et au moins 2× leur nombre d'abonnés en vues
-  const hits = onTopic.filter((h) => h.sub > 0 && h.sub < 150_000 && h.views >= 5000 && h.ratio >= 2).sort((a, b) => b.ratio - a.ratio);
-  const creators = new Set(hits.map((h) => h.channelId)).size;
-  // élan : vues par jour des vidéos de la semaine, comparées à celles de la semaine d'avant
-  // (comparer les vues totales avantagerait toujours les vidéos plus anciennes)
-  const rate = (list) => (list.length ? list.reduce((a, h) => a + h.views / Math.max(1, h.ageDays), 0) / list.length : 0);
-  const recentRate = rate(hits.filter((h) => h.ageDays <= 7));
-  const olderRate = rate(hits.filter((h) => h.ageDays > 7));
+    return { id: x.id, title: x.snippet?.title || '', chId: x.snippet?.channelId, ch, sub, views, ratio: views / Math.max(100, sub), lang: x.snippet?.defaultAudioLanguage || x.snippet?.defaultLanguage || '' };
+  }).filter((h) => h.ch && !NON_LATIN.test(h.title) && (!h.lang || h.lang.toLowerCase().startsWith(mk.rel))
+    && mk.countries.includes(h.ch.snippet?.country || '') && h.sub > 0 && h.sub < 1_000_000 && isEpisode(h.title) && !isReupload(h.title))
+    .sort((a, b) => b.ratio - a.ratio);
+  const seen = new Set();
+  const starts = found.filter((h) => !seen.has(h.chId) && seen.add(h.chId)).slice(0, 12);
+  const unis = [];
+  for (let i = 0; i < starts.length; i += 4) {
+    await Promise.all(starts.slice(i, i + 4).map(async (h) => {
+      const pl = h.ch.contentDetails?.relatedPlaylists?.uploads;
+      if (!pl) return;
+      const r = await ytGet(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=${pl}&key=${k}`);
+      const ups = (r.body?.items || []).map((x) => ({ id: x.contentDetails?.videoId, title: x.snippet?.title || '', at: x.contentDetails?.videoPublishedAt || x.snippet?.publishedAt }));
+      const u = channelUniverse(h, ups, h.ch.snippet?.title || '', now);
+      if (u) unis.push({ ...u, h });
+    }));
+  }
+  dbg('youtube', mk.region, f.key, { vidéos: vids.length, départs: starts.length, univers: unis.length });
+  if (!unis.length) return [];
+  // vues et vignettes des épisodes (50 par appel)
+  const epIds = [...new Set(unis.flatMap((u) => u.eps.map((e) => e.id)))];
+  const stats = new Map();
+  for (let i = 0; i < epIds.length; i += 50) {
+    const r = await ytGet(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${epIds.slice(i, i + 50).join(',')}&key=${k}`);
+    (r.body?.items || []).forEach((x) => stats.set(x.id, { views: Number(x.statistics?.viewCount || 0), thumb: ytThumbOf(x.snippet), at: x.snippet?.publishedAt }));
+  }
+  return unis.map((u) => ytUniverseTrend(mk, f, u, stats, now)).filter(Boolean);
+}
+
+function ytUniverseTrend(mk, f, { run, eps: raw, from, h }, stats, now) {
+  const sub = h.sub;
+  const chName = String(h.ch.snippet?.title || '').trim();
+  const name = uniDisplay(from, run);
+  const eps = raw.map((e) => {
+    const st = stats.get(e.id) || {};
+    const at = st.at || e.at;
+    return { id: e.id, title: e.title, views: st.views || 0, thumb: st.thumb || '', ageDays: Math.max(0.5, (now - Date.parse(at)) / DAY) };
+  }).filter((e) => e.views > 0);
+  if (eps.length < 3) return null;
+  const total = eps.reduce((a, e) => a + e.views, 0);
+  const med = median(eps.map((e) => e.views / Math.max(100, sub)));
+  // élan : vues par jour des épisodes de la semaine, comparées à celles des épisodes plus anciens
+  const rate = (list) => (list.length ? list.reduce((a, e) => a + e.views / e.ageDays, 0) / list.length : 0);
+  const recentRate = rate(eps.filter((e) => e.ageDays <= 7));
+  const olderRate = rate(eps.filter((e) => e.ageDays > 7));
   const velocity7d = Math.round(clamp(olderRate > 0 ? (recentRate / olderRate - 1) * 100 : recentRate > 0 ? 150 : -100, -100, 400));
-  dbg('youtube', mk.region, f.key, { vidéos: all.length, duFormat: onTopic.length, petitsComptes: hits.length, creators, velocity7d });
-  if (creators < 2) return null;
-  // un format qui retombe nettement n'est plus « en train de percer »
-  if (velocity7d < -30) return null;
-  const anomalyX = Math.round(clamp(median(hits.map((h) => h.ratio)), 0.5, 40) * 10) / 10;
-  const daysSinceT0 = clamp(Math.ceil(Math.max(...hits.map((h) => h.ageDays))), 1, 21);
-  // courbe : vues cumulées des vidéos du format, jour après jour
+  dbg('youtube univers', mk.region, f.key, name, { chaîne: chName, abonnés: sub, épisodes: eps.length, vues: total, médiane: +med.toFixed(2), velocity7d });
+  // une vraie percée (au moins 1,5× les abonnés par épisode, 30 000 vues en tout) et une série encore suivie
+  if (med < 1.5 || total < 30_000 || velocity7d < -60) return null;
+  const anomalyX = Math.round(clamp(med, 0.5, 40) * 10) / 10;
+  const first = eps.reduce((a, e) => (e.ageDays > a.ageDays ? e : a));
+  const daysSinceT0 = clamp(Math.ceil(first.ageDays), 1, 21);
   const series = [];
-  for (let d = 13; d >= 0; d -= 1) series.push({ d: isoDay(Date.now() - d * DAY), v: hits.filter((h) => h.ageDays >= d).reduce((a, h) => a + h.views, 0) });
+  for (let d = 13; d >= 0; d -= 1) series.push({ d: isoDay(now - d * DAY), v: eps.filter((e) => e.ageDays >= d).reduce((a, e) => a + e.views, 0) });
+  const byViews = [...eps].sort((a, b) => b.views - a.views);
+  const top = byViews[0];
   const stage = stageOf(anomalyX);
-  // les 5 vidéos les plus vues du format dans ce pays (créateurs de moins d'un million d'abonnés, pas les grands studios)
-  const top5 = onTopic.filter((h) => h.views > 0 && h.sub < 1_000_000).sort((a, b) => b.views - a.views).slice(0, 5);
+  const since = frDate(isoDay(now - first.ageDays * DAY));
+  const chUrl = h.ch.snippet?.customUrl ? `https://www.youtube.com/${h.ch.snippet.customUrl}` : `https://www.youtube.com/channel/${h.chId}`;
+  const contacts = [];
+  addContact(contacts, { role: 'creator', name: chName, links: [{ type: 'youtube', url: chUrl }, ...contactsInText(h.ch.snippet?.description)] });
   return {
-    id: `yt-${mk.region.toLowerCase()}-${f.key}`,
+    id: `yt-${mk.region.toLowerCase()}-${norm(name).replace(/ /g, '-').slice(0, 40)}-${h.chId.slice(-5)}`,
     source: 'youtube',
-    family: 'divertissement',
-    title: f.label,
-    kind: f.category === 'Divertissement' ? 'Format réseaux sociaux' : 'Format web',
+    family: f.category === 'Divertissement' ? 'divertissement' : 'serie',
+    title: name,
+    kind: f.kind,
+    artist: chName,
     category: f.category,
-    trendType: 'format',
+    trendType: 'universe',
     market: mk.label,
     markets: mk.markets,
     stage,
     rec: REC[f.rec],
-    url: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&sp=CAMSAggE`,
-    // image : la vignette de la vidéo qui perce le plus sur ce format
-    cover: hits[0].thumb,
-    measures: { velocity7d, anomalyX, creators, platforms: ['YouTube'], daysSinceT0 },
+    // le début de la série
+    url: `https://www.youtube.com/watch?v=${first.id}`,
+    // image : la vignette de l'épisode le plus vu
+    cover: top.thumb,
+    contacts,
+    description: `${name} est ${f.noun} publiée sur YouTube par ${chName} (${compact(sub)} abonnés) depuis le ${since} : ${eps.length} épisodes repérés, ${compact(total)} vues au total.`,
+    descriptionLang: 'fr',
+    descriptionSource: 'YouTube',
+    measures: { velocity7d, anomalyX, creators: 1, remixes7d: 0, platforms: ['YouTube'], daysSinceT0 },
     series,
-    why: `Format qui ${stage} ${marketsText(mk.markets)} :${creators} petits créateurs (moins de 150 000 abonnés) font en moyenne ${anomalyX}× leur nombre d’abonnés en vues en 14 jours. Meilleure percée : « ${hits[0].title.slice(0, 70)} » (${hits[0].channel}).`,
-    evidence: hits.slice(0, 3).map((h) => `${h.channel} : ${compact(h.views)} vues pour ${compact(h.sub)} abonnés`),
-    // même format cherché sur TikTok, Reels et Shorts par Oriane
-    socialQuery: { query: q, must },
-    videos: top5.map((h) => ({ id: h.id, platform: 'YouTube', title: h.title, creator: h.channel, views: compact(h.views), viewCount: h.views, followers: compact(h.sub), anomalyX: `${h.ratio.toFixed(1)}x`, url: `https://www.youtube.com/watch?v=${h.id}`, thumbnail: h.thumb })),
+    why: `${f.kind} de ${chName} qui ${stage} ${marketsText(mk.markets)} : ${eps.length} épisodes depuis le ${since}, ${compact(total)} vues, soit ${anomalyX}× le nombre d’abonnés de la chaîne par épisode (${compact(sub)} abonnés). Épisode le plus vu : « ${top.title.slice(0, 70)} » (${compact(top.views)} vues).`,
+    evidence: [`${eps.length} épisodes en ${Math.max(1, Math.round(first.ageDays))} jours`, `${compact(total)} vues cumulées`, `Chaîne ${chName} : ${compact(sub)} abonnés`],
+    // la même série cherchée sur TikTok, Reels et Shorts par Oriane
+    socialQuery: { query: name, must: [name] },
+    // les épisodes les plus vus : les vidéos de l'univers
+    videos: byViews.slice(0, 5).map((e) => ({ id: e.id, platform: 'YouTube', title: e.title, creator: chName, views: compact(e.views), viewCount: e.views, followers: compact(sub), anomalyX: `${(e.views / Math.max(100, sub)).toFixed(1)}x`, url: `https://www.youtube.com/watch?v=${e.id}`, thumbnail: e.thumb })),
   };
 }
 
 async function youtubeMicro(key) {
-  if (!key) return { status: 'needs_key', note: 'Ajoutez une clé YouTube Data API pour mesurer les petits créateurs.', trends: [] };
+  if (!key) return { status: 'needs_key', note: 'Ajoutez une clé YouTube Data API pour repérer les séries qui percent sur YouTube.', trends: [] };
   const since = new Date(Date.now() - 14 * DAY).toISOString();
   const out = [];
   let stop = null;
-  // les trois pays en parallèle, les formats l'un après l'autre dans chaque pays
-  await Promise.all(YT_MARKETS.map(async (mk, mi) => {
-    for (const [fi, f] of YT_FORMATS.entries()) {
+  // les pays en parallèle, les recherches l'une après l'autre dans chaque pays
+  await Promise.all(YT_MARKETS.map(async (mk) => {
+    for (const f of YT_SEARCHES) {
       if (stop) return;
-      const r = await youtubeFormat(mk, f, key, since);
+      const r = await youtubeUniverses(mk, f, key, since);
       if (r && r.error) { stop = stop || r.error; return; }
-      if (r) out.push({ ...r, order: mi * 10 + fi });
+      (r || []).forEach((t) => out.push(t));
     }
   }));
-  const trends = out.sort((a, b) => a.order - b.order).map(({ order, ...t }) => t);
+  // une série trouvée par deux recherches n'est gardée qu'une fois ; les plus fortes d'abord, 8 au plus
+  const seen = new Set();
+  const strength = (t) => t.measures.anomalyX * (1 + Math.max(0, t.measures.velocity7d) / 100);
+  const trends = out.filter((t) => !seen.has(t.id) && seen.add(t.id)).sort((a, b) => strength(b) - strength(a)).slice(0, 8);
   if (stop) return { status: stop.quota ? (trends.length ? 'live' : 'error') : stop.status, note: stop.note, trends };
   return { status: 'live', trends };
 }
@@ -1067,7 +1287,7 @@ export async function GET(request) {
     safe(() => cached('wp-country', 60 * 60_000, fresh, 20 * 60_000, () => wikipediaMicro())),
     safe(() => cached('al-official', 10 * 60_000, fresh, 2 * 60_000, () => anilistMicro())),
     // YouTube : relevé gardé 6 h (45 min minimum entre deux Release) pour tenir dans le quota quotidien
-    safe(() => cached(`yt-v4-${ytTag}`, 6 * 3600_000, fresh, 45 * 60_000, () => youtubeMicro(ytKey))),
+    safe(() => cached(`yt-v5-${ytTag}`, 6 * 3600_000, fresh, 45 * 60_000, () => youtubeMicro(ytKey))),
     // Google Trends : recherches tendance du jour, gardées 1 h (20 min minimum entre deux relevés)
     safe(() => cached('gt-rss', 60 * 60_000, fresh, 20 * 60_000, () => googleTrending())),
     // nouvelles séries de la semaine (programme TVmaze + vues Wikipédia), gardées 3 h (30 min minimum entre deux relevés)

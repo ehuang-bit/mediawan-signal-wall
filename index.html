@@ -1865,6 +1865,25 @@
   .rc-src { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 13px; border-radius: 9px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
   .rc-src:hover { background: var(--accent); }
   .rc-note { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--ink3); }
+  /* contacts : qui joindre, liens publiés par les sources, brouillon d'email */
+  .rc-contacts { border-color: var(--accent); }
+  .rc-ct-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .rc-ct-head h4 { margin: 0; color: var(--accent); }
+  .rc-ct-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .rc-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 9px; border: 1.4px solid var(--accent); background: var(--accent); color: #fff; font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .rc-btn:hover { background: #3b2799; border-color: #3b2799; }
+  .rc-btn.ghost { background: transparent; color: var(--accent); }
+  .rc-btn.ghost:hover { background: rgba(79, 55, 196, 0.08); }
+  .rc-ct-list { margin: 0 0 12px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .rc-ct { padding: 11px 13px; border: 1.4px solid var(--line); border-radius: 11px; background: var(--soft); min-width: 0; }
+  .rc-ct-r { font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink3); }
+  .rc-ct-n { margin-top: 3px; font-size: 13.5px; font-weight: 700; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+  .rc-ct-l { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .rc-ct-l a { padding: 4px 9px; border-radius: 7px; background: #fff; border: 1px solid var(--line); color: var(--ink); font-size: 11px; font-weight: 600; text-decoration: none; }
+  .rc-ct-l a:hover { border-color: var(--accent); color: var(--accent); }
+  .rc-ct-l a.mail { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .rc-ct-none { margin-top: 6px; font-size: 11px; color: var(--ink3); }
+  @media (max-width: 900px) { .rc-ct-list { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 900px) { .rc-grid { grid-template-columns: 1fr; } .rc-steps { grid-template-columns: 1fr 1fr; } }
   @media (prefers-reduced-motion: reduce) { #reco-modal.open .ds-sheet { animation: none; } }
 
@@ -5102,6 +5121,8 @@
     if (/anime/.test(k)) return 'anime';
     if (/webtoon|manhwa|manhua|manga|light novel/.test(k)) return 'comic';
     if (/livre|roman|bande dessinée|bd|suite romanesque/.test(k)) return 'book';
+    // univers né sur YouTube : une série d'un créateur (plusieurs épisodes sous un même nom)
+    if (sig.source === 'youtube' && sig.trendType === 'universe') return 'webseries';
     if (sig.source === 'youtube' || sig.source === 'oriane' || !sig.live) return 'social';
     if (sig.category === 'Documentary') return 'docu';
     if (sig.category === 'Divertissement' || /téléréalité|jeu télévisé|programme|divertissement/.test(k)) return 'show';
@@ -5226,6 +5247,21 @@
         contact: creators.length ? T(`les créateurs : ${creators.join(', ')}`, `the creators: ${creators.join(', ')}`) : sig.artist ? T(`le créateur : ${sig.artist}`, `the creator: ${sig.artist}`) : T('les créateurs qui portent le format', 'the creators behind the format'),
         study: T('Rencontre avec les créateurs et pilote court de 3 à 5 minutes', 'Meet the creators and shoot a 3-5 minute pilot'),
       },
+      webseries: {
+        thesis: T(`${sig.title} est ${/^programme/.test(kindLow) ? 'un' : 'une'} ${kindLow || 'série web'} créée par ${sig.artist || 'un créateur indépendant'} et publiée sur YouTube. Ses personnages et son histoire tiennent sur plusieurs épisodes, et chacun fait en moyenne ${ax}× le nombre d’abonnés de la chaîne : le public suit l’univers, pas une vidéo isolée. Le concept est déjà écrit, tourné et testé ; une adaptation peut partir de ce qui existe, avec son créateur.`,
+          `${sig.title} is a ${kindLow || 'web series'} created by ${sig.artist || 'an independent creator'} and published on YouTube. Its characters and story run across several episodes, each drawing on average ${ax}× the channel’s subscriber count: viewers follow the world, not a one-off video. The concept is already written, shot and tested; an adaptation can build on it, with its creator.`),
+        rights: T('Les droits appartiennent au créateur : une option ou un contrat de développement se signe directement avec lui, avant qu’un autre producteur ne le repère.', 'The rights belong to the creator: an option or development deal is signed directly with them, before another producer spots it.'),
+        project: sig.category === 'Animation' ? T('Série animée développée avec le créateur', 'Animated series developed with the creator')
+          : sig.category === 'Divertissement' ? T('Adaptation du programme pour la télévision, avec le créateur', 'TV adaptation of the show, with the creator')
+            : T('Adaptation en série télé ou plateforme, avec le créateur', 'TV or streaming series adaptation, with the creator'),
+        format: sig.rec?.format || T('Série 8×26’', 'Series 8×26’'),
+        audience: T('15-34 ans, publics de YouTube et des réseaux sociaux', '15-34, YouTube and social media audiences'),
+        outlets: sig.category === 'Divertissement' ? T('W9, TFX, France 4, Prime Video', 'W9, TFX, France 4, Prime Video')
+          : sig.category === 'Animation' ? T('France.tv Slash, Canal+, ADN, Netflix', 'France.tv Slash, Canal+, ADN, Netflix')
+            : T('France.tv Slash, Canal+, TF1+, Netflix, Prime Video', 'France.tv Slash, Canal+, TF1+, Netflix, Prime Video'),
+        contact: T(`le créateur : ${sig.artist || 'la chaîne YouTube'}`, `the creator: ${sig.artist || 'the YouTube channel'}`),
+        study: T('Visionnage de tous les épisodes, rencontre avec le créateur et note d’intention', 'Watch every episode, meet the creator and write a statement of intent'),
+      },
     }[profile];
 
     // pourquoi agir maintenant : fenêtre, élan, verdict
@@ -5258,6 +5294,7 @@
         : T(`Le radar la voit monter ${where}, pas encore en France : avantage pour arriver le premier, mais le public français reste à conquérir.`, `The radar sees it rising ${where}, not yet in France: a first-mover advantage, but French audiences are still to win.`));
     }
     if (profile === 'comic' && sig.adapted) watch.push(T('Un animé existe déjà : droits audiovisuels probablement engagés.', 'An anime already exists: screen rights probably taken.'));
+    if (profile === 'webseries') watch.push(T('Créateur indépendant : vérifier qu’il détient tous les droits (musique, images, comédiens) avant de signer.', 'Independent creator: check they hold all the rights (music, footage, actors) before signing.'));
     if (profile === 'series' && streamer) watch.push(T(`Série ${net} : la plateforme garde la diffusion ; seul le remake est négociable.`, `${net} series: the streamer keeps distribution; only the remake is negotiable.`));
     watch.push(`${d.riskText} ${T('Risque', 'Risk')} : ${d.riskLevel.toLowerCase()}.`);
     if (remaining <= 0) watch.push(T('Fenêtre de décision dépassée.', 'Decision window passed.'));
@@ -5265,9 +5302,108 @@
     return { d, v, profile, P, now, steps, watch, remaining };
   }
 
+  /* ===== Contacts : qui joindre, avec les coordonnées publiées par les sources (AniList, TVmaze, Wikidata,
+     description de la chaîne YouTube). Aucune adresse n'est devinée. ===== */
+  const RECO_ROLE = {
+    author: ['Auteur', 'Author'], publisher: ['Éditeur', 'Publisher'], platform: ['Plateforme de publication', 'Publishing platform'],
+    studio: ['Studio d’animation', 'Animation studio'], producer: ['Producteur (comité de production)', 'Producer (production committee)'],
+    production: ['Société de production', 'Production company'], distributor: ['Distributeur', 'Distributor'],
+    broadcaster: ['Diffuseur', 'Broadcaster'], creator: ['Créateur', 'Creator'], official: ['Canaux officiels', 'Official channels'],
+  };
+  const RECO_LINK = {
+    site: ['Site', 'Website'], mail: ['Écrire', 'Email'], x: ['X', 'X'], instagram: ['Instagram', 'Instagram'], tiktok: ['TikTok', 'TikTok'],
+    youtube: ['Chaîne YouTube', 'YouTube channel'], anilist: ['Fiche AniList', 'AniList page'], wikipedia: ['Wikipédia', 'Wikipedia'], links: ['Liens', 'Links'],
+  };
+  // qui contacter en premier selon la famille (l'ordre de la liste)
+  const RECO_FIRST = {
+    comic: ['platform', 'publisher', 'author'], anime: ['distributor', 'producer', 'studio'], series: ['production', 'distributor', 'creator'],
+    animSeries: ['production', 'distributor'], docu: ['production', 'distributor'], show: ['production', 'distributor'], book: ['publisher', 'author'],
+    webseries: ['creator'], social: ['creator'],
+  };
+  function recoContacts(sig, profile) {
+    let list = (sig.contacts || []).filter((c) => c && c.name).map((c) => ({ ...c, links: (c.links || []).filter((l) => l && /^(https?:\/\/|mailto:)/i.test(l.url || '')) }));
+    if (!list.length) {
+      // carte de démo ou relevé Oriane : le compte qui porte la tendance, et les créateurs des vidéos d'un relevé Oriane
+      if (sig.artist && /^@/.test(sig.artist)) list.push({ role: 'creator', name: sig.artist, links: [] });
+      if (sig.source === 'oriane') {
+        const seen = new Set();
+        (sig.videos || []).forEach((x) => {
+          if (!x.creator || !x.url || seen.has(x.creator) || seen.size >= 3) return;
+          seen.add(x.creator);
+          list.push({ role: 'creator', name: x.creator, links: [{ type: /tiktok/i.test(x.url) ? 'tiktok' : /instagram/i.test(x.url) ? 'instagram' : 'youtube', url: x.url }] });
+        });
+      }
+    }
+    const first = RECO_FIRST[profile] || [];
+    const rank = (c) => { const i = first.indexOf(c.role); return i < 0 ? first.length + (c.role === 'official' ? 2 : c.role === 'broadcaster' ? 1 : 0) : i; };
+    return list.sort((a, b) => rank(a) - rank(b));
+  }
+  // brouillon d'email : en français pour une tendance française, en anglais sinon (ayants droit étrangers)
+  function recoEmail(sig, profile, contacts) {
+    const ms = sig.markets || [];
+    const frMail = ms.length ? ms.every((m) => m === 'FR') : /FR/.test(String(sig.market || ''));
+    const streamer = /netflix|prime video|disney|apple tv|\bmax\b|hbo|hulu|paramount|peacock/i.test(String(sig.network || ''));
+    const ASK = {
+      comic: sig.adapted ? ['un projet audiovisuel autour de l’œuvre', 'an audiovisual project based on the work', 'projet audiovisuel', 'audiovisual project']
+        : ['les droits d’adaptation audiovisuelle de l’œuvre (série live ou animée)', 'the screen adaptation rights to the work (live-action or animated series)', 'droits d’adaptation', 'screen rights'],
+      anime: ['la distribution de la série en France et une éventuelle coproduction de la suite', 'distributing the series in France and possibly co-producing its next season', 'distribution en France', 'French distribution'],
+      series: streamer ? ['les droits de remake ou d’adaptation française de la série', 'the remake or French adaptation rights to the series', 'droits de remake', 'remake rights']
+        : ['les droits de distribution en France ou de remake de la série', 'French distribution or remake rights to the series', 'droits de distribution', 'distribution rights'],
+      animSeries: ['la distribution ou la coproduction de la série', 'distributing or co-producing the series', 'distribution', 'distribution'],
+      docu: ['la distribution ou une version française de la série', 'distributing the series or producing a French version', 'distribution', 'distribution'],
+      show: ['une option sur le format pour une adaptation française', 'an option on the format for a French adaptation', 'option sur le format', 'format option'],
+      book: ['les droits d’adaptation audiovisuelle du livre', 'the screen adaptation rights to the book', 'droits d’adaptation', 'screen rights'],
+      webseries: ['une adaptation de votre série pour la télévision ou une plateforme, développée avec vous', 'adapting your series for TV or streaming, developed together with you', 'projet d’adaptation', 'adaptation project'],
+      social: ['le développement de votre concept en série ou en émission, avec vous', 'developing your concept into a series or show, together with you', 'projet de développement', 'development project'],
+    }[profile] || ['un projet autour de l’œuvre', 'a project based on the work', 'projet', 'project'];
+    const pole = sig.rec?.pole || 'Mediawan';
+    const subject = frMail ? `Mediawan · ${sig.title} : ${ASK[2]}` : `Mediawan · ${sig.title}: ${ASK[3]}`;
+    const body = frMail
+      ? `Bonjour,\n\nJe fais partie des équipes de Mediawan, groupe européen de production et de distribution audiovisuelle. Nous suivons ${sig.title} avec beaucoup d’intérêt.\n\nNous aimerions échanger avec vous sur ${ASK[0]}. Seriez-vous disponible pour un premier appel dans les prochains jours ?\n\nBien cordialement,\n\n[Prénom Nom]\n${pole}`
+      : `Hello,\n\nI work at Mediawan, a European audiovisual production and distribution group. We have been following ${sig.title} with great interest.\n\nWe would love to talk with you about ${ASK[1]}. Would you be available for a first call in the coming days?\n\nBest regards,\n\n[First name Last name]\n${pole}`;
+    const to = contacts.flatMap((c) => c.links).find((l) => l.type === 'mail')?.url.replace(/^mailto:/i, '') || '';
+    return { subject, body, to, lang: frMail ? 'fr' : 'en' };
+  }
+  function recoContactsHtml(sig, profile, P, fr) {
+    const contacts = recoContacts(sig, profile);
+    const mail = recoEmail(sig, profile, contacts);
+    const href = `mailto:${mail.to}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
+    const L = (o, k) => (o[k] || [k, k])[fr ? 0 : 1];
+    // deux liens du même type (page anglaise et française d'un webtoon) : la langue, sinon le site, les distingue
+    const linkLabel = (l, all) => {
+      const base = L(RECO_LINK, l.type);
+      if (l.type === 'mail' || all.filter((x) => x.type === l.type).length < 2) return base;
+      const lang = (l.url.match(/\/(en|fr|es|de|it|ja|ko)(?:[/-]|$)/i) || [])[1];
+      let host = '';
+      try { host = new URL(l.url).hostname.replace(/^www\./, ''); } catch { host = ''; }
+      return `${base} ${lang ? lang.toUpperCase() : host}`.trim();
+    };
+    const items = contacts.slice(0, 9).map((c) => `
+      <li class="rc-ct">
+        <div class="rc-ct-r">${esc(L(RECO_ROLE, c.role))}</div>
+        <div class="rc-ct-n">${esc(c.name)}</div>
+        ${c.links.length ? `<div class="rc-ct-l">${c.links.map((l) => `<a href="${esc(l.url)}" ${l.type === 'mail' ? '' : 'target="_blank" rel="noopener"'} class="${l.type === 'mail' ? 'mail' : ''}" title="${esc(l.type === 'mail' ? l.url.replace(/^mailto:/i, '') : l.url)}">${esc(linkLabel(l, c.links))}${l.type === 'mail' ? '' : ' ↗'}</a>`).join('')}</div>` : `<div class="rc-ct-none">${fr ? (sig.live ? 'Pas de coordonnées publiées' : 'Signal de démonstration : pas de coordonnées') : (sig.live ? 'No published contact details' : 'Demo signal: no contact details')}</div>`}
+      </li>`).join('');
+    const hasMail = !!mail.to;
+    return `
+      <section class="ds-card rc-contacts">
+        <div class="rc-ct-head">
+          <h4>${fr ? 'Contacts' : 'Contacts'}</h4>
+          <div class="rc-ct-actions">
+            <a class="rc-btn" href="${esc(href)}">✉ ${fr ? (hasMail ? 'Écrire avec le message prêt' : 'Préparer l’email') : (hasMail ? 'Email with a ready message' : 'Draft the email')}</a>
+            <button type="button" class="rc-btn ghost" data-rc-copy>${fr ? 'Copier le message' : 'Copy the message'}</button>
+          </div>
+        </div>
+        ${items ? `<ul class="rc-ct-list">${items}</ul>` : `<p class="rc-p">${esc(P.contact.charAt(0).toUpperCase() + P.contact.slice(1))}. ${fr ? 'Aucune coordonnée publiée par les sources pour cette tendance.' : 'No contact details published by the sources for this trend.'}</p>`}
+        <p class="rc-note">${fr
+          ? `Coordonnées publiées par ${sig.source === 'youtube' ? 'la chaîne YouTube du créateur' : sig.source === 'anilist' || sig.source === 'webtoon' ? 'AniList et les plateformes officielles' : sig.source === 'wikipedia' ? 'Wikidata et TVmaze' : 'les sources du radar'} : aucune adresse n’est devinée. Le message ${mail.lang === 'fr' ? 'est en français' : 'est en anglais (ayants droit étrangers)'} ; ${hasMail ? 'l’adresse publique du contact est déjà remplie' : sig.source === 'youtube' ? 'l’adresse pro du créateur figure souvent dans l’onglet « À propos » de sa chaîne' : 'ajoutez l’adresse trouvée sur le site du contact'}.`
+          : `Contact details published by ${sig.source === 'youtube' ? 'the creator’s YouTube channel' : sig.source === 'anilist' || sig.source === 'webtoon' ? 'AniList and the official platforms' : sig.source === 'wikipedia' ? 'Wikidata and TVmaze' : 'the radar’s sources'}: no address is guessed. The message is in ${mail.lang === 'fr' ? 'French' : 'English'}; ${hasMail ? 'the contact’s public address is already filled in' : sig.source === 'youtube' ? 'creators often list a business address in their channel’s About tab' : 'add the address found on the contact’s website'}.`}</p>
+      </section>`;
+  }
+
   function recoPageHtml(sig) {
     const fr = state.lang !== 'en';
-    const { d, v, P, now, steps, watch, remaining } = editorialPlan(sig, fr);
+    const { d, v, P, now, steps, watch, remaining, profile } = editorialPlan(sig, fr);
     const src = sourceLinkOf(sig, fr);
     const vids = (sig.videos || []).filter((x) => x && (x.url || /^[A-Za-z0-9_-]{11}$/.test(String(x.id || '')))).slice(0, 3);
     const evidence = [
@@ -5310,6 +5446,8 @@
           </section>
         </div>
 
+        ${recoContactsHtml(sig, profile, P, fr)}
+
         <section>
           <h3 class="ds-sec-k">${fr ? 'Plan d’action' : 'Action plan'}</h3>
           <ol class="rc-steps">
@@ -5350,6 +5488,28 @@
     const body = document.getElementById('rc-body');
     body.innerHTML = recoPageHtml(sig);
     body.scrollTop = 0;
+    // « Copier le message » : objet et texte de l'email, à coller dans n'importe quelle messagerie
+    body.querySelector('[data-rc-copy]')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const prof = recoProfile(sig);
+      const m = recoEmail(sig, prof, recoContacts(sig, prof));
+      const txt = `${fr ? 'Objet : ' : 'Subject: '}${m.subject}\n\n${m.body}`;
+      // presse-papiers moderne, sinon l'ancienne méthode (zone de texte cachée)
+      let ok = false;
+      try { await navigator.clipboard.writeText(txt); ok = true; } catch {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+      }
+      btn.textContent = ok ? (fr ? 'Message copié ✓' : 'Message copied ✓') : (fr ? 'Copie impossible' : 'Copy failed');
+      AudioFx.click();
+      setTimeout(() => { btn.textContent = fr ? 'Copier le message' : 'Copy the message'; }, 2200);
+    });
     document.getElementById('wall').classList.add('modal-open');
     document.getElementById('reco-modal').classList.add('open');
     document.getElementById('rc-close')?.focus({ preventScroll: true, focusVisible: false });
@@ -5428,6 +5588,8 @@
       adapted: !!t.adapted,
       genres: t.genres || '',
       network: t.network || '',
+      // qui joindre : coordonnées publiées par les sources (auteur, éditeur, studio, producteur, diffuseur, créateur)
+      contacts: Array.isArray(t.contacts) ? t.contacts : [],
       description: t.description || '',
       descriptionLang: t.descriptionLang || '',
       descriptionSource: t.descriptionSource || '',
@@ -5455,8 +5617,9 @@
       vel: `${fmtPct(vel)} ${fr ? 'en 7 j' : 'in 7d'}`,
       unknownTag: [t.kind || src, t.market, t.imported ? (fr ? 'importée' : 'imported') : (fr ? 'en direct' : 'live')].filter(Boolean).join(' · '),
       cardGrad: CAT_GRADS[t.category] || CAT_GRADS.Fiction,
-      // affiche ou couverture : pas de bouton lecture ; vignette d'une vidéo YouTube : bouton lecture
-      isHeroPoster: t.source !== 'youtube',
+      // une tendance est un univers, pas une vidéo : pas de bouton lecture sur la carte, même pour une série née
+      // sur YouTube (sa vignette sert d'affiche)
+      isHeroPoster: t.source !== 'youtube' || t.trendType === 'universe',
       cover: t.cover || (vids[0] && vids[0].thumbnail) || '',
       platforms: plats,
       why: t.why || '',
