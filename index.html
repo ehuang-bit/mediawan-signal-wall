@@ -1717,7 +1717,7 @@
   #immersive.ready .im-btn { transition: background-color 0.2s ease, border-color 0.2s ease; }
   #immersive .im-btn:hover { background-color: rgba(255, 248, 240, 0.26); border-color: rgba(255, 252, 242, 0.85); }
   .im-btn[disabled] { opacity: 0.6; cursor: progress; }
-  /* « Voir sur Wikipédia » : libellé plus long, un peu plus petit pour tenir dans le bouton */
+  /* « Recommandation » : libellé plus long, un peu plus petit pour tenir dans le bouton */
   .im-btn.im-src { font-size: 14px; letter-spacing: -0.01em; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1821,6 +1821,52 @@
   .ds-checks li i.no { background: var(--danger-soft); color: var(--danger); }
   .ds-risk { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 11.5px; font-style: italic; color: var(--ink3); line-height: 1.45; }
   @media (prefers-reduced-motion: reduce) { #details-modal.open .ds-sheet { animation: none; } }
+
+  /* =========================================================================
+     PAGE « RECOMMANDATION ÉDITORIALE » : ce que Mediawan peut faire de la tendance
+     (même papier que « Détails » : fond blanc, accents de la fiche PDF)
+     ========================================================================= */
+  #reco-modal .modal-body { padding: 18px 22px 24px; background: rgba(0, 0, 0, 0.22); }
+  #reco-modal.open .ds-sheet { animation: ds-in 0.42s var(--ease) both; }
+  .rc-hero { position: relative; display: flex; gap: 22px; align-items: stretch; padding: 22px 24px 22px 32px; border-radius: 13px; background: #1d1d1f; color: #fff; overflow: hidden; }
+  .rc-hero::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--pop); }
+  .rc-hero-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+  .rc-k { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: #ffb4a3; }
+  .rc-h { margin: 0; font-size: 23px; font-weight: 700; line-height: 1.28; }
+  .rc-sub { font-size: 13px; line-height: 1.5; color: rgba(255, 255, 255, 0.74); }
+  .rc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+  .rc-chip { padding: 7px 11px; border-radius: 9px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); font-size: 12px; font-weight: 600; line-height: 1.3; }
+  .rc-chip b { display: block; margin-bottom: 2px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.55); }
+  .rc-chip.v-act { background: var(--pop); border-color: var(--pop); color: #1d1d1f; }
+  .rc-chip.v-watch { background: var(--lilac); border-color: var(--lilac); color: #1d1d1f; }
+  .rc-chip.v-early { background: var(--gold); border-color: var(--gold); color: #1d1d1f; }
+  .rc-chip.v-act b, .rc-chip.v-watch b, .rc-chip.v-early b { color: rgba(0, 0, 0, 0.55); }
+  .rc-hero-img { flex: none; width: 132px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
+  .rc-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+  .rc-p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink2); }
+  .rc-p + .rc-p { margin-top: 8px; }
+  .rc-dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; margin: 0; }
+  .rc-dl dt { padding-top: 2px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink3); }
+  .rc-dl dd { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.42; color: var(--ink); }
+  .rc-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .rc-steps li { padding: 13px 14px; border: 1.4px solid var(--line); border-radius: 11px; background: var(--soft); }
+  .rc-steps .w { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; color: var(--accent); text-transform: uppercase; }
+  .rc-steps .t { margin-top: 5px; font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+  .rc-steps .d { margin-top: 5px; font-size: 11.5px; line-height: 1.48; color: var(--ink2); }
+  .rc-list { margin: 0; padding: 0; list-style: none; }
+  .rc-list li { position: relative; margin-bottom: 8px; padding-left: 16px; font-size: 12.5px; line-height: 1.5; color: var(--ink2); }
+  .rc-list li:last-child { margin-bottom: 0; }
+  .rc-list li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .rc-list.warn li::before { background: var(--danger); }
+  .rc-list li b { color: var(--ink); }
+  .rc-list a { color: var(--accent); text-decoration: underline; }
+  .rc-why h4 { color: var(--accent); }
+  .rc-warn h4 { color: var(--danger); }
+  .rc-src { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 13px; border-radius: 9px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
+  .rc-src:hover { background: var(--accent); }
+  .rc-note { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--ink3); }
+  @media (max-width: 900px) { .rc-grid { grid-template-columns: 1fr; } .rc-steps { grid-template-columns: 1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce) { #reco-modal.open .ds-sheet { animation: none; } }
 
   /* =========================================================================
      CLASSEMENT : signaux triés par score sur 100
@@ -2112,6 +2158,18 @@
             </div>
           </div>
           <div class="modal-body" id="ds-body"></div>
+        </div>
+
+        <!-- MODAL: RECOMMANDATION ÉDITORIALE (lecture Mediawan, projet proposé, calendrier, vigilance, sources) -->
+        <div class="modal-overlay" id="reco-modal" role="dialog" aria-modal="true" aria-label="Recommandation éditoriale">
+          <div class="modal-head">
+            <span class="modal-title" id="rc-title">Recommandation éditoriale</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button type="button" class="radar-pill-btn" id="rc-export-pdf" style="height:28px;font-size:9px">Export PDF A4</button>
+              <button type="button" class="modal-close" id="rc-close" aria-label="Fermer">✕</button>
+            </div>
+          </div>
+          <div class="modal-body" id="rc-body"></div>
         </div>
 
         <!-- MODAL: CLASSEMENT des signaux selon le score sur 100 -->
@@ -3586,8 +3644,6 @@
         <div class="v">${k.v}</div><div class="l">${esc(k.l)}</div>${k.s ? `<div class="s">${esc(k.s)}</div>` : ''}</div>`).join('');
 
     const btn = (act, x, label, din, cls = '', tip = '') => `<button type="button" class="im-el im-hit im-btn${cls ? ` ${cls}` : ''}" data-act="${act}" style="left:${x}px;--din:${din}s"${tip ? ` title="${esc(tip)}"` : ''}>${esc(label)}</button>`;
-    // 1er bouton : la tendance sur sa plateforme d'origine (le détail du score est déjà dans « Détails »)
-    const src = sourceLinkOf(sig, fr);
 
     return `
       <div class="im-poster"><img src="${esc(sig.cover || '')}" alt="" />${imRun && imRun.isHero ? '<div class="im-ring"></div>' : ''}</div>
@@ -3619,9 +3675,7 @@
 
       ${kpis}
 
-      ${src
-        ? btn('source', 695, src.label, 0.3, 'im-src', src.url)
-        : btn('videos', 695, fr ? 'Vidéos' : 'Videos', 0.3)}
+      ${btn('reco', 695, fr ? 'Recommandation' : 'Recommendation', 0.3, 'im-src', fr ? 'Recommandation éditoriale Mediawan' : 'Mediawan editorial recommendation')}
       ${btn('pdf', 864, 'Export PDF', 0.34)}
       ${btn('details', 1033, fr ? 'Détails' : 'Details', 0.38)}`;
   }
@@ -3691,12 +3745,7 @@
     wireCurveHovers(box, sig);
     box.querySelector('.im-back').addEventListener('click', () => { AudioFx.click(); closeImmersive(); });
     box.querySelector('[data-act="details"]').addEventListener('click', () => { AudioFx.click(); openDetailsModal(sig); });
-    box.querySelector('[data-act="source"]')?.addEventListener('click', () => {
-      AudioFx.click();
-      const link = sourceLinkOf(sig, state.lang !== 'en');
-      if (link) window.open(link.url, '_blank', 'noopener');
-    });
-    box.querySelector('[data-act="videos"]')?.addEventListener('click', () => { AudioFx.click(); openOrianeModal(sig, 0); });
+    box.querySelector('[data-act="reco"]')?.addEventListener('click', () => { AudioFx.click(); openRecoModal(sig); });
     box.querySelector('[data-act="pdf"]').addEventListener('click', (e) => { AudioFx.click(); exportSignalPdf(sig, e.currentTarget); });
     box.querySelectorAll('.im-th').forEach((t) => t.addEventListener('click', () => { AudioFx.click(); openOrianeModal(sig, Number(t.dataset.vid) || 0); }));
   }
@@ -5038,6 +5087,274 @@
     document.getElementById('ds-close')?.focus({ preventScroll: true, focusVisible: false });
   }
 
+  /* ===== Recommandation éditoriale : ce que Mediawan peut faire de la tendance, sur une page à part.
+     Tout est tiré des mesures et de la nature de la tendance (webtoon, animé, nouvelle série, format…),
+     rien n'est inventé : les pistes de diffusion et les contacts sont des propositions à vérifier. ===== */
+  const RECO_WHERE = { FR: ['en France', 'in France'], UK: ['au Royaume-Uni', 'in the UK'], US: ['aux États-Unis', 'in the US'] };
+  function recoWhere(markets, fr) {
+    const t = (markets || []).map((m) => (RECO_WHERE[m] || [m, m])[fr ? 0 : 1]);
+    if (!t.length) return '';
+    return t.length > 1 ? `${t.slice(0, -1).join(', ')} ${fr ? 'et' : 'and'} ${t[t.length - 1]}` : t[0];
+  }
+  // famille éditoriale de la tendance : elle décide de l'angle, du projet, des contacts et des diffuseurs
+  function recoProfile(sig) {
+    const k = String(sig.kind || '').toLowerCase();
+    if (/anime/.test(k)) return 'anime';
+    if (/webtoon|manhwa|manhua|manga|light novel/.test(k)) return 'comic';
+    if (/livre|roman|bande dessinée|bd|suite romanesque/.test(k)) return 'book';
+    if (sig.source === 'youtube' || sig.source === 'oriane' || !sig.live) return 'social';
+    if (sig.category === 'Documentary') return 'docu';
+    if (sig.category === 'Divertissement' || /téléréalité|jeu télévisé|programme|divertissement/.test(k)) return 'show';
+    if (sig.category === 'Animation') return 'animSeries';
+    return 'series';
+  }
+  function editorialPlan(sig, fr) {
+    const d = trendSheetData(sig, fr);
+    const v = d.verdictRes.verdict;
+    const profile = recoProfile(sig);
+    const where = recoWhere(sig.markets && sig.markets.length ? sig.markets : String(sig.market || '').split(/\s*·\s*/).filter(Boolean), fr);
+    const vel = sig.measures?.velocity7d || 0;
+    const ax = sig.measures?.anomalyX || 1;
+    const kindLow = String(sig.kind || '').toLowerCase();
+    const genres = String(sig.genres || '').trim();
+    const net = String(sig.network || '').trim();
+    const streamer = /netflix|prime video|disney|apple tv|\bmax\b|hbo|hulu|paramount|peacock/i.test(net);
+    // créateurs du format : ceux des vidéos d'un relevé YouTube ou Oriane (petits comptes qui le reprennent) ;
+    // sur une carte de démo, les vidéos ne sont que des exemples : c'est le compte de la carte qui porte le format
+    const creators = sig.source === 'youtube' || sig.source === 'oriane'
+      ? [...new Set((sig.videos || []).map((x) => x.creator).filter(Boolean))].slice(0, 3) : [];
+    const action = /action|fantasy|adventure|sci-fi|supernatural|thriller/i.test(genres);
+    const romance = /romance|drama|slice of life/i.test(genres);
+    const remaining = Math.max(0, VERDICT_THRESHOLDS.windowDays - (sig.days || 0));
+    const T = (a, b) => (fr ? a : b);
+
+    // angle, projet, format, public, diffuseurs et interlocuteurs selon la famille
+    const P = {
+      comic: {
+        thesis: T(`${sig.title} est un ${kindLow}${genres ? ` (${genres})` : ''} publié officiellement ${where}. Son public grandit chaque semaine : l’univers, les personnages et les arcs sont déjà écrits et testés par les lecteurs, ce qui réduit fortement le risque de développement.`,
+          `${sig.title} is a ${kindLow}${genres ? ` (${genres})` : ''} officially published ${where}. Its readership grows every week: the world, characters and arcs are already written and tested by readers, which sharply lowers development risk.`),
+        rights: sig.adapted
+          ? T('Un animé existe déjà : l’intérêt est confirmé, mais les droits audiovisuels sont sans doute engagés. Mieux vaut viser un projet commun avec l’éditeur (live-action, spin-off).', 'An anime already exists: interest is proven but the screen rights are probably taken. Aim for a joint project with the publisher (live action, spin-off).')
+          : T('Aucune adaptation animée n’est connue : les droits audiovisuels sont probablement libres. C’est le moment de poser une option.', 'No known anime adaptation: screen rights are probably available. Now is the time to take an option.'),
+        project: sig.adapted ? T('Projet avec l’éditeur : série live-action ou spin-off', 'Joint project with the publisher: live-action series or spin-off') : T('Option sur les droits audiovisuels, puis développement d’une série', 'Option on the screen rights, then series development'),
+        format: action ? T('Série animée 12×24’ (jeunes adultes) ou live-action 8×45’', 'Animated series 12×24’ (young adults) or live action 8×45’') : romance ? T('Série live-action 8×45’ pour plateforme', 'Live-action series 8×45’ for a streamer') : T('Série 8×45’', 'Series 8×45’'),
+        audience: T('15-34 ans, lecteurs de webtoons et de mangas, publics des plateformes', '15-34, webtoon and manga readers, streaming audiences'),
+        outlets: T('Netflix, Prime Video, Canal+, France.tv Slash, ADN, Crunchyroll', 'Netflix, Prime Video, Canal+, France.tv Slash, ADN, Crunchyroll'),
+        contact: sig.source === 'webtoon' ? T('WEBTOON (Naver) et l’auteur, via le service des licences de la plateforme', 'WEBTOON (Naver) and the author, through the platform’s licensing team')
+          : /manga/.test(kindLow) ? T('l’éditeur japonais, souvent via son représentant en Europe', 'the Japanese publisher, often through its European agent')
+            : T('l’éditeur et la plateforme qui publient l’œuvre', 'the publisher and the platform that publishes the work'),
+        study: T('Lecture complète, note d’intention : angle, arches de saison, ton visuel', 'Full read and statement of intent: angle, season arcs, visual tone'),
+      },
+      anime: {
+        thesis: T(`${sig.title} est une série anime qui trouve son public ${where}. Un animé qui perce en Occident ouvre trois pistes pour Mediawan : la distribution en France avec une version française, une coproduction de la suite, ou une adaptation live du même univers.`,
+          `${sig.title} is an anime series finding its audience ${where}. An anime breaking out in the West opens three routes for Mediawan: French distribution with a dub, co-producing the next season, or a live-action take on the same world.`),
+        rights: T('Les droits appartiennent au comité de production japonais : la distribution et la coproduction se négocient avec lui et avec le distributeur actuel.', 'Rights sit with the Japanese production committee: distribution and co-production are negotiated with it and the current distributor.'),
+        project: T('Distribution en France avec version française, ou coproduction de la suite', 'French distribution with a dub, or co-production of the next season'),
+        format: T('Saison existante (12×24’) en VF, puis suite en coproduction', 'Existing season (12×24’) dubbed, then a co-produced sequel'),
+        audience: T('15-34 ans, fans d’animation japonaise', '15-34, Japanese animation fans'),
+        outlets: T('ADN, Crunchyroll, Netflix, France.tv (Okoo, Slash), J-One', 'ADN, Crunchyroll, Netflix, France.tv (Okoo, Slash), J-One'),
+        contact: T('le comité de production (studio, éditeur du manga) et le distributeur actuel', 'the production committee (studio, manga publisher) and the current distributor'),
+        study: T('Visionnage de la saison, test de doublage et estimation du coût de la VF', 'Watch the season, dubbing test and dub cost estimate'),
+      },
+      series: {
+        thesis: T(`${sig.title} est une ${kindLow || 'série'}${net ? ` diffusée sur ${net}` : ''} qui vient de sortir et garde son public ${where}. Une série qui tient après son lancement est un concept validé par le public : c’est le bon moment pour en négocier le remake ou la distribution, avant les grands groupes.`,
+          `${sig.title} is a newly launched ${kindLow || 'series'}${net ? ` on ${net}` : ''} that keeps its audience ${where}. A show that holds after launch is a concept validated by viewers: the right time to negotiate the remake or distribution, ahead of the big groups.`),
+        rights: streamer
+          ? T('Série d’une plateforme : la diffusion lui reste. Seuls les droits de remake ou d’adaptation française sont à négocier, auprès du producteur.', 'A streamer’s series: it keeps the distribution. Only remake or French adaptation rights can be negotiated, with the producer.')
+          : T('Droits de distribution en France et droits de remake : à vérifier auprès du producteur et de son distributeur international.', 'French distribution and remake rights: to check with the producer and its international distributor.'),
+        project: streamer ? T('Remake ou adaptation française', 'Remake or French adaptation') : T('Distribution en France ou remake français', 'French distribution or a French remake'),
+        format: T('Série 6 à 8×52’ en prime time', 'Series 6 to 8×52’ in prime time'),
+        audience: T('Grand public, 25-59 ans', 'General audience, 25-59'),
+        outlets: T('TF1, France Télévisions, M6, Canal+, Netflix, Prime Video', 'TF1, France Télévisions, M6, Canal+, Netflix, Prime Video'),
+        contact: T(`le producteur et le distributeur international de la série${net ? ` (diffusée sur ${net})` : ''}`, `the series’ producer and international distributor${net ? ` (airing on ${net})` : ''}`),
+        study: T('Visionnage, note d’opportunité et estimation du coût d’une version française', 'Screening, opportunity memo and French version cost estimate'),
+      },
+      animSeries: {
+        thesis: T(`${sig.title} est une série d’animation qui trouve son public ${where}. Mediawan Kids & Family peut s’y positionner tôt : distribution, coproduction de la suite ou produits dérivés.`, `${sig.title} is an animated series finding its audience ${where}. Mediawan Kids & Family can move early: distribution, sequel co-production or licensing.`),
+        rights: T('Droits à vérifier auprès du producteur et de son distributeur.', 'Rights to check with the producer and its distributor.'),
+        project: T('Distribution ou coproduction de la suite', 'Distribution or sequel co-production'),
+        format: T('Série animée 26×11’ ou 10×22’', 'Animated series 26×11’ or 10×22’'),
+        audience: T('Enfants 6-12 ans et familles', 'Kids 6-12 and families'),
+        outlets: T('France Télévisions (Okoo), TF1 (TFOU), Canal+ Kids, Gulli, Netflix', 'France Télévisions (Okoo), TF1 (TFOU), Canal+ Kids, Gulli, Netflix'),
+        contact: T('le producteur et le distributeur de la série', 'the series’ producer and distributor'),
+        study: T('Visionnage et note d’opportunité', 'Screening and opportunity memo'),
+      },
+      docu: {
+        thesis: T(`${sig.title} est une série documentaire${net ? ` diffusée sur ${net}` : ''} dont l’audience tient ${where}. Le sujet accroche : une version française ou une distribution peuvent se monter vite, et l’angle peut inspirer une docu-série sur un sujet français.`,
+          `${sig.title} is a documentary series${net ? ` on ${net}` : ''} holding its audience ${where}. The subject hooks viewers: a French version or distribution can be set up fast, and the angle can inspire a docuseries on a French subject.`),
+        rights: T('Droits de distribution et de version française : à vérifier auprès du producteur.', 'Distribution and French version rights: to check with the producer.'),
+        project: T('Version française ou distribution ; docu-série miroir sur un sujet français', 'French version or distribution; a mirror docuseries on a French subject'),
+        format: T('Docu-série 4×52’', 'Docuseries 4×52’'),
+        audience: T('Adultes 25-64 ans, publics curieux', 'Adults 25-64, curious audiences'),
+        outlets: T('France 5, Arte, Canal+ Docs, France 2, Netflix', 'France 5, Arte, Canal+ Docs, France 2, Netflix'),
+        contact: T('le producteur et le distributeur de la série', 'the series’ producer and distributor'),
+        study: T('Visionnage, recherche d’un sujet français équivalent, budget', 'Screening, search for an equivalent French subject, budget'),
+      },
+      show: {
+        thesis: T(`${sig.title} est un ${kindLow || 'programme'}${net ? ` lancé sur ${net}` : ''} qui garde son public ${where}. Un format de flux qui tient ses premières semaines est un concept à adapter : Mediawan Entertainment peut en négocier l’option pour une version française.`,
+          `${sig.title} is a ${kindLow || 'show'}${net ? ` launched on ${net}` : ''} that keeps its audience ${where}. An unscripted format that holds its first weeks is worth adapting: Mediawan Entertainment can negotiate an option for a French version.`),
+        rights: T('Le format appartient à son producteur ou à son distributeur de formats : l’option se négocie avec lui.', 'The format belongs to its producer or format distributor: the option is negotiated with them.'),
+        project: T('Option sur le format pour une version française', 'Option on the format for a French version'),
+        format: T('Flux 6×52’ en prime time, ou quotidienne en access', 'Entertainment 6×52’ in prime time, or a daily access show'),
+        audience: T('Familles, 25-49 ans', 'Families, 25-49'),
+        outlets: T('TF1, M6, France 2, W9, TFX', 'TF1, M6, France 2, W9, TFX'),
+        contact: T('le détenteur du format (producteur ou distributeur de formats)', 'the format owner (producer or format distributor)'),
+        study: T('Visionnage, « paper format » et estimation du budget par épisode', 'Screening, paper format and per-episode budget'),
+      },
+      book: {
+        thesis: T(`${sig.title} est un ${kindLow || 'livre'} dont l’intérêt monte ${where}. Une histoire déjà écrite et qui trouve ses lecteurs est une base solide pour une série.`, `${sig.title} is a ${kindLow || 'book'} gaining interest ${where}. A written story finding its readers is a solid base for a series.`),
+        rights: T('Les droits audiovisuels se négocient avec l’éditeur (service des droits) : vérifier qu’ils ne sont pas déjà optionnés.', 'Screen rights are negotiated with the publisher’s rights department: check they are not already optioned.'),
+        project: T('Option sur les droits audiovisuels', 'Option on the screen rights'),
+        format: T('Mini-série 6×52’', 'Limited series 6×52’'),
+        audience: T('Grand public adulte', 'General adult audience'),
+        outlets: T('France Télévisions, Arte, Canal+, Netflix', 'France Télévisions, Arte, Canal+, Netflix'),
+        contact: T('l’éditeur (service des droits audiovisuels)', 'the publisher (screen rights department)'),
+        study: T('Lecture, note d’intention et choix d’un scénariste', 'Read, statement of intent and writer shortlist'),
+      },
+      social: {
+        thesis: T(`${sig.title} est un format né sur les réseaux sociaux${creators.length ? `, porté par ${creators.join(', ')}` : sig.artist ? `, porté par ${sig.artist}` : ''}. Le public l’a déjà testé gratuitement : le concept marche sans star ni gros budget, ce qui le rend adaptable vite en émission ou en série courte, en signant les créateurs qui le portent.`,
+          `${sig.title} is a format born on social media${creators.length ? `, carried by ${creators.join(', ')}` : sig.artist ? `, carried by ${sig.artist}` : ''}. Audiences have already tested it for free: it works without stars or big budgets, so it can quickly become a show or short series by signing the creators behind it.`),
+        rights: T('Un format se copie vite : il faut signer les créateurs (option ou contrat de développement) avant les autres.', 'Formats get copied fast: sign the creators (option or development deal) before others do.'),
+        project: sig.category === 'Animation' ? T('Pilote animé avec les animateurs repérés', 'Animated pilot with the spotted animators')
+          : sig.category === 'Divertissement' ? T('Émission tirée du format, avec les créateurs à l’antenne', 'A show built on the format, with the creators on air')
+            : T('Série courte adaptée du format, avec les créateurs', 'Short series adapted from the format, with the creators'),
+        format: sig.rec?.format || T('Série courte 8×26’', 'Short series 8×26’'),
+        audience: T('15-34 ans, publics des réseaux sociaux', '15-34, social media audiences'),
+        outlets: sig.category === 'Divertissement' ? T('W9, TFX, France 4, Prime Video, version digitale YouTube', 'W9, TFX, France 4, Prime Video, a YouTube digital version')
+          : sig.category === 'Animation' ? T('France.tv (Okoo), Canal+ Kids, Netflix', 'France.tv (Okoo), Canal+ Kids, Netflix')
+            : T('France.tv Slash, Canal+, Netflix, YouTube', 'France.tv Slash, Canal+, Netflix, YouTube'),
+        contact: creators.length ? T(`les créateurs : ${creators.join(', ')}`, `the creators: ${creators.join(', ')}`) : sig.artist ? T(`le créateur : ${sig.artist}`, `the creator: ${sig.artist}`) : T('les créateurs qui portent le format', 'the creators behind the format'),
+        study: T('Rencontre avec les créateurs et pilote court de 3 à 5 minutes', 'Meet the creators and shoot a 3-5 minute pilot'),
+      },
+    }[profile];
+
+    // pourquoi agir maintenant : fenêtre, élan, verdict
+    const now = [
+      remaining > 0
+        ? T(`Repérée il y a ${sig.days || 0} j : il reste <b>${remaining} j</b> sur la fenêtre de décision de 21 jours.`, `Spotted ${sig.days || 0}d ago: <b>${remaining}d left</b> in the 21-day decision window.`)
+        : T('La fenêtre de 21 jours est passée : d’autres ont pu se positionner, à vérifier vite.', 'The 21-day window has passed: others may have moved, check quickly.'),
+      T(`Élan : <b>${esc(d.velStr)}</b> en 7 jours, <b>${ax}×</b> son niveau habituel.`, `Momentum: <b>${esc(d.velStr)}</b> over 7 days, <b>${ax}×</b> its usual level.`),
+      esc(P.rights),
+      esc(verdictSentence(v, fr)),
+    ];
+
+    // calendrier : ce qu'on fait, semaine par semaine
+    const steps = [
+      v === 'early'
+        ? { w: T('Cette semaine', 'This week'), t: T('Garder l’œil sur le signal', 'Keep watching'), d: T(`Refaire un Release dans 7 jours et vérifier que la hausse tient. En parallèle, préparer le contact avec ${P.contact}.`, `Run Release again in 7 days and check the rise holds. Meanwhile, prepare contact with ${P.contact}.`) }
+        : { w: T('Cette semaine', 'This week'), t: T('Vérifier les droits', 'Check the rights'), d: T(`Contacter ${P.contact}.`, `Contact ${P.contact}.`) },
+      { w: T('Semaine 2', 'Week 2'), t: T('Étudier le projet', 'Study the project'), d: P.study },
+      { w: T('Semaine 3', 'Week 3'), t: T('Comité Mediawan', 'Mediawan committee'), d: T(`Présenter la recommandation au comité (${sig.rec?.pole || 'Mediawan Studio'}) avec la fiche PDF.`, `Present the recommendation to the committee (${sig.rec?.pole || 'Mediawan Studio'}) with the PDF sheet.`) },
+      { w: T('Ensuite', 'Then'), t: T('Proposer aux diffuseurs', 'Pitch to broadcasters'), d: T(`Pistes : ${P.outlets.split(', ').slice(0, 3).join(', ')}.`, `Leads: ${P.outlets.split(', ').slice(0, 3).join(', ')}.`) },
+    ];
+
+    // points de vigilance
+    const watch = [];
+    if (vel < 0) watch.push(T(`L’élan ralentit (${d.velStr} sur 7 jours) : à confirmer avant d’engager des frais.`, `Momentum is slowing (${d.velStr} over 7 days): confirm before spending.`));
+    // le radar sait où la tendance monte, pas où l'œuvre est disponible : on ne dit pas « pas sortie en France »
+    if (sig.live && sig.markets && sig.markets.length && !sig.markets.includes('FR')) {
+      watch.push(profile === 'social' || profile === 'show'
+        ? T(`Format repéré ${where}, pas encore en France : à adapter au public français.`, `Format spotted ${where}, not yet in France: to adapt for French audiences.`)
+        : T(`Le radar la voit monter ${where}, pas encore en France : avantage pour arriver le premier, mais le public français reste à conquérir.`, `The radar sees it rising ${where}, not yet in France: a first-mover advantage, but French audiences are still to win.`));
+    }
+    if (profile === 'comic' && sig.adapted) watch.push(T('Un animé existe déjà : droits audiovisuels probablement engagés.', 'An anime already exists: screen rights probably taken.'));
+    if (profile === 'series' && streamer) watch.push(T(`Série ${net} : la plateforme garde la diffusion ; seul le remake est négociable.`, `${net} series: the streamer keeps distribution; only the remake is negotiable.`));
+    watch.push(`${d.riskText} ${T('Risque', 'Risk')} : ${d.riskLevel.toLowerCase()}.`);
+    if (remaining <= 0) watch.push(T('Fenêtre de décision dépassée.', 'Decision window passed.'));
+
+    return { d, v, profile, P, now, steps, watch, remaining };
+  }
+
+  function recoPageHtml(sig) {
+    const fr = state.lang !== 'en';
+    const { d, v, P, now, steps, watch, remaining } = editorialPlan(sig, fr);
+    const src = sourceLinkOf(sig, fr);
+    const vids = (sig.videos || []).filter((x) => x && (x.url || /^[A-Za-z0-9_-]{11}$/.test(String(x.id || '')))).slice(0, 3);
+    const evidence = [
+      ...(sig.evidence || []).map((e) => esc(e)),
+      ...vids.map((x) => `<a href="${esc(x.url || `https://www.youtube.com/watch?v=${x.id}`)}" target="_blank" rel="noopener">${esc(String(x.title || sig.title).slice(0, 80))}</a>${x.creator ? ` · ${esc(x.creator)}` : ''}${x.views ? ` · ${esc(String(x.views))} ${fr ? 'vues' : 'views'}` : ''}`),
+    ];
+    const chip = (k, val, cls = '') => `<div class="rc-chip${cls ? ` ${cls}` : ''}"><b>${esc(k)}</b>${esc(val)}</div>`;
+    return `
+      <article class="ds-sheet">
+        <section class="rc-hero">
+          <div class="rc-hero-txt">
+            <div class="rc-k">${fr ? 'RECOMMANDATION ÉDITORIALE MEDIAWAN' : 'MEDIAWAN EDITORIAL RECOMMENDATION'}</div>
+            <h2 class="rc-h">${esc(d.recHead)}</h2>
+            <div class="rc-sub">${esc(sig.title)}${sig.kind ? ` · ${esc(sig.kind)}` : ''}${sig.market ? ` · ${esc(sig.market)}` : ''} · ${fr ? 'score' : 'score'} ${sig.score}/100</div>
+            <div class="rc-chips">
+              ${chip(fr ? 'VERDICT' : 'VERDICT', d.verdictText, `v-${v}`)}
+              ${chip(fr ? 'PÔLE' : 'DIVISION', sig.rec?.pole || 'Mediawan Studio')}
+              ${chip(fr ? 'PROJET' : 'PROJECT', P.project)}
+              ${chip(fr ? 'FENÊTRE' : 'WINDOW', remaining > 0 ? (fr ? `${remaining} j restants` : `${remaining}d left`) : (fr ? 'dépassée' : 'passed'))}
+            </div>
+          </div>
+          ${sig.cover ? `<img class="rc-hero-img" src="${esc(sig.cover)}" alt="" onerror="this.remove()" />` : ''}
+        </section>
+
+        <div class="rc-grid">
+          <section class="ds-card">
+            <h4>${fr ? 'Notre lecture' : 'Our take'}</h4>
+            <p class="rc-p">${esc(P.thesis)}</p>
+            ${sig.rec?.body ? `<p class="rc-p">${esc(sig.rec.body)}</p>` : ''}
+          </section>
+          <section class="ds-card">
+            <h4>${fr ? 'Le projet proposé' : 'Proposed project'}</h4>
+            <dl class="rc-dl">
+              <dt>${fr ? 'FORMAT' : 'FORMAT'}</dt><dd>${esc(P.format)}</dd>
+              <dt>${fr ? 'PÔLE' : 'DIVISION'}</dt><dd>${esc(sig.rec?.pole || 'Mediawan Studio')}</dd>
+              <dt>${fr ? 'PUBLIC' : 'AUDIENCE'}</dt><dd>${esc(P.audience)}</dd>
+              <dt>${fr ? 'DIFFUSION' : 'OUTLETS'}</dt><dd>${esc(P.outlets)}</dd>
+              <dt>${fr ? 'CONTACT' : 'CONTACT'}</dt><dd>${esc(P.contact.charAt(0).toUpperCase() + P.contact.slice(1))}</dd>
+            </dl>
+          </section>
+        </div>
+
+        <section>
+          <h3 class="ds-sec-k">${fr ? 'Plan d’action' : 'Action plan'}</h3>
+          <ol class="rc-steps">
+            ${steps.map((s) => `<li><div class="w">${esc(s.w)}</div><div class="t">${esc(s.t)}</div><div class="d">${esc(s.d)}</div></li>`).join('')}
+          </ol>
+        </section>
+
+        <div class="rc-grid">
+          <section class="ds-card rc-why">
+            <h4>${fr ? 'Pourquoi maintenant' : 'Why now'}</h4>
+            <ul class="rc-list">${now.map((x) => `<li>${x}</li>`).join('')}</ul>
+          </section>
+          <section class="ds-card rc-warn">
+            <h4>${fr ? 'Points de vigilance' : 'Watch-outs'}</h4>
+            <ul class="rc-list warn">${watch.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+          </section>
+        </div>
+
+        <section class="ds-card">
+          <h4>${fr ? 'Preuves et sources' : 'Evidence and sources'}</h4>
+          ${evidence.length ? `<ul class="rc-list">${evidence.map((x) => `<li>${x}</li>`).join('')}</ul>` : `<p class="rc-note">${fr ? 'Pas encore de preuve détaillée pour ce signal.' : 'No detailed evidence for this signal yet.'}</p>`}
+          ${src ? `<a class="rc-src" href="${esc(src.url)}" target="_blank" rel="noopener">${esc(sig.live ? src.label : fr ? 'Voir la vidéo de référence' : 'Watch the reference video')} ↗</a>` : ''}
+        </section>
+
+        <p class="rc-note">${fr
+          ? 'Recommandation établie à partir des mesures du radar. Les pistes de diffusion, les formats et les contacts sont des propositions à valider par les équipes Mediawan.'
+          : 'Recommendation built from the radar’s measurements. Outlets, formats and contacts are suggestions for Mediawan teams to validate.'}</p>
+      </article>`;
+  }
+
+  function openRecoModal(customSig = null) {
+    const sig = customSig || getActiveSignal();
+    if (!sig) return;
+    closeModals();
+    state.recoSig = sig;
+    const fr = state.lang !== 'en';
+    document.getElementById('rc-title').textContent = `${fr ? 'Recommandation éditoriale' : 'Editorial recommendation'} · ${sig.title}`;
+    const body = document.getElementById('rc-body');
+    body.innerHTML = recoPageHtml(sig);
+    body.scrollTop = 0;
+    document.getElementById('wall').classList.add('modal-open');
+    document.getElementById('reco-modal').classList.add('open');
+    document.getElementById('rc-close')?.focus({ preventScroll: true, focusVisible: false });
+  }
+
   /* ===== Release : recharge le mur sur place avec les micro-tendances en direct (/api/trends),
      puis recalcule le score d'émergence et le classement avec les nouvelles mesures ===== */
   const LIVE_HISTORY_KEY = 'mw-live-history-v1';
@@ -5107,6 +5424,10 @@
       google: t.google || null,
       // vue « Détails » : type d'œuvre et résumé (début de l'article Wikipédia, synopsis AniList)
       kind: t.kind || '',
+      // page « Recommandation éditoriale » : adaptation existante, genres, chaîne ou plateforme de diffusion
+      adapted: !!t.adapted,
+      genres: t.genres || '',
+      network: t.network || '',
       description: t.description || '',
       descriptionLang: t.descriptionLang || '',
       descriptionSource: t.descriptionSource || '',
@@ -5975,6 +6296,8 @@
     document.getElementById('bm-close')?.addEventListener('click', closeModals);
     document.getElementById('bm-export-pdf')?.addEventListener('click', exportBriefPdf);
     document.getElementById('ds-close')?.addEventListener('click', closeModals);
+    document.getElementById('rc-close')?.addEventListener('click', closeModals);
+    document.getElementById('rc-export-pdf')?.addEventListener('click', (e) => exportSignalPdf(state.recoSig || getActiveSignal(), e.currentTarget));
     document.getElementById('ds-export-pdf')?.addEventListener('click', (e) => exportSignalPdf(state.detailsSig || getActiveSignal(), e.currentTarget));
     document.getElementById('oriane-scan-form')?.addEventListener('submit', (e) => { e.preventDefault(); runOrianeScan(); });
 
