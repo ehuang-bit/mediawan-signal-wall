@@ -1275,6 +1275,8 @@ export {
   UA, WM_HEADERS, DAY, getJson, wmGet, sleep, isoDay, ymdParts, clamp, norm, compact, cleanTitle, marketsText, stageOf,
   REC, cached, safe, tvmazeImage, anilistCover, openLibraryCover, commonsUrl, WORK_TYPES, WIKI_MARKETS, wikiMeasures, wikiSummaries,
   videoQueryFor, orianeQueryFor, applyOriane, googleTrending, googleHits, applyGoogleTrending, tvNewSeries,
+  // partagé avec /api/webtoon (vue Focus Webtoon) : mêmes mesures et mêmes contacts que les webtoons du mur
+  anilistMeasures, anilistContacts, cleanSynopsis,
 };
 
 export async function GET(request) {

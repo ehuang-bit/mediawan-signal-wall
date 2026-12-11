@@ -16,6 +16,9 @@
     },
     "api/import.js": {
       "maxDuration": 60
+    },
+    "api/webtoon.js": {
+      "maxDuration": 30
     }
   }
 }

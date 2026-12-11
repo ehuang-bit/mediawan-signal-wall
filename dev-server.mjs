@@ -7,6 +7,7 @@ import { GET as trendsGet } from './api/trends.js';
 import { GET as keysGet, POST as keysPost } from './api/keys.js';
 import { GET as videosGet } from './api/videos.js';
 import { POST as importPost } from './api/import.js';
+import { GET as webtoonGet } from './api/webtoon.js';
 
 // clés posées en local (même noms que sur Vercel), si un fichier .env.local existe (ignoré par git)
 try { process.loadEnvFile(path.join(path.dirname(fileURLToPath(import.meta.url)), '.env.local')); } catch { /* facultatif */ }
@@ -58,8 +59,8 @@ const server = http.createServer(async (req, res) => {
       res.end(text);
       return;
     }
-    if (reqUrl.pathname === '/api/trends' || reqUrl.pathname === '/api/videos') {
-      const handler = reqUrl.pathname === '/api/trends' ? trendsGet : videosGet;
+    if (reqUrl.pathname === '/api/trends' || reqUrl.pathname === '/api/videos' || reqUrl.pathname === '/api/webtoon') {
+      const handler = reqUrl.pathname === '/api/trends' ? trendsGet : reqUrl.pathname === '/api/webtoon' ? webtoonGet : videosGet;
       const webRes = await handler(new Request(reqUrl.toString(), { method: 'GET', headers: req.headers }));
       const text = await webRes.text();
       res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));

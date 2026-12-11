@@ -1971,6 +1971,122 @@
   .rk-group b { font-family: var(--font-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #f3c88b; }
   .rk-group span { font-size: 11px; color: rgba(255, 250, 242, 0.6); }
 
+  /* =========================================================================
+     FOCUS WEBTOON : webtoons qui montent, thèmes, genres, plateformes, repères du marché
+     ========================================================================= */
+  #webtoon-modal .modal-body { padding: 18px 22px 26px; }
+  .wf-wrap { max-width: 1480px; margin: 0 auto; color: #fff; }
+  .wf-intro { margin: 0 0 14px; font-size: 12.5px; line-height: 1.55; color: var(--ink-muted); max-width: 1100px; }
+  .wf-intro b { color: #fff; }
+  .wf-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+  .wf-kpi { padding: 12px 14px; border-radius: 13px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09); }
+  .wf-kpi b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .wf-kpi span { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; color: rgba(255, 250, 242, 0.88); }
+  .wf-kpi small { display: block; margin-top: 3px; font-size: 10.5px; line-height: 1.35; color: var(--ink-soft); }
+  .wf-kpi.hot b { color: var(--mint); }
+  .wf-kpi.fr b { color: var(--accent); }
+  .wf-h { display: flex; align-items: baseline; gap: 12px; margin: 20px 0 10px; }
+  .wf-h h3 { margin: 0; font-family: var(--font-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .wf-h p { margin: 0; font-size: 11.5px; color: var(--ink-soft); }
+  .wf-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .wf-filters .rk-f b { font-weight: 800; }
+  .wf-clear { margin-left: 4px; font-size: 11px; font-weight: 700; color: var(--accent); background: none; border: none; cursor: pointer; text-decoration: underline; }
+  /* à saisir : cartes avec couverture */
+  .wf-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .wf-card { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 12px; border-radius: 15px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); transition: border-color 0.18s ease, background-color 0.18s ease; }
+  .wf-card:hover { border-color: rgba(243, 200, 139, 0.45); background: rgba(255, 255, 255, 0.08); }
+  .wf-cover { position: relative; width: 104px; height: 148px; border-radius: 10px; overflow: hidden; background: #2a2420; }
+  .wf-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .wf-rank { position: absolute; top: 6px; left: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 800; color: #2a1d05; background: #f3c88b; }
+  .wf-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .wf-meta { font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  .wf-new { margin-left: 6px; padding: 1px 6px; border-radius: 999px; color: #1d1d1f; background: var(--mint); }
+  .wf-t { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.22; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .wf-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .wf-chip { padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; color: rgba(255, 250, 242, 0.86); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); white-space: nowrap; }
+  .wf-chip.g { color: #d9ccff; border-color: rgba(164, 138, 255, 0.35); background: rgba(164, 138, 255, 0.12); }
+  .wf-stats { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--ink-muted); white-space: nowrap; }
+  .wf-sv { display: flex; flex-direction: column; gap: 1px; line-height: 1.3; }
+  .wf-stats b { color: #fff; font-weight: 800; }
+  .wf-stats .up { color: var(--mint); font-weight: 800; }
+  .wf-stats .up small { font-size: 10px; font-weight: 600; color: var(--ink-soft); }
+  .wf-spark { flex: none; width: 60px; height: 22px; }
+  .wf-plats { display: flex; flex-wrap: wrap; gap: 4px; }
+  .wf-plat { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; color: rgba(255, 250, 242, 0.9); background: rgba(255, 255, 255, 0.06); text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.1); }
+  .wf-plat:hover { border-color: var(--accent); color: var(--accent); }
+  .wf-lang { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.04em; padding: 0 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); }
+  .wf-lang.fr { color: #2a1d05; background: var(--accent); }
+  .wf-by { font-size: 10.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wf-acts { display: flex; gap: 6px; margin-top: auto; padding-top: 2px; }
+  .wf-btn { height: 26px; padding: 0 11px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em; color: #2a1d05; background: #f3c88b; border: 1px solid #f3c88b; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+  .wf-btn:hover { background: #ffd9a3; }
+  .wf-btn.ghost { color: rgba(255, 250, 242, 0.88); background: transparent; border-color: rgba(255, 255, 255, 0.22); }
+  .wf-btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .wf-onwall { padding: 1px 6px; border-radius: 999px; font-size: 8.5px; color: #2a1d05; background: #a48aff; cursor: pointer; border: none; font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; margin-left: 6px; }
+  /* thèmes, genres, plateformes */
+  .wf-cols { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 12px; }
+  .wf-panel { padding: 14px 16px; border-radius: 15px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09); min-width: 0; }
+  .wf-panel h4 { margin: 0 0 3px; font-size: 13px; font-weight: 800; }
+  .wf-panel > p { margin: 0 0 10px; font-size: 10.5px; line-height: 1.4; color: var(--ink-soft); }
+  .wf-bars { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .wf-bar { display: grid; grid-template-columns: minmax(0, 1fr) 62px; align-items: center; gap: 8px; width: 100%; padding: 5px 7px; border-radius: 8px; text-align: left; color: #fff; background: none; border: 1px solid transparent; cursor: pointer; }
+  .wf-bar:hover { background: rgba(255, 255, 255, 0.06); }
+  .wf-bar.on { border-color: var(--accent); background: rgba(243, 200, 139, 0.1); }
+  .wf-bar-l { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .wf-bar-n { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .wf-bar-n small { font-size: 10px; font-weight: 600; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; }
+  .wf-track { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .wf-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, #f3c88b, #ff6445); }
+  .wf-track i.below { background: rgba(255, 255, 255, 0.28); }
+  .wf-track em { position: absolute; top: -2px; bottom: -2px; width: 1.5px; background: rgba(255, 255, 255, 0.7); }
+  .wf-bar-v { font-size: 12px; font-weight: 800; text-align: right; color: var(--mint); white-space: nowrap; }
+  .wf-bar-v.below { color: var(--ink-muted); }
+  .wf-ptab { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .wf-ptab th { padding: 0 6px 6px; font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); text-align: right; }
+  .wf-ptab th:first-child, .wf-ptab td:first-child { text-align: left; }
+  .wf-ptab td { padding: 5px 6px; border-top: 1px solid rgba(255, 255, 255, 0.06); text-align: right; white-space: nowrap; }
+  .wf-ptab td b { font-weight: 800; }
+  .wf-ptab td.fr { color: var(--accent); font-weight: 800; }
+  .wf-ptab td.z { color: var(--ink-soft); }
+  /* liste complète */
+  .wf-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .wf-row {
+    display: grid; grid-template-columns: 26px 38px minmax(0, 2.3fr) minmax(0, 1.2fr) 58px 58px 118px 100px minmax(0, 1fr); align-items: center; gap: 12px;
+    padding: 6px 12px 6px 8px; border-radius: 11px; color: #fff; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.07); cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+  }
+  .wf-row:hover, .wf-row:focus-visible { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 240, 215, 0.3); outline: none; }
+  .wf-row.head { cursor: default; background: none; border: none; padding-top: 0; padding-bottom: 0; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+  .wf-row .pos { font-size: 12px; font-weight: 800; color: rgba(255, 250, 242, 0.7); text-align: center; }
+  .wf-row .th { position: relative; width: 38px; height: 52px; border-radius: 6px; overflow: hidden; background: #2a2420; }
+  .wf-row .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .wf-row .tt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .wf-row .tt b { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wf-row .tt small { font-size: 10.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wf-row .chips { display: flex; flex-wrap: wrap; gap: 4px; max-height: 20px; overflow: hidden; }
+  .wf-row .num { font-size: 12.5px; font-weight: 800; text-align: right; white-space: nowrap; }
+  .wf-row .num.up { color: var(--mint); }
+  .wf-row .gr { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .wf-row .gr .wf-track { flex: 1; }
+  .wf-st { display: inline-flex; align-items: center; height: 21px; padding: 0 9px; border-radius: 11px; font-size: 10.5px; font-weight: 700; white-space: nowrap; color: #1d1d1f; }
+  .wf-st.grab { background: var(--mint); }
+  .wf-st.watch { background: #f3c88b; }
+  .wf-st.flat { background: rgba(255, 255, 255, 0.14); color: rgba(255, 250, 242, 0.75); }
+  .wf-st.adapted { background: #a48aff; }
+  .wf-st.big { background: #ff9a85; }
+  .wf-row .plats { display: flex; flex-wrap: wrap; gap: 4px; max-height: 22px; overflow: hidden; }
+  .wf-more { display: block; margin: 10px auto 0; }
+  /* repères : ce que le marché a déjà pris */
+  .wf-refs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+  .wf-ref { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 0; text-align: left; color: #fff; background: none; border: none; cursor: pointer; }
+  .wf-ref .wf-cover { width: 100%; height: auto; aspect-ratio: 3 / 4.2; }
+  .wf-ref b { font-size: 11.5px; font-weight: 800; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .wf-ref:hover b { color: var(--accent); }
+  .wf-foot { margin: 18px 0 0; font-size: 10.5px; line-height: 1.5; color: var(--ink-soft); }
+  .wf-state { padding: 60px 20px; text-align: center; font-size: 13px; color: var(--ink-muted); }
+  .wf-state .wf-btn { margin-top: 14px; }
+  .wf-empty { padding: 16px; font-size: 12px; color: var(--ink-muted); text-align: center; grid-column: 1 / -1; }
+
   /* barre des catégories du radar : filtre le carrousel */
   .cat-bar { position: absolute; top: 152px; left: 50%; transform: translateX(-50%); z-index: 16; display: flex; gap: 6px; white-space: nowrap; transition: opacity 0.45s var(--ease); }
   .cat-bar button {
@@ -2039,6 +2155,8 @@
               <button type="button" class="nav-link" id="btn-nav-dossiers" role="tab" aria-selected="false">DOSSIERS</button>
               <span class="nav-dot">•</span>
               <button type="button" class="nav-link" id="btn-nav-ranking" title="Classement des signaux selon le score sur 100">CLASSEMENT</button>
+              <span class="nav-dot">•</span>
+              <button type="button" class="nav-link" id="btn-nav-webtoon" title="Focus Webtoon : les webtoons qui montent, leurs thèmes et leurs plateformes">WEBTOON</button>
               <span class="nav-dot">•</span>
               <button type="button" class="nav-link" id="btn-nav-import" title="Importer des tendances : noms, liens ou fichier CSV / JSON">
                 <span id="lbl-nav-import">IMPORTER</span>
@@ -2200,6 +2318,18 @@
             </div>
           </div>
           <div class="modal-body" id="rk-body"></div>
+        </div>
+
+        <!-- MODAL: FOCUS WEBTOON (webtoons lisibles en France, au Royaume-Uni et aux États-Unis, classés selon leur élan) -->
+        <div class="modal-overlay" id="webtoon-modal" role="dialog" aria-modal="true" aria-label="Focus Webtoon">
+          <div class="modal-head">
+            <span class="modal-title" id="wf-title">Focus Webtoon</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button type="button" class="radar-pill-btn" id="wf-refresh" style="height:28px;font-size:9px">Actualiser</button>
+              <button type="button" class="modal-close" id="wf-close" aria-label="Fermer">✕</button>
+            </div>
+          </div>
+          <div class="modal-body" id="wf-body"></div>
         </div>
 
         <!-- MODAL: GESTION DES CLÉS API (chaque clé testée auprès du vrai service : voyant vert ou rouge) -->
@@ -4037,6 +4167,7 @@
     document.getElementById('wall')?.classList.remove('modal-open', 'api-open');
     document.getElementById('btn-nav-api')?.classList.remove('active');
     document.getElementById('btn-nav-import')?.classList.remove('active');
+    document.getElementById('btn-nav-webtoon')?.classList.remove('active');
     document.querySelectorAll('.modal-overlay').forEach((m) => m.classList.remove('open'));
     const p = document.getElementById('om-player-box');
     if (p) p.innerHTML = '';
@@ -5478,11 +5609,13 @@
       </article>`;
   }
 
-  function openRecoModal(customSig = null) {
+  function openRecoModal(customSig = null, opts = {}) {
     const sig = customSig || getActiveSignal();
     if (!sig) return;
     closeModals();
     state.recoSig = sig;
+    // ouverte depuis le Focus Webtoon : la fermer y ramène
+    state.recoBack = opts.back || null;
     const fr = state.lang !== 'en';
     document.getElementById('rc-title').textContent = `${fr ? 'Recommandation éditoriale' : 'Editorial recommendation'} · ${sig.title}`;
     const body = document.getElementById('rc-body');
@@ -6278,6 +6411,263 @@
     setFocusCard(idx);
   }
 
+  /* ===== Focus Webtoon : les webtoons coréens et chinois lisibles officiellement en France, au Royaume-Uni et aux
+     États-Unis (/api/webtoon, AniList sans clé), classés selon leur élan ; thèmes, genres et plateformes qui montent ;
+     repères de ce que le marché a déjà adapté. Chaque série ouvre la page « Recommandation éditoriale ». ===== */
+  let wfData = null;
+  let wfLoading = null;
+  const WF_TROPES_FR = {
+    'Magic': 'Magie', 'Isekai': 'Isekai (autre monde)', 'Swordplay': 'Combats à l’épée', 'Martial Arts': 'Arts martiaux', 'Revenge': 'Vengeance',
+    'Wuxia': 'Wuxia', 'Cultivation': 'Cultivation', 'Kingdom Management': 'Gestion de royaume', 'Dungeon': 'Donjons', 'Anti-Hero': 'Anti-héros',
+    'School': 'École', 'Royal Affairs': 'Intrigues royales', 'Age Regression': 'Retour dans le passé', 'Dragons': 'Dragons', 'Food': 'Cuisine',
+    'Female Harem': 'Harem', 'Male Harem': 'Harem inversé', 'Family Life': 'Vie de famille', 'Gods': 'Dieux', 'Demons': 'Démons', 'Politics': 'Politique',
+    'Found Family': 'Famille choisie', 'Urban Fantasy': 'Fantasy urbaine', 'Coming of Age': 'Récit initiatique', 'Survival': 'Survie', 'Animals': 'Animaux',
+    'War': 'Guerre', 'Super Power': 'Super-pouvoirs', 'Travel': 'Voyage', 'Necromancy': 'Nécromancie', 'Video Games': 'Jeux vidéo',
+    'Surreal Comedy': 'Comédie absurde', 'Economics': 'Économie', 'Gore': 'Gore', 'Alchemy': 'Alchimie', 'Unrequited Love': 'Amour à sens unique',
+    'Time Loop': 'Boucle temporelle', 'Time Manipulation': 'Voyage dans le temps', 'Virtual World': 'Monde virtuel', 'Cult': 'Secte',
+    'Post-Apocalyptic': 'Post-apocalyptique', 'Death Game': 'Jeu mortel', 'Historical': 'Historique', 'Reincarnation': 'Réincarnation',
+    'Villainess': 'Méchante réincarnée', 'Marriage': 'Mariage', 'Contract Marriage': 'Mariage arrangé', 'Fake Relationship': 'Faux couple',
+    'Love Triangle': 'Triangle amoureux', 'Tragedy': 'Tragédie', 'Crime': 'Crime', 'Detective': 'Enquête', 'Mafia': 'Mafia', 'Delinquents': 'Voyous',
+    'Workplace': 'Monde du travail', 'Office Lady': 'Vie de bureau', 'Idol': 'Idoles', 'Acting': 'Métier d’acteur', 'Showbusiness': 'Showbiz',
+    'College': 'Université', 'Elf': 'Elfes', 'Ghost': 'Fantômes', 'Cyborg': 'Cyborgs', 'Zombie': 'Zombies', 'Vampire': 'Vampires', 'Witch': 'Sorcières',
+    'Assassins': 'Assassins', 'Military': 'Armée', 'Medicine': 'Médecine', 'Monster Girl': 'Créature féminine', 'Monster Boy': 'Créature masculine',
+    'Kemonomimi': 'Kemonomimi', 'Boys\' Love': 'Boys’ Love', 'Yuri': 'Yuri', 'Crossdressing': 'Travestissement', 'Blackmail': 'Chantage',
+    'Adoption': 'Adoption', 'Parenthood': 'Parentalité', 'Rehabilitation': 'Rédemption', 'Royalty': 'Royauté', 'Nobility': 'Noblesse',
+    'Aristocracy': 'Aristocratie', 'Heterosexual': 'Couple hétérosexuel', 'Tsundere': 'Tsundere', 'Yandere': 'Yandere', 'Slapstick': 'Burlesque',
+    'Parody': 'Parodie', 'Lost Civilization': 'Civilisation perdue', 'Mythology': 'Mythologie', 'Sports': 'Sport', 'Boxing': 'Boxe',
+    'Fugitive': 'Fugitif', 'Suicide': 'Suicide', 'Bullying': 'Harcèlement', 'Primarily Female Cast': 'Distribution féminine', 'Tanned Skin': 'Peau bronzée',
+    'Battle Royale': 'Battle royale', 'Hunter': 'Chasseurs', 'Outdoor Activities': 'Plein air', 'Cooking': 'Cuisine', 'Farming': 'Agriculture',
+  };
+  const WF_GENRES_FR = {
+    Action: 'Action', Adventure: 'Aventure', Comedy: 'Comédie', Drama: 'Drame', Fantasy: 'Fantasy', Horror: 'Horreur', Mystery: 'Mystère',
+    Psychological: 'Psychologique', Romance: 'Romance', 'Sci-Fi': 'Science-fiction', 'Slice of Life': 'Tranche de vie', Sports: 'Sport',
+    Supernatural: 'Surnaturel', Thriller: 'Thriller', 'Mahou Shoujo': 'Magical girl', Mecha: 'Mecha', Music: 'Musique', Ecchi: 'Ecchi',
+  };
+  const wfTag = (kind, n, fr) => (fr ? (kind === 'genre' ? WF_GENRES_FR : WF_TROPES_FR)[n] || n : n);
+  const wfNum = (n, fr) => new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
+  const wfPct = (p, fr) => `${p > 0 ? '+' : ''}${String(p).replace('.', fr ? ',' : '.')}${fr ? ' ' : ''}%`;
+
+  function wfFetch(fresh = false) {
+    if (wfLoading) return wfLoading;
+    wfLoading = fetch(`/api/webtoon${fresh ? '?fresh=1' : ''}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => { if (j && j.ok) wfData = j; else if (!wfData) wfData = j || { ok: false }; return j; })
+      .catch(() => { if (!wfData) wfData = { ok: false, note: '' }; return null; })
+      .finally(() => { wfLoading = null; });
+    return wfLoading;
+  }
+  // courbe des lecteurs (cumul AniList) sur les 3 dernières semaines
+  function wfSpark(series) {
+    const v = (series || []).map((p) => Number(p.v)).filter(Number.isFinite);
+    if (v.length < 2) return '';
+    const lo = Math.min(...v); const hi = Math.max(...v); const span = hi - lo || 1;
+    const pts = v.map((x, i) => `${((i / (v.length - 1)) * 72 + 1).toFixed(1)},${(22 - ((x - lo) / span) * 20).toFixed(1)}`).join(' ');
+    return `<svg class="wf-spark" viewBox="0 0 74 24" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#86efac" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+  // le signal du mur s'il y est déjà (même score), sinon un signal construit à partir de la série
+  function wfSig(item) {
+    return state.allSignals.find((s) => s.id === `live-${item.id}`) || trendToSignal(item);
+  }
+  function wfStatus(item, fr) {
+    const f = item.focus;
+    if (f.tier === 'adapted') {
+      const st = f.anime?.status;
+      return { cls: 'adapted', label: st === 'NOT_YET_RELEASED' ? (fr ? 'Animé annoncé' : 'Anime announced') : st === 'RELEASING' ? (fr ? 'Animé en cours' : 'Anime airing') : (fr ? 'Animé diffusé' : 'Anime released') };
+    }
+    if (f.tier === 'big') return { cls: 'big', label: fr ? 'Succès installé' : 'Established hit' };
+    if (f.tier === 'grab') return { cls: 'grab', label: fr ? 'À saisir' : 'Grab now' };
+    if (f.tier === 'watch') return { cls: 'watch', label: fr ? 'En hausse' : 'Rising' };
+    return { cls: 'flat', label: fr ? 'Ralentit' : 'Slowing' };
+  }
+  function wfPlatsHtml(item, max = 3) {
+    return item.focus.platforms.slice(0, max).map((p) => {
+      const url = (p.links.find((l) => l.lang === 'FR') || p.links[0]).url;
+      return `<a class="wf-plat" href="${esc(url)}" target="_blank" rel="noopener" data-stop>${esc(p.name)}${p.links.map((l) => `<span class="wf-lang${l.lang === 'FR' ? ' fr' : ''}">${l.lang}</span>`).join('')}</a>`;
+    }).join('');
+  }
+  function wfChipsHtml(item, fr, max = 3) {
+    const tropes = item.focus.tropes.slice(0, max).map((t) => `<span class="wf-chip">${esc(wfTag('trope', t, fr))}</span>`);
+    const genres = tropes.length < max ? item.focus.genres.slice(0, max - tropes.length).map((g) => `<span class="wf-chip g">${esc(wfTag('genre', g, fr))}</span>`) : [];
+    return [...tropes, ...genres].join('');
+  }
+  function wfOnWallHtml(item, fr) {
+    return state.allSignals.some((s) => s.id === `live-${item.id}`)
+      ? `<button type="button" class="wf-onwall" data-wf-wall="${esc(item.id)}" data-stop title="${fr ? 'Placer la série au centre du radar' : 'Centre the series on the radar'}">${fr ? 'Sur le radar' : 'On the radar'}</button>` : '';
+  }
+  function wfFiltered() {
+    const d = wfData;
+    const f = state.wfFilter || 'all';
+    const tag = state.wfTag;
+    return (d.items || []).filter((i) => {
+      if (f === 'fr' && !i.focus.fr) return false;
+      if (f === 'free' && (i.focus.tier === 'adapted' || i.focus.tier === 'big')) return false;
+      if (f === 'new' && !i.focus.isNew) return false;
+      if (tag && !(tag.kind === 'genre' ? i.focus.genres : i.focus.tropes).includes(tag.name)) return false;
+      return true;
+    });
+  }
+  function wfCardHtml(item, rank, fr) {
+    const f = item.focus;
+    const meta = [item.kind, f.startYear].filter(Boolean).map(esc).join(' · ');
+    return `<article class="wf-card">
+      <div class="wf-cover"><img src="${esc(item.cover)}" alt="" loading="lazy" onerror="this.remove()" /><span class="wf-rank">${rank}</span></div>
+      <div class="wf-info">
+        <div class="wf-meta">${meta}${f.isNew ? `<span class="wf-new">${fr ? 'Nouveau' : 'New'}</span>` : ''}${wfOnWallHtml(item, fr)}</div>
+        <h4 class="wf-t" title="${esc(item.title)}">${esc(item.title)}</h4>
+        <div class="wf-chips">${wfChipsHtml(item, fr)}</div>
+        <div class="wf-stats">${wfSpark(item.series)}<span class="wf-sv"><span><b>${wfNum(f.readers, fr)}</b> ${fr ? 'lecteurs' : 'readers'}</span><span class="up">+${wfNum(f.adds7, fr)} (${wfPct(Math.round(f.weeklyPct), fr)}) <small>${fr ? 'en 7 jours' : 'in 7 days'}</small></span></span></div>
+        <div class="wf-plats">${wfPlatsHtml(item)}</div>
+        ${f.authors.length ? `<div class="wf-by">${fr ? 'par' : 'by'} ${esc(f.authors.join(', '))}</div>` : ''}
+        <div class="wf-acts"><button type="button" class="wf-btn" data-wf-reco="${esc(item.id)}">${fr ? 'Recommandation' : 'Recommendation'}</button><a class="wf-btn ghost" href="${esc(item.url)}" target="_blank" rel="noopener">${fr ? 'Lire' : 'Read'} ↗</a></div>
+      </div>
+    </article>`;
+  }
+  function wfBarsHtml(groups, kind, avg, fr) {
+    const max = Math.max(...groups.map((g) => g.growthPct), avg, 0.1);
+    const tag = state.wfTag;
+    return `<ul class="wf-bars">${groups.map((g) => {
+      const on = tag && tag.kind === kind && tag.name === g.name;
+      const below = g.growthPct < avg;
+      return `<li><button type="button" class="wf-bar${on ? ' on' : ''}" data-wf-tag="${esc(kind)}|${esc(g.name)}" title="${esc(g.examples.join(' · '))}">
+        <span class="wf-bar-l"><span class="wf-bar-n">${esc(wfTag(kind, g.name, fr))}<small>${g.titles} ${fr ? 'séries' : 'series'} · +${wfNum(g.adds7, fr)}</small></span>
+        <span class="wf-track"><i class="${below ? 'below' : ''}" style="width:${((g.growthPct / max) * 100).toFixed(1)}%"></i><em style="left:${((avg / max) * 100).toFixed(1)}%"></em></span></span>
+        <span class="wf-bar-v${below ? ' below' : ''}">${wfPct(g.growthPct, fr)}</span>
+      </button></li>`;
+    }).join('')}</ul>`;
+  }
+  function wfRowHtml(item, rank, fr) {
+    const f = item.focus;
+    const st = wfStatus(item, fr);
+    const maxW = 25;
+    return `<li><div class="wf-row" role="button" tabindex="0" data-wf-reco="${esc(item.id)}" title="${fr ? 'Ouvrir la recommandation éditoriale' : 'Open the editorial recommendation'}">
+      <span class="pos">${rank}</span>
+      <span class="th"><img src="${esc(item.cover)}" alt="" loading="lazy" onerror="this.remove()" /></span>
+      <span class="tt"><b title="${esc(item.title)}">${esc(item.title)}</b><small>${wfOnWallHtml(item, fr).replace('class="wf-onwall"', 'class="wf-onwall" style="margin:0 6px 0 0"')}${[item.kind, f.startYear, f.authors.join(', ')].filter(Boolean).map(esc).join(' · ')}${f.isNew ? ` · ${fr ? 'nouveau' : 'new'}` : ''}</small></span>
+      <span class="chips">${wfChipsHtml(item, fr, 2)}</span>
+      <span class="num">${wfNum(f.readers, fr)}</span>
+      <span class="num up">+${wfNum(f.adds7, fr)}</span>
+      <span class="gr"><span class="wf-track"><i style="width:${Math.min(100, (f.weeklyPct / maxW) * 100).toFixed(1)}%"></i></span>${wfPct(f.weeklyPct, fr)}</span>
+      <span><span class="wf-st ${st.cls}">${esc(st.label)}</span></span>
+      <span class="plats">${wfPlatsHtml(item, 2)}</span>
+    </div></li>`;
+  }
+  function webtoonFocusHtml() {
+    const fr = state.lang !== 'en';
+    const d = wfData;
+    if (!d) return `<div class="wf-state">${fr ? 'Chargement des webtoons depuis AniList…' : 'Loading webtoons from AniList…'}</div>`;
+    if (!d.ok || !(d.items || []).length) {
+      return `<div class="wf-state">${esc(d.note || (fr ? 'AniList ne répond pas pour le moment.' : 'AniList is not responding right now.'))}<br /><button type="button" class="wf-btn" data-wf-retry>${fr ? 'Réessayer' : 'Try again'}</button></div>`;
+    }
+    const k = d.kpis;
+    const list = wfFiltered();
+    const filterActive = (state.wfFilter && state.wfFilter !== 'all') || state.wfTag;
+    // à saisir d'abord, complétées par les séries en hausse si les filtres en laissent moins de 6
+    const picks = [...list.filter((i) => i.focus.tier === 'grab'), ...list.filter((i) => i.focus.tier === 'watch')].slice(0, 6);
+    const refs = (d.items || []).filter((i) => i.focus.tier === 'adapted' || i.focus.tier === 'big').sort((a, b) => b.focus.readers - a.focus.readers).slice(0, 8);
+    const wtFr = (d.platforms || []).find((p) => p.name === 'WEBTOON')?.fr || 0;
+    const at = d.at ? new Date(d.at).toLocaleTimeString(fr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+    const chip = (id, label, n) => `<button type="button" class="rk-f${(state.wfFilter || 'all') === id ? ' on' : ''}" data-wf-filter="${id}">${esc(label)}${n != null ? ` <small>${n}</small>` : ''}</button>`;
+    const items = d.items || [];
+    const showAll = state.wfShowAll || list.length <= 30;
+    const rows = (showAll ? list : list.slice(0, 30)).map((i, idx) => wfRowHtml(i, idx + 1, fr)).join('');
+    return `<div class="wf-wrap">
+      <p class="wf-intro">${fr
+        ? `Webtoons coréens et chinois <b>publiés officiellement en France, au Royaume-Uni et aux États-Unis</b> (WEBTOON, Tapas, Tappytoon…), classés selon leur élan : part de lecteurs gagnée en une semaine, accélération, taille du public et lecture possible en français. Les lecteurs sont les membres AniList qui suivent la série${at ? ` (relevé à ${esc(at)})` : ''}. Cliquez sur une série pour ouvrir sa recommandation éditoriale et ses contacts.`
+        : `Korean and Chinese webtoons <b>officially published in France, the UK and the US</b> (WEBTOON, Tapas, Tappytoon…), ranked by momentum: share of readers gained in a week, acceleration, audience size and French availability. Readers are AniList members following the series${at ? ` (reading at ${esc(at)})` : ''}. Click a series to open its editorial recommendation and contacts.`}</p>
+      <div class="wf-kpis">
+        <div class="wf-kpi"><b>${k.tracked}</b><span>${fr ? 'webtoons suivis' : 'webtoons tracked'}</span><small>${fr ? 'lisibles officiellement en anglais ou en français' : 'officially readable in English or French'}</small></div>
+        <div class="wf-kpi hot"><b>${k.grab}</b><span>${fr ? 'à saisir' : 'to grab'}</span><small>${fr ? 'sans adaptation, +5 % de lecteurs par semaine ou plus' : 'not adapted, +5% readers a week or more'}</small></div>
+        <div class="wf-kpi fr"><b>${k.fr}</b><span>${fr ? 'lisibles en français' : 'readable in French'}</span><small>${fr ? `dont ${wtFr} sur WEBTOON` : `${wtFr} of them on WEBTOON`}</small></div>
+        <div class="wf-kpi hot"><b>+${wfNum(k.readers7d, fr)}</b><span>${fr ? 'lecteurs gagnés en 7 jours' : 'readers gained in 7 days'}</span><small>${fr ? `${wfPct(k.growthPct, fr)} en une semaine, tous webtoons suivis` : `${wfPct(k.growthPct, fr)} in a week across tracked webtoons`}</small></div>
+        <div class="wf-kpi"><b>${k.adapted}</b><span>${fr ? 'déjà adaptés en animé' : 'already adapted as anime'}</span><small>${fr ? 'repères de ce que le marché a pris' : 'what the market has already taken'}</small></div>
+      </div>
+      <div class="wf-filters">
+        ${chip('all', fr ? 'Tous' : 'All', items.length)}${chip('fr', fr ? 'Lisibles en français' : 'Readable in French', k.fr)}${chip('free', fr ? 'Sans adaptation' : 'Not adapted', items.filter((i) => i.focus.tier !== 'adapted' && i.focus.tier !== 'big').length)}${chip('new', fr ? 'Lancés depuis moins d’un an' : 'Launched under a year ago', items.filter((i) => i.focus.isNew).length)}
+        ${state.wfTag ? `<span class="rk-f on" style="display:inline-flex;align-items:center">${fr ? 'Thème' : 'Theme'} : ${esc(wfTag(state.wfTag.kind, state.wfTag.name, fr))}</span>` : ''}
+        ${filterActive ? `<button type="button" class="wf-clear" data-wf-clear>${fr ? 'Tout afficher' : 'Show all'}</button>` : ''}
+      </div>
+      <div class="wf-h"><h3>${fr ? 'À saisir maintenant' : 'Grab now'}</h3><p>${fr ? 'Pas encore adaptés, ils gagnent vite des lecteurs : le moment d’approcher l’éditeur et l’auteur.' : 'Not adapted yet and gaining readers fast: the time to approach the publisher and author.'}</p></div>
+      <div class="wf-cards">${picks.length ? picks.map((i, idx) => wfCardHtml(i, idx + 1, fr)).join('') : `<div class="wf-empty">${fr ? 'Aucune série ne correspond à ces filtres.' : 'No series matches these filters.'}</div>`}</div>
+      <div class="wf-h"><h3>${fr ? 'Ce qui monte' : 'What is rising'}</h3><p>${fr ? `Croissance des lecteurs en une semaine ; le trait blanc marque la moyenne (${wfPct(k.growthPct, fr)}). Cliquez sur un thème ou un genre pour filtrer.` : `Reader growth in a week; the white mark is the average (${wfPct(k.growthPct, fr)}). Click a theme or genre to filter.`}</p></div>
+      <div class="wf-cols">
+        <section class="wf-panel"><h4>${fr ? 'Thèmes qui montent' : 'Rising themes'}</h4><p>${fr ? 'Les ressorts d’histoire (tags AniList) des webtoons qui gagnent le plus vite des lecteurs.' : 'Story hooks (AniList tags) of the webtoons gaining readers fastest.'}</p>${wfBarsHtml((d.tropes || []).slice(0, 10), 'trope', k.growthPct, fr)}</section>
+        <section class="wf-panel"><h4>${fr ? 'Genres' : 'Genres'}</h4><p>${fr ? 'Au moins 3 séries par genre.' : 'At least 3 series per genre.'}</p>${wfBarsHtml((d.genres || []).slice(0, 9), 'genre', k.growthPct, fr)}</section>
+        <section class="wf-panel"><h4>${fr ? 'Plateformes' : 'Platforms'}</h4><p>${fr ? 'Où ces webtoons sont publiés officiellement, et en quelle langue. La plateforme détient en général la licence de l’édition.' : 'Where these webtoons are officially published, and in which language. The platform usually holds the publishing licence.'}</p>
+          <table class="wf-ptab"><thead><tr><th>${fr ? 'Plateforme' : 'Platform'}</th><th>${fr ? 'Séries' : 'Series'}</th><th>FR</th><th>EN</th><th>${fr ? '+7 j' : '+7d'}</th></tr></thead><tbody>
+          ${(d.platforms || []).slice(0, 9).map((p) => `<tr><td><b>${esc(p.name)}</b></td><td>${p.titles}</td><td class="${p.fr ? 'fr' : 'z'}">${p.fr}</td><td class="${p.en ? '' : 'z'}">${p.en}</td><td>+${wfNum(p.adds7, fr)}</td></tr>`).join('')}
+          </tbody></table></section>
+      </div>
+      <div class="wf-h"><h3>${fr ? 'Tous les webtoons suivis' : 'All tracked webtoons'}</h3><p>${fr ? `${list.length} série${list.length > 1 ? 's' : ''}, de la plus dynamique à la moins dynamique.` : `${list.length} series, from most to least dynamic.`}</p></div>
+      <div class="wf-row head" aria-hidden="true"><span>#</span><span></span><span>${fr ? 'Série' : 'Series'}</span><span>${fr ? 'Thèmes' : 'Themes'}</span><span style="text-align:right">${fr ? 'Lecteurs' : 'Readers'}</span><span style="text-align:right">${fr ? '+7 jours' : '+7 days'}</span><span>${fr ? 'Croissance / sem.' : 'Growth / wk'}</span><span>${fr ? 'Statut' : 'Status'}</span><span>${fr ? 'Où le lire' : 'Where to read'}</span></div>
+      <ol class="wf-list">${rows || `<li class="wf-empty">${fr ? 'Aucune série ne correspond à ces filtres.' : 'No series matches these filters.'}</li>`}</ol>
+      ${showAll ? '' : `<button type="button" class="wf-btn ghost wf-more" data-wf-all>${fr ? `Afficher les ${list.length} séries` : `Show all ${list.length} series`}</button>`}
+      ${refs.length ? `<div class="wf-h"><h3>${fr ? 'Ce que le marché a déjà pris' : 'What the market has already taken'}</h3><p>${fr ? 'Webtoons déjà adaptés en animé ou devenus des succès installés : leurs thèmes ont fait leurs preuves, leurs droits sont pris ou sollicités.' : 'Webtoons already adapted as anime or now established hits: their themes are proven, their rights taken or sought after.'}</p></div>
+      <div class="wf-refs">${refs.map((i) => `<button type="button" class="wf-ref" data-wf-reco="${esc(i.id)}"><span class="wf-cover"><img src="${esc(i.cover)}" alt="" loading="lazy" onerror="this.remove()" /></span><b>${esc(i.title)}</b><span class="wf-st ${wfStatus(i, fr).cls}">${esc(wfStatus(i, fr).label)}</span></button>`).join('')}</div>` : ''}
+      <p class="wf-foot">${fr
+        ? `Source : AniList (sans clé), relevé gardé 30 minutes. Seules comptent les pages officielles en anglais ou en français ; les sites non officiels sont ignorés. AniList reflète surtout les lecteurs anglophones les plus engagés : la romance et les webtoons féminins y sont sous-représentés, une requête dédiée les rattrape en partie.${d.partial ? ' Une partie des données n’a pas répondu : relevé incomplet.' : ''}`
+        : `Source: AniList (keyless), cached for 30 minutes. Only official English or French pages count; unofficial sites are ignored. AniList mostly reflects highly engaged English-speaking readers: romance and female-oriented webtoons are under-represented there, a dedicated query partly makes up for it.${d.partial ? ' Part of the data did not respond: incomplete reading.' : ''}`}</p>
+    </div>`;
+  }
+  function renderWebtoonBody(keepScroll = true) {
+    const body = document.getElementById('wf-body');
+    if (!body) return;
+    const top = body.scrollTop;
+    body.innerHTML = webtoonFocusHtml();
+    body.scrollTop = keepScroll ? top : 0;
+    const byId = (id) => (wfData?.items || []).find((i) => i.id === id);
+    body.querySelectorAll('[data-stop]').forEach((el) => el.addEventListener('click', (e) => e.stopPropagation()));
+    body.querySelectorAll('[data-wf-reco]').forEach((el) => {
+      const open = () => {
+        const item = byId(el.dataset.wfReco);
+        if (!item) return;
+        AudioFx.click();
+        state.wfScroll = body.scrollTop;
+        openRecoModal(wfSig(item), { back: 'webtoon' });
+      };
+      el.addEventListener('click', open);
+      if (el.getAttribute('role') === 'button') el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    });
+    body.querySelectorAll('[data-wf-wall]').forEach((el) => el.addEventListener('click', () => { AudioFx.click(); focusSignalOnRadar(`live-${el.dataset.wfWall}`); }));
+    body.querySelectorAll('[data-wf-filter]').forEach((el) => el.addEventListener('click', () => { AudioFx.click(); state.wfFilter = el.dataset.wfFilter; state.wfShowAll = false; renderWebtoonBody(); }));
+    body.querySelectorAll('[data-wf-tag]').forEach((el) => el.addEventListener('click', () => {
+      AudioFx.click();
+      const [kind, ...rest] = el.dataset.wfTag.split('|');
+      const name = rest.join('|');
+      state.wfTag = state.wfTag && state.wfTag.kind === kind && state.wfTag.name === name ? null : { kind, name };
+      state.wfShowAll = false;
+      renderWebtoonBody();
+    }));
+    body.querySelector('[data-wf-clear]')?.addEventListener('click', () => { AudioFx.click(); state.wfFilter = 'all'; state.wfTag = null; renderWebtoonBody(); });
+    body.querySelector('[data-wf-all]')?.addEventListener('click', () => { AudioFx.click(); state.wfShowAll = true; renderWebtoonBody(); });
+    body.querySelector('[data-wf-retry]')?.addEventListener('click', () => { AudioFx.click(); wfData = null; renderWebtoonBody(false); wfFetch(true).then(() => renderWebtoonBody(false)); });
+  }
+  function openWebtoonFocus(opts = {}) {
+    if (imRun) closeImmersive();
+    closeModals();
+    closeVotePop();
+    const fr = state.lang !== 'en';
+    document.getElementById('wf-title').textContent = fr ? 'Focus Webtoon · les webtoons qui montent en France, au Royaume-Uni et aux États-Unis' : 'Webtoon focus · webtoons rising in France, the UK and the US';
+    const rf = document.getElementById('wf-refresh');
+    if (rf) rf.textContent = fr ? 'Actualiser' : 'Refresh';
+    renderWebtoonBody(false);
+    if (opts.restoreScroll && state.wfScroll) document.getElementById('wf-body').scrollTop = state.wfScroll;
+    document.getElementById('wall').classList.add('modal-open');
+    document.getElementById('webtoon-modal').classList.add('open');
+    document.getElementById('btn-nav-webtoon')?.classList.add('active');
+    document.getElementById('wf-close')?.focus({ preventScroll: true, focusVisible: false });
+    // relevé gardé 10 minutes dans la page (le serveur le garde 30 minutes)
+    if (!wfData || !wfData.ok || Date.now() - (wfData.at || 0) > 10 * 60_000) {
+      wfFetch().then(() => { if (document.getElementById('webtoon-modal')?.classList.contains('open')) renderWebtoonBody(!!opts.restoreScroll); });
+    }
+  }
+  // fermer la recommandation ouverte depuis le Focus Webtoon y ramène, à la même place
+  function closeRecoModal() {
+    const back = state.recoBack;
+    state.recoBack = null;
+    if (back === 'webtoon') openWebtoonFocus({ restoreScroll: true });
+    else closeModals();
+  }
+
   /* Responsive 1600x893 Layout Scaling (Uncropped Contain Fit) */
   function updateLayout() {
     const vw = window.innerWidth;
@@ -6336,6 +6726,7 @@
     setTxt('lbl-dislike', fr ? 'JE N’AIME PAS' : 'DISLIKE');
     setTxt('lbl-reasons', fr ? 'RAISONS' : 'REASONS');
     setTxt('btn-nav-ranking', fr ? 'CLASSEMENT' : 'RANKING');
+    document.getElementById('btn-nav-webtoon')?.setAttribute('title', fr ? 'Focus Webtoon : les webtoons qui montent, leurs thèmes et leurs plateformes' : 'Webtoon focus: rising webtoons, their themes and platforms');
     setTxt('lbl-nav-api', fr ? 'GESTION API' : 'API KEYS');
     setTxt('lbl-nav-import', fr ? 'IMPORTER' : 'IMPORT');
     document.getElementById('btn-nav-import')?.setAttribute('title', fr ? 'Importer des tendances : noms, liens ou fichier CSV / JSON' : 'Import trends: names, links or a CSV / JSON file');
@@ -6388,6 +6779,23 @@
     document.getElementById('btn-nav-dossiers')?.addEventListener('click', () => { AudioFx.click(); setViewMode('dossiers'); });
     document.getElementById('btn-nav-ranking')?.addEventListener('click', () => { AudioFx.click(); openRankingModal(); });
     document.getElementById('rk-close')?.addEventListener('click', () => { AudioFx.click(); closeModals(); });
+    // Focus Webtoon : ouvrir / fermer depuis la navigation, actualiser le relevé AniList
+    document.getElementById('btn-nav-webtoon')?.addEventListener('click', () => {
+      AudioFx.click();
+      if (document.getElementById('webtoon-modal')?.classList.contains('open')) closeModals();
+      else openWebtoonFocus();
+    });
+    document.getElementById('wf-close')?.addEventListener('click', () => { AudioFx.click(); closeModals(); });
+    document.getElementById('wf-refresh')?.addEventListener('click', () => {
+      AudioFx.click();
+      const b = document.getElementById('wf-refresh');
+      const fr = state.lang !== 'en';
+      if (b) { b.disabled = true; b.textContent = fr ? 'Relevé…' : 'Loading…'; }
+      wfFetch(true).then(() => {
+        renderWebtoonBody();
+        if (b) { b.disabled = false; b.textContent = fr ? 'Actualiser' : 'Refresh'; }
+      });
+    });
     document.getElementById('btn-nav-api')?.addEventListener('click', () => {
       AudioFx.click();
       if (document.getElementById('api-modal')?.classList.contains('open')) closeModals();
@@ -6459,7 +6867,7 @@
     document.getElementById('bm-close')?.addEventListener('click', closeModals);
     document.getElementById('bm-export-pdf')?.addEventListener('click', exportBriefPdf);
     document.getElementById('ds-close')?.addEventListener('click', closeModals);
-    document.getElementById('rc-close')?.addEventListener('click', closeModals);
+    document.getElementById('rc-close')?.addEventListener('click', closeRecoModal);
     document.getElementById('rc-export-pdf')?.addEventListener('click', (e) => exportSignalPdf(state.recoSig || getActiveSignal(), e.currentTarget));
     document.getElementById('ds-export-pdf')?.addEventListener('click', (e) => exportSignalPdf(state.detailsSig || getActiveSignal(), e.currentTarget));
     document.getElementById('oriane-scan-form')?.addEventListener('submit', (e) => { e.preventDefault(); runOrianeScan(); });
@@ -6603,7 +7011,8 @@
         }
         if (document.querySelector('.modal-overlay.open')) {
           e.preventDefault();
-          closeModals();
+          if (state.recoBack && document.getElementById('reco-modal')?.classList.contains('open')) closeRecoModal();
+          else closeModals();
           return;
         }
         if (state.immersive) {
