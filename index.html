@@ -1883,6 +1883,20 @@
   .rc-ct-l a:hover { border-color: var(--accent); color: var(--accent); }
   .rc-ct-l a.mail { background: var(--accent); border-color: var(--accent); color: #fff; }
   .rc-ct-none { margin-top: 6px; font-size: 11px; color: var(--ink3); }
+  /* vérification avant publication : contrôles passés, recommandation ajustée, réserves */
+  .rc-verif { border-color: #16a34a; }
+  .rc-verif.adj { border-color: #d97706; }
+  .rc-vf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .rc-vf-head h4 { margin: 0; color: #15803d; }
+  .rc-verif.adj .rc-vf-head h4 { color: #b45309; }
+  .rc-vf-head span { font-size: 11px; color: var(--ink3); }
+  .rc-vf-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 18px; }
+  .rc-vf-list li { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.45; color: var(--ink); }
+  .rc-vf-list li b { font-weight: 700; }
+  .rc-vf-list i { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 10.5px; font-weight: 800; color: #fff; background: #16a34a; }
+  .rc-vf-list li.adjusted i { background: #d97706; }
+  .rc-vf-list li.warn i { background: var(--danger); }
+  @media (max-width: 900px) { .rc-vf-list { grid-template-columns: 1fr; } }
   @media (max-width: 900px) { .rc-ct-list { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 900px) { .rc-grid { grid-template-columns: 1fr; } .rc-steps { grid-template-columns: 1fr 1fr; } }
   @media (prefers-reduced-motion: reduce) { #reco-modal.open .ds-sheet { animation: none; } }
@@ -1970,6 +1984,40 @@
   .rk-group:first-child { margin-top: 0; }
   .rk-group b { font-family: var(--font-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #f3c88b; }
   .rk-group span { font-size: 11px; color: rgba(255, 250, 242, 0.6); }
+
+  /* =========================================================================
+     VÉRIFICATION AVANT PUBLICATION : tendances écartées, recommandations ajustées, réserves
+     ========================================================================= */
+  #verif-modal .modal-body { padding: 18px 22px 26px; }
+  .vf-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; counter-reset: vf; }
+  .vf-flow li { padding: 10px 12px 11px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09); counter-increment: vf; }
+  .vf-flow li b { display: block; font-size: 12px; font-weight: 800; color: #fff; }
+  .vf-flow li b::before { content: counter(vf) ' · '; color: var(--accent); }
+  .vf-flow li span { display: block; margin-top: 3px; font-size: 10.5px; line-height: 1.4; color: var(--ink-soft); }
+  .wf-kpi.vf-bad b { color: #ff9a85; }
+  .wf-kpi.vf-adj b { color: #f3c88b; }
+  .vf-out { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .vf-o { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 11px; border-radius: 13px; background: rgba(255, 120, 100, 0.06); border: 1px solid rgba(255, 154, 133, 0.3); }
+  .vf-o .wf-cover { width: 64px; height: 90px; }
+  .vf-o h4 { margin: 3px 0 4px; font-size: 14px; font-weight: 800; line-height: 1.25; }
+  .vf-o p { margin: 0; font-size: 11.5px; line-height: 1.45; color: rgba(255, 250, 242, 0.86); }
+  .vf-o a { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--accent); }
+  .vf-tag { display: inline-flex; padding: 1px 7px; border-radius: 999px; font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #2a1d05; background: #ff9a85; }
+  .vf-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .vf-r { display: grid; grid-template-columns: 38px minmax(0, 1fr) minmax(0, 2.2fr) 112px; gap: 12px; align-items: center; width: 100%; padding: 8px 12px 8px 8px; border-radius: 11px; text-align: left; color: #fff; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); cursor: pointer; font: inherit; }
+  .vf-r:hover { border-color: rgba(243, 200, 139, 0.45); background: rgba(255, 255, 255, 0.08); }
+  .vf-r .th { position: relative; width: 38px; height: 52px; border-radius: 7px; overflow: hidden; background: #2a2420; }
+  .vf-r .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .vf-r .tt { min-width: 0; }
+  .vf-r .tt b { display: block; font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vf-r .tt small { display: block; margin-top: 2px; font-size: 10.5px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vf-r .why { font-size: 11.5px; line-height: 1.45; color: rgba(255, 250, 242, 0.86); }
+  .vf-r .why em { display: block; margin-top: 2px; font-style: normal; color: #f3c88b; }
+  .vf-st { justify-self: end; padding: 2px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+  .vf-st.adjusted { color: #2a1d05; background: #f3c88b; }
+  .vf-st.warn { color: #2a1d05; background: #fde68a; }
+  .vf-st.ok { color: #1d1d1f; background: var(--mint); }
+  .vf-empty { padding: 12px 14px; border-radius: 12px; font-size: 12px; color: var(--ink-soft); background: rgba(255, 255, 255, 0.03); border: 1px dashed rgba(255, 255, 255, 0.14); }
 
   /* =========================================================================
      FOCUS WEBTOON : webtoons qui montent, thèmes, genres, plateformes, repères du marché
@@ -2158,6 +2206,8 @@
               <span class="nav-dot">•</span>
               <button type="button" class="nav-link" id="btn-nav-webtoon" title="Focus Webtoon : les webtoons qui montent, leurs thèmes et leurs plateformes">WEBTOON</button>
               <span class="nav-dot">•</span>
+              <button type="button" class="nav-link" id="btn-nav-verif" title="Vérification avant publication : tendances écartées et recommandations ajustées">VÉRIFICATION</button>
+              <span class="nav-dot">•</span>
               <button type="button" class="nav-link" id="btn-nav-import" title="Importer des tendances : noms, liens ou fichier CSV / JSON">
                 <span id="lbl-nav-import">IMPORTER</span>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/></svg>
@@ -2330,6 +2380,17 @@
             </div>
           </div>
           <div class="modal-body" id="wf-body"></div>
+        </div>
+
+        <!-- MODAL: VÉRIFICATION AVANT PUBLICATION (tendances écartées, recommandations ajustées, réserves) -->
+        <div class="modal-overlay" id="verif-modal" role="dialog" aria-modal="true" aria-label="Vérification avant publication">
+          <div class="modal-head">
+            <span class="modal-title" id="vf-title">Vérification avant publication</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button type="button" class="modal-close" id="vf-close" aria-label="Fermer">✕</button>
+            </div>
+          </div>
+          <div class="modal-body" id="vf-body"></div>
         </div>
 
         <!-- MODAL: GESTION DES CLÉS API (chaque clé testée auprès du vrai service : voyant vert ou rouge) -->
@@ -4168,6 +4229,7 @@
     document.getElementById('btn-nav-api')?.classList.remove('active');
     document.getElementById('btn-nav-import')?.classList.remove('active');
     document.getElementById('btn-nav-webtoon')?.classList.remove('active');
+    document.getElementById('btn-nav-verif')?.classList.remove('active');
     document.querySelectorAll('.modal-overlay').forEach((m) => m.classList.remove('open'));
     const p = document.getElementById('om-player-box');
     if (p) p.innerHTML = '';
@@ -5279,6 +5341,10 @@
     const romance = /romance|drama|slice of life/i.test(genres);
     const remaining = Math.max(0, VERDICT_THRESHOLDS.windowDays - (sig.days || 0));
     const T = (a, b) => (fr ? a : b);
+    // adaptation repérée par la vérification (AniList ou Wikidata) : animé, série, K-drama ou film
+    const adaptKind = sig.adaptation?.kind || '';
+    const adaptFr = adaptKind ? `une adaptation (${adaptKind}${sig.adaptation.year ? `, ${sig.adaptation.year}` : ''})` : 'un animé';
+    const adaptEn = adaptKind ? `a screen adaptation (${adaptKind}${sig.adaptation.year ? `, ${sig.adaptation.year}` : ''})` : 'an anime';
 
     // angle, projet, format, public, diffuseurs et interlocuteurs selon la famille
     const P = {
@@ -5286,9 +5352,9 @@
         thesis: T(`${sig.title} est un ${kindLow}${genres ? ` (${genres})` : ''} publié officiellement ${where}. Son public grandit chaque semaine : l’univers, les personnages et les arcs sont déjà écrits et testés par les lecteurs, ce qui réduit fortement le risque de développement.`,
           `${sig.title} is a ${kindLow}${genres ? ` (${genres})` : ''} officially published ${where}. Its readership grows every week: the world, characters and arcs are already written and tested by readers, which sharply lowers development risk.`),
         rights: sig.adapted
-          ? T('Un animé existe déjà : l’intérêt est confirmé, mais les droits audiovisuels sont sans doute engagés. Mieux vaut viser un projet commun avec l’éditeur (live-action, spin-off).', 'An anime already exists: interest is proven but the screen rights are probably taken. Aim for a joint project with the publisher (live action, spin-off).')
-          : T('Aucune adaptation animée n’est connue : les droits audiovisuels sont probablement libres. C’est le moment de poser une option.', 'No known anime adaptation: screen rights are probably available. Now is the time to take an option.'),
-        project: sig.adapted ? T('Projet avec l’éditeur : série live-action ou spin-off', 'Joint project with the publisher: live-action series or spin-off') : T('Option sur les droits audiovisuels, puis développement d’une série', 'Option on the screen rights, then series development'),
+          ? T(`Il existe déjà ${adaptFr} : l’intérêt est confirmé, mais les droits audiovisuels sont sans doute engagés. Mieux vaut viser un projet commun avec l’éditeur (spin-off, autre format).`, `${adaptEn.charAt(0).toUpperCase() + adaptEn.slice(1)} already exists: interest is proven but the screen rights are probably taken. Aim for a joint project with the publisher (spin-off, another format).`)
+          : T('Aucune adaptation en animé, série ou film n’est connue (AniList, Wikidata) : les droits audiovisuels sont probablement libres. C’est le moment de poser une option.', 'No known anime, series or film adaptation (AniList, Wikidata): screen rights are probably available. Now is the time to take an option.'),
+        project: sig.adapted ? T('Projet avec l’éditeur : spin-off ou format différent de l’adaptation existante', 'Joint project with the publisher: spin-off or a format other than the existing adaptation') : T('Option sur les droits audiovisuels, puis développement d’une série', 'Option on the screen rights, then series development'),
         format: action ? T('Série animée 12×24’ (jeunes adultes) ou live-action 8×45’', 'Animated series 12×24’ (young adults) or live action 8×45’') : romance ? T('Série live-action 8×45’ pour plateforme', 'Live-action series 8×45’ for a streamer') : T('Série 8×45’', 'Series 8×45’'),
         audience: T('15-34 ans, lecteurs de webtoons et de mangas, publics des plateformes', '15-34, webtoon and manga readers, streaming audiences'),
         outlets: T('Netflix, Prime Video, Canal+, France.tv Slash, ADN, Crunchyroll', 'Netflix, Prime Video, Canal+, France.tv Slash, ADN, Crunchyroll'),
@@ -5309,8 +5375,8 @@
         study: T('Visionnage de la saison, test de doublage et estimation du coût de la VF', 'Watch the season, dubbing test and dub cost estimate'),
       },
       series: {
-        thesis: T(`${sig.title} est une ${kindLow || 'série'}${net ? ` diffusée sur ${net}` : ''} qui vient de sortir et garde son public ${where}. Une série qui tient après son lancement est un concept validé par le public : c’est le bon moment pour en négocier le remake ou la distribution, avant les grands groupes.`,
-          `${sig.title} is a newly launched ${kindLow || 'series'}${net ? ` on ${net}` : ''} that keeps its audience ${where}. A show that holds after launch is a concept validated by viewers: the right time to negotiate the remake or distribution, ahead of the big groups.`),
+        thesis: T(`${sig.title} est une ${kindLow || 'série'}${net ? ` diffusée sur ${net}` : ''} qui vient de sortir et garde son public ${where}. Une série qui tient après son lancement est un concept validé par le public : c’est le bon moment pour en négocier ${streamer ? 'l’adaptation française (la plateforme garde la diffusion)' : 'le remake ou la distribution'}, avant les grands groupes.`,
+          `${sig.title} is a newly launched ${kindLow || 'series'}${net ? ` on ${net}` : ''} that keeps its audience ${where}. A show that holds after launch is a concept validated by viewers: the right time to negotiate ${streamer ? 'a French adaptation (the streamer keeps distribution)' : 'the remake or distribution'}, ahead of the big groups.`),
         rights: streamer
           ? T('Série d’une plateforme : la diffusion lui reste. Seuls les droits de remake ou d’adaptation française sont à négocier, auprès du producteur.', 'A streamer’s series: it keeps the distribution. Only remake or French adaptation rights can be negotiated, with the producer.')
           : T('Droits de distribution en France et droits de remake : à vérifier auprès du producteur et de son distributeur international.', 'French distribution and remake rights: to check with the producer and its international distributor.'),
@@ -5424,7 +5490,7 @@
         ? T(`Format repéré ${where}, pas encore en France : à adapter au public français.`, `Format spotted ${where}, not yet in France: to adapt for French audiences.`)
         : T(`Le radar la voit monter ${where}, pas encore en France : avantage pour arriver le premier, mais le public français reste à conquérir.`, `The radar sees it rising ${where}, not yet in France: a first-mover advantage, but French audiences are still to win.`));
     }
-    if (profile === 'comic' && sig.adapted) watch.push(T('Un animé existe déjà : droits audiovisuels probablement engagés.', 'An anime already exists: screen rights probably taken.'));
+    if (profile === 'comic' && sig.adapted) watch.push(T(`Il existe déjà ${adaptFr} : droits audiovisuels probablement engagés.`, `${adaptEn.charAt(0).toUpperCase() + adaptEn.slice(1)} already exists: screen rights probably taken.`));
     if (profile === 'webseries') watch.push(T('Créateur indépendant : vérifier qu’il détient tous les droits (musique, images, comédiens) avant de signer.', 'Independent creator: check they hold all the rights (music, footage, actors) before signing.'));
     if (profile === 'series' && streamer) watch.push(T(`Série ${net} : la plateforme garde la diffusion ; seul le remake est négociable.`, `${net} series: the streamer keeps distribution; only the remake is negotiable.`));
     watch.push(`${d.riskText} ${T('Risque', 'Risk')} : ${d.riskLevel.toLowerCase()}.`);
@@ -5532,6 +5598,34 @@
       </section>`;
   }
 
+  // contrôles passés par la tendance avant d'apparaître sur le mur (api/verify.js)
+  const VF_CHECK = {
+    data: ['Données', 'Data'], group: ['Groupe Mediawan', 'Mediawan group'], rights: ['Droits', 'Rights'],
+    creator: ['Créateur', 'Creator'], reco: ['Recommandation', 'Recommendation'],
+  };
+  const vfIcon = (st) => (st === 'ok' ? '✓' : st === 'adjusted' ? '↻' : '!');
+  function vfCounts(v) {
+    const cs = (v && v.checks) || [];
+    return { adjusted: cs.filter((c) => c.status === 'adjusted').length, warn: cs.filter((c) => c.status === 'warn').length, n: cs.length };
+  }
+  function recoVerifHtml(sig, fr) {
+    if (!sig.live) {
+      return `<section class="ds-card rc-verif"><div class="rc-vf-head"><h4>${fr ? 'Vérification' : 'Verification'}</h4></div><p class="rc-note">${fr ? 'Signal de démonstration : il ne passe pas par la vérification automatique des tendances en direct.' : 'Demo signal: it does not go through the automatic check applied to live trends.'}</p></section>`;
+    }
+    const v = sig.verification;
+    if (!v || !(v.checks || []).length) {
+      return `<section class="ds-card rc-verif"><div class="rc-vf-head"><h4>${fr ? 'Vérification' : 'Verification'}</h4></div><p class="rc-note">${fr ? 'Cette tendance a été relevée avant la mise en place de la vérification : lancez Release pour la vérifier.' : 'This trend was read before checks were in place: run Release to check it.'}</p></section>`;
+    }
+    const c = vfCounts(v);
+    const sum = fr
+      ? `${c.n} contrôles${c.adjusted ? ` · recommandation ajustée` : ''}${c.warn ? ` · ${c.warn} réserve${c.warn > 1 ? 's' : ''}` : ''}`
+      : `${c.n} checks${c.adjusted ? ' · recommendation adjusted' : ''}${c.warn ? ` · ${c.warn} caveat${c.warn > 1 ? 's' : ''}` : ''}`;
+    return `<section class="ds-card rc-verif${c.adjusted || c.warn ? ' adj' : ''}">
+      <div class="rc-vf-head"><h4>${fr ? 'Vérifiée avant publication' : 'Checked before publishing'}</h4><span>${esc(sum)}</span></div>
+      <ul class="rc-vf-list">${v.checks.map((x) => `<li class="${esc(x.status)}"><i>${vfIcon(x.status)}</i><span><b>${esc((VF_CHECK[x.id] || [x.id, x.id])[fr ? 0 : 1])}</b> · ${esc(x.label)}</span></li>`).join('')}</ul>
+    </section>`;
+  }
+
   function recoPageHtml(sig) {
     const fr = state.lang !== 'en';
     const { d, v, P, now, steps, watch, remaining, profile } = editorialPlan(sig, fr);
@@ -5558,6 +5652,8 @@
           </div>
           ${sig.cover ? `<img class="rc-hero-img" src="${esc(sig.cover)}" alt="" onerror="this.remove()" />` : ''}
         </section>
+
+        ${recoVerifHtml(sig, fr)}
 
         <div class="rc-grid">
           <section class="ds-card">
@@ -5719,6 +5815,9 @@
       kind: t.kind || '',
       // page « Recommandation éditoriale » : adaptation existante, genres, chaîne ou plateforme de diffusion
       adapted: !!t.adapted,
+      adaptation: t.adaptation || null,
+      // contrôles passés avant publication (api/verify.js) : droits, groupe, créateur, recommandation ajustée
+      verification: t.verification || null,
       genres: t.genres || '',
       network: t.network || '',
       // qui joindre : coordonnées publiées par les sources (auteur, éditeur, studio, producteur, diffuseur, créateur)
@@ -5995,7 +6094,8 @@
         writeJson(STORAGE.ORIANE_CLUSTERS, ori.value.signals);
         orianeCount = ori.value.signals.length;
       }
-      liveMeta = { at: Date.now(), sources: data.sources };
+      liveMeta = { at: Date.now(), sources: data.sources, verification: data.verification || null };
+      if (document.getElementById('verif-modal')?.classList.contains('open')) renderVerifBody();
       livePendingNew = 0;
       applySignals({ focusTop: announce });
       renderReleaseBadge();
@@ -6011,6 +6111,14 @@
           <span>${fr
             ? `${live.length} micro-tendance${live.length > 1 ? 's' : ''} en direct${prevIds.size ? ` · ${added} nouvelle${added > 1 ? 's' : ''} · ${moved} score${moved > 1 ? 's' : ''} recalculé${moved > 1 ? 's' : ''}` : ''}`
             : `${live.length} live micro-trend${live.length > 1 ? 's' : ''}${prevIds.size ? ` · ${added} new · ${moved} score${moved > 1 ? 's' : ''} updated` : ''}`}</span>
+          ${data.verification ? `<span>${(() => {
+            const vr = data.verification;
+            const nr = (vr.rejected || []).length;
+            const np = (vr.pending || []).length;
+            return fr
+              ? `Vérification : ${nr} tendance${nr > 1 ? 's' : ''} écartée${nr > 1 ? 's' : ''}${nr ? ` (${esc(vr.rejected.slice(0, 2).map((r) => r.title).join(', '))}${nr > 2 ? '…' : ''})` : ''}${np ? ` · ${np} en attente` : ''} · ${vr.adjusted} recommandation${vr.adjusted > 1 ? 's' : ''} ajustée${vr.adjusted > 1 ? 's' : ''}`
+              : `Checks: ${nr} trend${nr > 1 ? 's' : ''} set aside${nr ? ` (${esc(vr.rejected.slice(0, 2).map((r) => r.title).join(', '))}${nr > 2 ? '…' : ''})` : ''}${np ? ` · ${np} pending` : ''} · ${vr.adjusted} recommendation${vr.adjusted > 1 ? 's' : ''} adjusted`;
+          })()}</span>` : ''}
           <div class="rt-srcs">${liveSourcesHtml(data.sources, orianeCount)}</div>`);
         pushNotif(fr ? 'Release : données mises à jour' : 'Release: data updated', fr ? `${live.length} micro-tendances en direct, classement recalculé` : `${live.length} live micro-trends, ranking recalculated`);
       }
@@ -6471,6 +6579,8 @@
   function wfStatus(item, fr) {
     const f = item.focus;
     if (f.tier === 'adapted') {
+      // adaptation en série ou en film trouvée sur Wikidata (pas d'animé connu d'AniList)
+      if (!f.anime && f.screen) return { cls: 'adapted', label: fr ? `Adapté (${f.screen.kind})` : `Adapted (${({ série: 'series', 'mini-série': 'miniseries', film: 'film', 'série animée': 'animated series', 'film d’animation': 'animated film', 'série web': 'web series' })[f.screen.kind] || 'screen'})` };
       const st = f.anime?.status;
       return { cls: 'adapted', label: st === 'NOT_YET_RELEASED' ? (fr ? 'Animé annoncé' : 'Anime announced') : st === 'RELEASING' ? (fr ? 'Animé en cours' : 'Anime airing') : (fr ? 'Animé diffusé' : 'Anime released') };
     }
@@ -6579,7 +6689,7 @@
         <div class="wf-kpi hot"><b>${k.grab}</b><span>${fr ? 'à saisir' : 'to grab'}</span><small>${fr ? 'sans adaptation, +5 % de lecteurs par semaine ou plus' : 'not adapted, +5% readers a week or more'}</small></div>
         <div class="wf-kpi fr"><b>${k.fr}</b><span>${fr ? 'lisibles en français' : 'readable in French'}</span><small>${fr ? `dont ${wtFr} sur WEBTOON` : `${wtFr} of them on WEBTOON`}</small></div>
         <div class="wf-kpi hot"><b>+${wfNum(k.readers7d, fr)}</b><span>${fr ? 'lecteurs gagnés en 7 jours' : 'readers gained in 7 days'}</span><small>${fr ? `${wfPct(k.growthPct, fr)} en une semaine, tous webtoons suivis` : `${wfPct(k.growthPct, fr)} in a week across tracked webtoons`}</small></div>
-        <div class="wf-kpi"><b>${k.adapted}</b><span>${fr ? 'déjà adaptés en animé' : 'already adapted as anime'}</span><small>${fr ? 'repères de ce que le marché a pris' : 'what the market has already taken'}</small></div>
+        <div class="wf-kpi"><b>${k.adapted}</b><span>${fr ? 'déjà adaptés à l’écran' : 'already adapted for screen'}</span><small>${fr ? 'animé, série ou film (AniList, Wikidata)' : 'anime, series or film (AniList, Wikidata)'}</small></div>
       </div>
       <div class="wf-filters">
         ${chip('all', fr ? 'Tous' : 'All', items.length)}${chip('fr', fr ? 'Lisibles en français' : 'Readable in French', k.fr)}${chip('free', fr ? 'Sans adaptation' : 'Not adapted', items.filter((i) => i.focus.tier !== 'adapted' && i.focus.tier !== 'big').length)}${chip('new', fr ? 'Lancés depuis moins d’un an' : 'Launched under a year ago', items.filter((i) => i.focus.isNew).length)}
@@ -6601,7 +6711,7 @@
       <div class="wf-row head" aria-hidden="true"><span>#</span><span></span><span>${fr ? 'Série' : 'Series'}</span><span>${fr ? 'Thèmes' : 'Themes'}</span><span style="text-align:right">${fr ? 'Lecteurs' : 'Readers'}</span><span style="text-align:right">${fr ? '+7 jours' : '+7 days'}</span><span>${fr ? 'Croissance / sem.' : 'Growth / wk'}</span><span>${fr ? 'Statut' : 'Status'}</span><span>${fr ? 'Où le lire' : 'Where to read'}</span></div>
       <ol class="wf-list">${rows || `<li class="wf-empty">${fr ? 'Aucune série ne correspond à ces filtres.' : 'No series matches these filters.'}</li>`}</ol>
       ${showAll ? '' : `<button type="button" class="wf-btn ghost wf-more" data-wf-all>${fr ? `Afficher les ${list.length} séries` : `Show all ${list.length} series`}</button>`}
-      ${refs.length ? `<div class="wf-h"><h3>${fr ? 'Ce que le marché a déjà pris' : 'What the market has already taken'}</h3><p>${fr ? 'Webtoons déjà adaptés en animé ou devenus des succès installés : leurs thèmes ont fait leurs preuves, leurs droits sont pris ou sollicités.' : 'Webtoons already adapted as anime or now established hits: their themes are proven, their rights taken or sought after.'}</p></div>
+      ${refs.length ? `<div class="wf-h"><h3>${fr ? 'Ce que le marché a déjà pris' : 'What the market has already taken'}</h3><p>${fr ? 'Webtoons déjà adaptés (animé, série ou film) ou devenus des succès installés : leurs thèmes ont fait leurs preuves, leurs droits sont pris ou sollicités.' : 'Webtoons already adapted (anime, series or film) or now established hits: their themes are proven, their rights taken or sought after.'}</p></div>
       <div class="wf-refs">${refs.map((i) => `<button type="button" class="wf-ref" data-wf-reco="${esc(i.id)}"><span class="wf-cover"><img src="${esc(i.cover)}" alt="" loading="lazy" onerror="this.remove()" /></span><b>${esc(i.title)}</b><span class="wf-st ${wfStatus(i, fr).cls}">${esc(wfStatus(i, fr).label)}</span></button>`).join('')}</div>` : ''}
       <p class="wf-foot">${fr
         ? `Source : AniList (sans clé), relevé gardé 30 minutes. Seules comptent les pages officielles en anglais ou en français ; les sites non officiels sont ignorés. AniList reflète surtout les lecteurs anglophones les plus engagés : la romance et les webtoons féminins y sont sous-représentés, une requête dédiée les rattrape en partie.${d.partial ? ' Une partie des données n’a pas répondu : relevé incomplet.' : ''}`
@@ -6660,11 +6770,119 @@
       wfFetch().then(() => { if (document.getElementById('webtoon-modal')?.classList.contains('open')) renderWebtoonBody(!!opts.restoreScroll); });
     }
   }
-  // fermer la recommandation ouverte depuis le Focus Webtoon y ramène, à la même place
+  /* ===== Vérification avant publication : ce que le serveur a écarté ou corrigé avant d'afficher les tendances
+     (api/verify.js), relevé par relevé. Les tendances écartées ne sont jamais montrées sur le mur. ===== */
+  function vfRowHtml(s, fr) {
+    const v = s.verification || {};
+    const c = vfCounts(v);
+    const st = c.adjusted ? 'adjusted' : c.warn ? 'warn' : 'ok';
+    // le contrôle le plus parlant : droits, créateur ou recommandation plutôt que « données complètes »
+    const rank = (x) => ['rights', 'creator', 'reco', 'group', 'data'].indexOf(x.id);
+    const lead = (v.checks || []).filter((x) => x.status === st).sort((a, b) => rank(a) - rank(b))[0] || (v.checks || [])[0];
+    return `<li><button type="button" class="vf-r" data-vf-reco="${esc(s.id)}" title="${fr ? 'Ouvrir la recommandation éditoriale' : 'Open the editorial recommendation'}">
+      <span class="th">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>
+      <span class="tt"><b title="${esc(s.title)}">${esc(s.title)}</b><small>${[s.kind, s.sourceLabel, s.market].filter(Boolean).map(esc).join(' · ')}</small></span>
+      <span class="why">${lead ? esc(lead.label) : ''}${st === 'adjusted' && s.rec?.head ? `<em>${esc(s.rec.head)}</em>` : ''}</span>
+      <span class="vf-st ${st}">${st === 'adjusted' ? (fr ? 'Reco ajustée' : 'Reco adjusted') : st === 'warn' ? (fr ? 'Réserve' : 'Caveat') : (fr ? 'Vérifiée' : 'Checked')}</span>
+    </button></li>`;
+  }
+  function verifPageHtml() {
+    const fr = state.lang !== 'en';
+    const flow = [
+      [fr ? 'Données' : 'Data', fr ? 'Image, mesures et recommandation présentes, sinon la tendance n’est pas publiée.' : 'Image, measures and recommendation present, otherwise the trend is not published.'],
+      [fr ? 'Groupe Mediawan' : 'Mediawan group', fr ? 'Pas déjà produite par une société du groupe : rien à acquérir.' : 'Not already produced by a group company: nothing to acquire.'],
+      [fr ? 'Droits' : 'Rights', fr ? 'Pas tirée d’une franchise déjà détenue (personnage, BD, film ou série de plus de 10 ans).' : 'Not drawn from an already-owned franchise (character, comic, film or series over 10 years old).'],
+      [fr ? 'Créateur' : 'Creator', fr ? 'Séries YouTube : un créateur indépendant, pas la chaîne d’un média.' : 'YouTube series: an independent creator, not a media company’s channel.'],
+      [fr ? 'Recommandation' : 'Recommendation', fr ? 'Ajustée à la situation réelle : série maison, déjà distribuée, déjà adaptée, version française existante.' : 'Adjusted to the actual situation: in-house series, already distributed, already adapted, existing French version.'],
+    ];
+    const flowHtml = `<ol class="vf-flow">${flow.map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('')}</ol>`;
+    const intro = `<p class="wf-intro">${fr
+      ? 'Avant d’apparaître sur le mur, dans le classement ou le Focus Webtoon, <b>chaque tendance repérée passe cinq contrôles</b> sur Wikidata et Wikipédia. Celles qui n’offrent rien à racheter sont écartées, avec la raison ; les recommandations sont corrigées quand la situation de l’œuvre l’exige. Les tendances importées à la main ne sont jamais écartées : leurs réserves sont signalées sur leur recommandation.'
+      : 'Before appearing on the wall, in the ranking or in the Webtoon focus, <b>every detected trend goes through five checks</b> on Wikidata and Wikipedia. Those with nothing to acquire are set aside, with the reason; recommendations are corrected when the work’s situation calls for it. Hand-imported trends are never set aside: their caveats are shown on their recommendation.'}</p>`;
+    if (!liveMeta) {
+      return `<div class="wf-wrap">${intro}${flowHtml}<div class="wf-state">${fr ? 'Pas encore de relevé en direct : lancez Release pour vérifier les tendances du jour.' : 'No live reading yet: run Release to check today’s trends.'}<br /><button type="button" class="wf-btn" data-vf-release>Release</button></div></div>`;
+    }
+    const v = liveMeta.verification;
+    const live = (state.liveSignals || []).filter((s) => s.live);
+    const has = (s, st) => ((s.verification && s.verification.checks) || []).some((x) => x.status === st);
+    const adjusted = live.filter((s) => has(s, 'adjusted'));
+    const warned = live.filter((s) => !has(s, 'adjusted') && has(s, 'warn'));
+    const clean = live.filter((s) => !has(s, 'adjusted') && !has(s, 'warn'));
+    const rejected = (v && v.rejected) || [];
+    const at = new Date(liveMeta.at).toLocaleTimeString(fr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+    const srcName = (s) => LIVE_SOURCE_LABEL[s] || s || '';
+    const wv = wfData && wfData.verification;
+    const wAdj = wfData && wfData.ok ? (wfData.items || []).filter((i) => i.focus && i.focus.screen).length : 0;
+    const head = (t, p) => `<div class="wf-h"><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`;
+    return `<div class="wf-wrap">
+      ${intro}
+      ${flowHtml}
+      ${v ? `<div class="wf-kpis">
+        <div class="wf-kpi"><b>${v.checked}</b><span>${fr ? 'tendances contrôlées' : 'trends checked'}</span><small>${fr ? `relevé Release de ${esc(at)}` : `Release reading at ${esc(at)}`}</small></div>
+        <div class="wf-kpi hot"><b>${v.kept}</b><span>${fr ? 'publiées sur le mur' : 'published on the wall'}</span><small>${fr ? 'après les cinq contrôles' : 'after the five checks'}</small></div>
+        <div class="wf-kpi vf-bad"><b>${v.rejected ? v.rejected.length : 0}</b><span>${fr ? 'écartées' : 'set aside'}</span><small>${(v.pending || []).length ? (fr ? `rien à racheter · ${v.pending.length} autre${v.pending.length > 1 ? 's' : ''} en attente` : `nothing to acquire · ${v.pending.length} more pending`) : (fr ? 'rien à racheter : jamais montrées' : 'nothing to acquire: never shown')}</small></div>
+        <div class="wf-kpi vf-adj"><b>${v.adjusted}</b><span>${fr ? 'recommandations ajustées' : 'recommendations adjusted'}</span><small>${fr ? 'à la situation réelle de l’œuvre' : 'to the work’s actual situation'}</small></div>
+        <div class="wf-kpi"><b>${v.warned}</b><span>${fr ? 'avec une réserve' : 'with a caveat'}</span><small>${fr ? 'contrôle à confirmer par l’équipe' : 'check for the team to confirm'}</small></div>
+      </div>` : `<div class="vf-empty">${fr ? 'Ce relevé n’a pas pu être vérifié : le serveur n’a pas renvoyé de contrôle.' : 'This reading could not be checked: the server returned no checks.'}</div>`}
+      ${v && (v.unreachable || []).length ? `<div class="vf-empty" style="margin-top:10px">${fr ? `${esc(v.unreachable.join(', '))} n’a pas répondu à temps : les séries dont les droits n’ont pas pu être contrôlés restent en attente, les adaptations non vérifiées sont signalées en réserve. Relancez Release dans quelques minutes.` : `${esc(v.unreachable.join(', '))} did not respond in time: series whose rights could not be checked stay pending, unchecked adaptations are flagged as caveats. Run Release again in a few minutes.`}</div>` : ''}
+      ${head(fr ? 'Écartées avant publication' : 'Set aside before publishing', fr ? 'Ces tendances montaient, mais Mediawan n’a rien à y racheter : elles n’apparaissent ni sur le mur ni dans le classement.' : 'These trends were rising, but Mediawan has nothing to acquire: they appear neither on the wall nor in the ranking.')}
+      ${rejected.length ? `<div class="vf-out">${rejected.map((r) => `<article class="vf-o">
+        <span class="wf-cover">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>
+        <div><span class="vf-tag">${esc((VF_CHECK[r.check] || [r.check, r.check])[fr ? 0 : 1])}</span><h4>${esc(r.title)}</h4>
+        <p>${esc([r.kind, srcName(r.source), r.market].filter(Boolean).join(' · '))}</p><p style="margin-top:5px">${esc(r.reason)}</p>
+        ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${fr ? 'Voir la source' : 'View the source'} ↗</a>` : ''}</div>
+      </article>`).join('')}</div>` : `<div class="vf-empty">${fr ? 'Aucune tendance écartée dans ce relevé.' : 'No trend set aside in this reading.'}</div>`}
+      ${(v && (v.pending || []).length) ? `${head(fr ? 'En attente de vérification' : 'Awaiting checks', fr ? 'Le contrôle des droits n’a pas pu se faire : ces tendances restent cachées et seront publiées au prochain Release si elles le passent.' : 'The rights check could not run: these trends stay hidden and will be published at the next Release if they pass it.')}
+      <div class="vf-out">${v.pending.map((r) => `<article class="vf-o" style="background:rgba(253,230,138,0.05);border-color:rgba(253,230,138,0.3)">
+        <span class="wf-cover">${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>
+        <div><span class="vf-tag" style="background:#fde68a">${fr ? 'En attente' : 'Pending'}</span><h4>${esc(r.title)}</h4>
+        <p>${esc([r.kind, srcName(r.source), r.market].filter(Boolean).join(' · '))}</p><p style="margin-top:5px">${esc(r.reason)}</p>
+        ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${fr ? 'Voir la source' : 'View the source'} ↗</a>` : ''}</div>
+      </article>`).join('')}</div>` : ''}
+      ${head(fr ? 'Recommandations ajustées' : 'Adjusted recommendations', fr ? 'La recommandation générique ne collait pas à la situation de l’œuvre : elle a été corrigée avant publication. Cliquez pour ouvrir la recommandation.' : 'The generic recommendation did not fit the work’s situation: it was corrected before publishing. Click to open the recommendation.')}
+      ${adjusted.length ? `<ul class="vf-rows">${adjusted.map((s) => vfRowHtml(s, fr)).join('')}</ul>` : `<div class="vf-empty">${fr ? 'Aucune recommandation ajustée.' : 'No adjusted recommendation.'}</div>`}
+      ${warned.length ? `${head(fr ? 'Publiées avec une réserve' : 'Published with a caveat', fr ? 'Un contrôle n’a pas pu aboutir ou demande une vérification humaine.' : 'A check could not complete or needs a human look.')}<ul class="vf-rows">${warned.map((s) => vfRowHtml(s, fr)).join('')}</ul>` : ''}
+      ${clean.length ? `${head(fr ? 'Publiées sans réserve' : 'Published without caveat', fr ? 'Tous les contrôles sont passés.' : 'All checks passed.')}<ul class="vf-rows">${clean.map((s) => vfRowHtml(s, fr)).join('')}</ul>` : ''}
+      <p class="wf-foot">${fr
+        ? `Sources des contrôles : Wikidata (« basé sur », franchise, série mère, adaptations, pays de production) et Wikipédia (article du même nom), sans clé, gardés 12 heures. Les contacts et la chaîne viennent de TVmaze, AniList et Wikidata.${wv && wv.checked ? ` Focus Webtoon : ${wv.checked} séries vérifiées, ${wAdj} déjà adaptées en série ou en film d’après Wikidata.` : ''}`
+        : `Check sources: Wikidata (“based on”, franchise, parent series, adaptations, country of production) and Wikipedia (same-name article), keyless, cached for 12 hours. Contacts and network come from TVmaze, AniList and Wikidata.${wv && wv.checked ? ` Webtoon focus: ${wv.checked} series checked, ${wAdj} already adapted as a series or film according to Wikidata.` : ''}`}</p>
+    </div>`;
+  }
+  function renderVerifBody(keepScroll = true) {
+    const body = document.getElementById('vf-body');
+    if (!body) return;
+    const top = body.scrollTop;
+    body.innerHTML = verifPageHtml();
+    body.scrollTop = keepScroll ? top : 0;
+    body.querySelectorAll('[data-vf-reco]').forEach((el) => el.addEventListener('click', () => {
+      const sig = (state.liveSignals || []).find((s) => s.id === el.dataset.vfReco);
+      if (!sig) return;
+      AudioFx.click();
+      state.vfScroll = body.scrollTop;
+      openRecoModal(sig, { back: 'verif' });
+    }));
+    body.querySelector('[data-vf-release]')?.addEventListener('click', () => { AudioFx.click(); refreshLive({ force: true, announce: true }); });
+  }
+  function openVerifPage(opts = {}) {
+    if (imRun) closeImmersive();
+    closeModals();
+    closeVotePop();
+    const fr = state.lang !== 'en';
+    document.getElementById('vf-title').textContent = fr ? 'Vérification avant publication · ce qui a été écarté ou corrigé avant d’arriver sur le mur' : 'Checked before publishing · what was set aside or corrected before reaching the wall';
+    renderVerifBody(false);
+    if (opts.restoreScroll && state.vfScroll) document.getElementById('vf-body').scrollTop = state.vfScroll;
+    document.getElementById('wall').classList.add('modal-open');
+    document.getElementById('verif-modal').classList.add('open');
+    document.getElementById('btn-nav-verif')?.classList.add('active');
+    document.getElementById('vf-close')?.focus({ preventScroll: true, focusVisible: false });
+  }
+
+  // fermer la recommandation ouverte depuis le Focus Webtoon ou la Vérification y ramène, à la même place
   function closeRecoModal() {
     const back = state.recoBack;
     state.recoBack = null;
     if (back === 'webtoon') openWebtoonFocus({ restoreScroll: true });
+    else if (back === 'verif') openVerifPage({ restoreScroll: true });
     else closeModals();
   }
 
@@ -6727,6 +6945,9 @@
     setTxt('lbl-reasons', fr ? 'RAISONS' : 'REASONS');
     setTxt('btn-nav-ranking', fr ? 'CLASSEMENT' : 'RANKING');
     document.getElementById('btn-nav-webtoon')?.setAttribute('title', fr ? 'Focus Webtoon : les webtoons qui montent, leurs thèmes et leurs plateformes' : 'Webtoon focus: rising webtoons, their themes and platforms');
+    setTxt('btn-nav-verif', fr ? 'VÉRIFICATION' : 'CHECKS');
+    document.getElementById('btn-nav-verif')?.setAttribute('title', fr ? 'Vérification avant publication : tendances écartées et recommandations ajustées' : 'Checked before publishing: trends set aside and adjusted recommendations');
+    if (document.getElementById('verif-modal')?.classList.contains('open')) renderVerifBody();
     setTxt('lbl-nav-api', fr ? 'GESTION API' : 'API KEYS');
     setTxt('lbl-nav-import', fr ? 'IMPORTER' : 'IMPORT');
     document.getElementById('btn-nav-import')?.setAttribute('title', fr ? 'Importer des tendances : noms, liens ou fichier CSV / JSON' : 'Import trends: names, links or a CSV / JSON file');
@@ -6786,6 +7007,13 @@
       else openWebtoonFocus();
     });
     document.getElementById('wf-close')?.addEventListener('click', () => { AudioFx.click(); closeModals(); });
+    // Vérification avant publication : ouvrir / fermer depuis la navigation
+    document.getElementById('btn-nav-verif')?.addEventListener('click', () => {
+      AudioFx.click();
+      if (document.getElementById('verif-modal')?.classList.contains('open')) closeModals();
+      else openVerifPage();
+    });
+    document.getElementById('vf-close')?.addEventListener('click', () => { AudioFx.click(); closeModals(); });
     document.getElementById('wf-refresh')?.addEventListener('click', () => {
       AudioFx.click();
       const b = document.getElementById('wf-refresh');

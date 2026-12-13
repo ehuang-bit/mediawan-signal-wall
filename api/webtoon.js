@@ -11,6 +11,7 @@
 import {
   getJson, cached, clamp, compact, REC, marketsText, stageOf, anilistMeasures, anilistContacts, cleanSynopsis,
 } from './trends.js';
+import { verifyTrends } from './verify.js';
 
 const DAY = 86_400_000;
 const FRAG = `fragment W on Media {
@@ -177,8 +178,19 @@ async function webtoonFocus() {
   }
   const seen = new Set();
   const media = ok.flatMap((r) => Object.values(r.body.data).flatMap((p) => p?.media || [])).filter((m) => m && !seen.has(m.id) && seen.add(m.id));
+  // vérification avant affichage (api/verify.js) : une série déjà adaptée en série télé ou en film (Wikidata),
+  // pas seulement en animé, a ses droits audiovisuels cédés : elle passe dans les repères, recommandation corrigée
+  let checked;
+  try {
+    checked = await verifyTrends(media.map(toItem).filter(Boolean));
+  } catch {
+    checked = null;
+  }
+  const verified = checked ? checked.trends.map((i) => (i.adaptation && i.focus.tier !== 'adapted'
+    ? { ...i, focus: { ...i.focus, tier: 'adapted', screen: i.adaptation } }
+    : i.adaptation ? { ...i, focus: { ...i.focus, screen: i.adaptation } } : i)) : media.map(toItem).filter(Boolean);
   // 100 séries : les repères (déjà adaptées, succès installés) et les plus dynamiques des autres
-  const all = media.map(toItem).filter(Boolean).sort((a, b) => b.focus.momentum - a.focus.momentum);
+  const all = verified.sort((a, b) => b.focus.momentum - a.focus.momentum);
   const isRef = (i) => i.focus.tier === 'adapted' || i.focus.tier === 'big';
   const refs = all.filter(isRef).slice(0, 16);
   const items = [...all.filter((i) => !isRef(i)).slice(0, 100 - refs.length), ...refs]
@@ -203,6 +215,7 @@ async function webtoonFocus() {
     },
     tropes: aggregate(items, (i) => i.focus.tropes).slice(0, 12),
     genres: aggregate(items, (i) => i.focus.genres).slice(0, 10),
+    verification: checked ? { ...checked.stats, rejected: checked.rejected, pending: checked.pending } : { unreachable: ['vérification'] },
     platforms: aggregate(items, (i) => i.focus.platforms.map((p) => p.name), 1).map((g) => ({
       ...g,
       fr: items.filter((i) => i.focus.platforms.some((p) => p.name === g.name && p.links.some((l) => l.lang === 'FR'))).length,

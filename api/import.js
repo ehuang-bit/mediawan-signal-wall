@@ -19,6 +19,7 @@ import {
   REC, cached, safe, tvmazeImage, anilistCover, openLibraryCover, WORK_TYPES, wikiMeasures, wikiSummaries,
   videoQueryFor, orianeQueryFor, applyOriane, googleTrending, googleHits, applyGoogleTrending,
 } from './trends.js';
+import { verifyTrends } from './verify.js';
 
 const MAX_ITEMS = 10;
 const CATEGORIES = ['Fiction', 'Animation', 'Divertissement', 'Documentary', 'Talents'];
@@ -197,6 +198,7 @@ async function wikiTrend(page, info, category) {
     network,
     year,
     lang: page.wiki === 'fr' ? 'fr' : 'en',
+    qid: page.qid || '',
     category: CATEGORIES.includes(category) ? category : cat,
     trendType: 'universe',
     market: markets.join(' · '),
@@ -376,6 +378,13 @@ export async function POST(request) {
     await sleep(250);
   }
   if (orKey && ctx.or.status === 'live' && !ctx.or.checked) ctx.or.status = 'error';
+  // mêmes contrôles qu'avant l'affichage du mur ; une tendance importée par l'équipe n'est jamais écartée :
+  // ses réserves (franchise déjà détenue, production du groupe…) sont signalées et sa recommandation corrigée
+  const toCheck = results.filter((r) => r.trend);
+  if (toCheck.length) {
+    const checked = await verifyTrends(toCheck.map((r) => r.trend), { warnOnly: true, budgetMs: 12_000 }).catch(() => null);
+    if (checked) toCheck.forEach((r, i) => { r.trend = checked.trends[i] || r.trend; });
+  }
   return Response.json({
     ok: true,
     generatedAt: new Date().toISOString(),

@@ -18,6 +18,7 @@
 import { createHash } from 'node:crypto';
 import { isDailyQuota } from './videos.js';
 import { orianeCorroborate } from './discover.js';
+import { verifyTrends } from './verify.js';
 
 const UA = 'MediawanSignalWall/1.1 (trend radar)';
 const WM_HEADERS = { 'User-Agent': UA, 'Api-User-Agent': UA, Accept: 'application/json' };
@@ -446,6 +447,7 @@ async function wikipediaMicro() {
       network: w.network || '',
       year: w.year || null,
       lang: w.wiki,
+      qid: w.qid || '',
       category: w.cat,
       trendType: 'universe',
       market: w.markets.join(' · '),
@@ -608,6 +610,7 @@ async function tvNewSeries() {
       network: x.net,
       year: Number(s.premiered.slice(0, 4)) || null,
       lang: x.wiki,
+      qid: x.qid || '',
       category: cat,
       trendType,
       market: x.markets.join(' · '),
@@ -1280,6 +1283,7 @@ export {
 };
 
 export async function GET(request) {
+  const startedAt = Date.now();
   const url = new URL(request.url);
   const fresh = url.searchParams.get('fresh') === '1';
   const ytKey = String(request.headers.get('x-youtube-api-key') || process.env.YOUTUBE_API_KEY || '').trim();
@@ -1299,9 +1303,20 @@ export async function GET(request) {
   // une série déjà repérée dans les classements Wikipédia n'est pas ajoutée une seconde fois
   const wikiTitles = new Set((wikipedia.trends || []).map((t) => norm(t.title)));
   const newSeries = (tvSeries.trends || []).filter((t) => !wikiTitles.has(norm(t.title)));
-  const trends = [...(wikipedia.trends || []), ...newSeries, ...(anilist.trends || []), ...(youtube.trends || [])]
+  const found = [...(wikipedia.trends || []), ...newSeries, ...(anilist.trends || []), ...(youtube.trends || [])]
     .filter((t) => t.cover) // pas d'image correspondante : la tendance n'est pas affichée
     .map((t) => ({ ...t, measures: { ...t.measures, platforms: [...t.measures.platforms] } }));
+
+  // vérification avant affichage (api/verify.js) : franchises déjà détenues, productions du groupe, chaînes de médias
+  // écartées ; recommandations corrigées selon la situation réelle de l'œuvre (droits déjà cédés, série maison…)
+  let checked;
+  try {
+    // le temps restant avant la limite de 60 s, moins la marge d'Oriane et de Google Trends (10 à 20 s)
+    checked = await verifyTrends(found, { budgetMs: clamp(46_000 - (Date.now() - startedAt), 10_000, 20_000) });
+  } catch {
+    checked = { trends: found, rejected: [], stats: { checked: found.length, kept: found.length, rejected: 0, adjusted: 0, warned: 0, unreachable: ['vérification'] } };
+  }
+  const trends = checked.trends;
 
   // recoupement : une œuvre citée dans des vidéos de petits créateurs gagne une plateforme et des créateurs
   const ytVideos = (youtube.trends || []).flatMap((t) => t.videos || []);
@@ -1385,6 +1400,8 @@ export async function GET(request) {
       // count : tendances du mur présentes dans les recherches tendance du jour ; curves : courbes d'intérêt obtenues
       google: gStats,
     },
+    // tendances contrôlées avant affichage : écartées (avec la raison) et recommandations ajustées
+    verification: { ...checked.stats, at: new Date().toISOString(), rejected: checked.rejected, pending: checked.pending || [] },
     trends,
   }, { headers: { 'Cache-Control': 'no-store' } });
 }
